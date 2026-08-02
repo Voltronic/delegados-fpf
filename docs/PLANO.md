@@ -109,7 +109,7 @@ Jogo → { id, versaoEsquema, competicaoId, jornada,
   ├─ PontosValidar[]   { descricao, origem, desfecho: "resolvido"
                                           | "mantem-se" | "agravou-se" }
   ├─ Verificacoes[]    { item, estado: "ok" | "anomalia" | "na", nota, fotos[] }
-  ├─ RegistosBoletim[] { descricao, anomalia: bool, momento, fotos[] }
+  ├─ RegistosBoj[]     { descricao, anomalia: bool, momento, fotos[] }
   ├─ Anexos[]          { etiqueta, ficheiro }
   ├─ Eventos[]         { tempo, periodo, tipo, equipa, numeroAtleta, detalhe }
   ├─ Ocorrencias[]     { tempo, periodo, seccaoRelatorio, equipa,
@@ -127,10 +127,14 @@ Os dados do jogo (arbitragem, delegados, segurança, emergência médica) **não
 |---|---|---|---|
 | Estrutura | 2×45 | 2×20 | 3×12 |
 | **Cronometragem** | **relógio na app** | **lida do marcador** | **lida do marcador** |
-| Eventos próprios | — | faltas acumuladas, tempos mortos, 2 min de inferioridade | 3 períodos, sem empate |
+| Registo de eventos | golo, cartão amarelo/vermelho, substituição | ficha do cronometrista (foto) | ficha do cronometrista (foto) |
 | Verificações | relvado, balizas | pavimento, pavilhão | areia, delimitações |
 
 **Cronometragem.** Só o futebol tem relógio a correr na app, e mesmo aí o minuto é **pré-preenchido e sempre editável**: entre o lance e o registo passa tempo, e há eventos registados em diferido. No futsal e no futebol de praia há sempre marcador no recinto, e o minuto é **introduzido manualmente**, com teclado numérico próprio e seletor de período. O ecrã de registo é o mesmo; muda apenas a origem do valor por omissão.
+
+**Registo de eventos — confirmado só existir no futebol.** No futsal e no futebol de praia o delegado não regista golos, cartões, etc. na app — tira uma fotografia à ficha do cronometrista, que é o registo oficial. `Desporto.registaEventos` controla isto (`true` só para futebol); quando `false`, `tiposEvento` fica vazio e o modo Jogo (F3) não deve mostrar UI de registo de eventos para esse desporto, só a captura da fotografia.
+
+**Empate, prolongamento e penáltis são decisão da competição, não do desporto** — a mesma modalidade pode ter competições em liga (empate permitido) e eliminatórias (sem empate, com prolongamento e/ou penáltis). Ainda por modelar em `Competicao` — fica para quando a gestão de competições for construída na F1.5.
 
 ### Funcionamento em segundo plano
 
@@ -153,12 +157,12 @@ A app organiza-se por **modo**, não por menu de ecrãs. Cada jogo carrega a sua
 | Verificações / anomalias | ✅ foco | consulta | ✅ | consulta |
 | Recolha para a reunião | ✅ foco | ✅ | — | consulta |
 | Ocorrências | ✅ | ✅ | ✅ | ✅ |
-| Registos do boletim | ✅ | ✅ | ✅ | ✅ |
+| Registos do BOJ | ✅ | ✅ | ✅ | ✅ |
 | Apresentação da reunião | — | ✅ foco | — | consulta |
 | Eventos (golos, cartões) | — | — | ✅ foco | consulta |
 | Relatórios e ficha | rascunho | — | rascunho | ✅ foco |
 
-**Pré-jogo.** Recolha da informação para a reunião, checklist de verificações com anomalias a alimentar o boletim, preenchimento antecipado do que já se sabe, e registo de ocorrências.
+**Pré-jogo.** Recolha da informação para a reunião, checklist de verificações com anomalias a alimentar o BOJ, preenchimento antecipado do que já se sabe, e registo de ocorrências.
 
 **Reunião.** Apresentação em fullscreen, tipografia grande, navegação por swipe, alimentada pelo que foi recolhido no pré-jogo.
 
@@ -168,7 +172,7 @@ A app organiza-se por **modo**, não por menu de ecrãs. Cada jogo carrega a sua
 
 ### Três regras que o desenho tem de respeitar
 
-1. **O modo muda a ênfase, não as permissões.** As coleções são as mesmas em todos os modos. Uma anomalia detetada ao intervalo entra no boletim sem obrigar a mudar de modo.
+1. **O modo muda a ênfase, não as permissões.** As coleções são as mesmas em todos os modos. Uma anomalia detetada ao intervalo entra no BOJ sem obrigar a mudar de modo.
 2. **O modo Reunião é editável.** Os campos que ficaram por obter preenchem-se durante a reunião, ali mesmo, sem sair do fullscreen.
 3. **O pós-jogo não é só de leitura.** Incidentes à saída dos balneários ou no túnel ocorrem depois do apito final e são material do relatório de Ocorrências.
 
@@ -191,8 +195,8 @@ Agrupados por categoria, cada uma com contador próprio:
 | Categoria | Onde se resolve | Bloqueia |
 |---|---|---|
 | **Campos do guião** | pré-jogo ou durante a reunião | fecho da reunião |
-| **Pontos a validar** | no terreno, com desfecho de três valores | fecho do boletim |
-| **Campos obrigatórios da competição** | conforme o momento do campo | fecho do boletim |
+| **Pontos a validar** | no terreno, com desfecho de três valores | fecho do BOJ |
+| **Campos obrigatórios da competição** | conforme o momento do campo | fecho do BOJ |
 | **Dependentes de confirmação** | quando a condição deixar de ser indeterminada | não bloqueia |
 
 ### Velocidade de introdução
@@ -243,7 +247,7 @@ Não requer entidade própria: as anomalias são as verificações com estado *a
 **Comum às duas origens:**
 
 - Entram na checklist do pré-jogo **destacados** dos itens normais do catálogo
-- Desfecho de cada um: **resolvido**, **mantém-se** ou **agravou-se** — é o que alimenta o boletim
+- Desfecho de cada um: **resolvido**, **mantém-se** ou **agravou-se** — é o que alimenta o BOJ
 
 ---
 
@@ -284,7 +288,7 @@ Configuração em `seed/boletim-organizacao-jogo.json`. Montado a partir de quat
 
 **Anomalia e informação são o mesmo registo, distinguido por checkbox.** Muito do que há a reportar não corresponde a item algum do catálogo. Lista livre, adicionável em qualquer modo, com uma caixa "é anomalia" — desmarcada, é informação. Reclassificável a qualquer momento.
 
-**O boletim monta-se quase sozinho.** O bloco "Informações adicionais" é um recapitulativo de estrutura estável — elementos de organização de cada equipa, transmissão, MVP, Ranking Puro Futebol, força policial e ARDs, emergência médica, debriefing. Quase tudo já foi recolhido no guião e no pré-jogo. O delegado só acrescenta o debriefing e os desvios.
+**O BOJ monta-se quase sozinho.** O bloco "Informações adicionais" é um recapitulativo de estrutura estável — elementos de organização de cada equipa, transmissão, MVP, Ranking Puro Futebol, força policial e ARDs, emergência médica, debriefing. Quase tudo já foi recolhido no guião e no pré-jogo. O delegado só acrescenta o debriefing e os desvios.
 
 Preparação do jogo e Organização da imprensa são avaliadas **apenas para a equipa visitada**.
 
@@ -355,11 +359,11 @@ Não é edição do guião — é marcação do jogo. O guião congelado permane
 
 ### Campos: biblioteca única
 
-Os campos do guião e os campos obrigatórios de competição **não são coisas distintas** — uns e outros são referências à mesma biblioteca. A lista de ações, por exemplo, é mostrada no slide da reunião **e** consumida pelo boletim: preenche-se uma só vez.
+Os campos do guião e os campos obrigatórios de competição **não são coisas distintas** — uns e outros são referências à mesma biblioteca. A lista de ações, por exemplo, é mostrada no slide da reunião **e** consumida pelo BOJ: preenche-se uma só vez.
 
 - **Biblioteca reutilizável.** A 1.ª linha de publicidade, o diretor de comunicação e as ações de promoção repetem-se entre Liga 3 e Liga BPI. Corrigir a redação num sítio propaga a todas.
 - **Âmbito: jogo ou por equipa.** No segundo caso a app instancia o campo duas vezes, casa e visitante, sem duplicação na configuração.
-- **Ligação a verificações.** Um campo de competição pode apontar para um item da checklist e **herdar o que lá está**, ficando editável — é o caso do relvado na Liga 3, que existe como verificação e como campo do boletim mas se preenche uma vez.
+- **Ligação a verificações.** Um campo de competição pode apontar para um item da checklist e **herdar o que lá está**, ficando editável — é o caso do relvado na Liga 3, que existe como verificação e como campo do BOJ mas se preenche uma vez.
 - **Declarados no pré-jogo, confirmados no pós-jogo.** As ações de responsabilidade social e de promoção declaram-se antes (quais são, origem, se vão ocorrer) e confirmam-se no fim (se ocorreram e como correram). A confirmação é sempre no fim, em todas as competições.
 - **Preenchíveis na criação do jogo**, se a informação já for conhecida; nesse caso nunca chegam a aparecer como pendentes.
 
@@ -419,7 +423,7 @@ Dois pontos onde a documentação costuma mentir:
 Projeto, Capacitor, tipos do domínio, Dexie, importação da configuração de `seed/`, criar e listar jogos, navegação por modos com a fase persistida.
 
 **F1 — Modo Pré-jogo**
-Entidades clube, competição e equipa (criáveis no momento), anexos do jogo, pontos a validar, checklist derivada do desporto, registos do boletim com checkbox, recolha para a reunião com pendentes, contagem decrescente, ocorrências, fotos numeradas.
+Entidades clube, competição e equipa (criáveis no momento), anexos do jogo, pontos a validar, checklist derivada do desporto, registos do BOJ com checkbox, recolha para a reunião com pendentes, contagem decrescente, ocorrências, fotos numeradas.
 
 **F1.5 — Configuração (fase mais pesada de UI)**
 Biblioteca de campos reutilizáveis, condições com três estados e negação, biblioteca de guiões com duplicação e congelamento, gestão de desportos, competições e regulamentos, editor de frases-modelo e fragmentos. Tudo o resto consome esta configuração.

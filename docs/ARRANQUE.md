@@ -37,7 +37,7 @@ Se algum falhar, o plano ajusta-se **antes** de existir código a depender dele.
 - Entidades clube, competição e equipa (equipa = clube × competição, única)
 - Catálogo de verificações derivado do desporto
 - Estados ok / anomalia / n/a, com nota e fotos numeradas `foto_1`, `foto_2`...
-- Registos do boletim: lista livre com checkbox "é anomalia"
+- Registos do BOJ: lista livre com checkbox "é anomalia"
 - Pontos a validar: adicionados à mão, mais sugestão das anomalias dos **dois últimos jogos** da equipa, nenhuma pré-selecionada
 - Anexos do jogo (maquetes, plantas), importados do dispositivo e comprimidos
 - Contagem decrescente para o início do jogo, derivada de timestamp

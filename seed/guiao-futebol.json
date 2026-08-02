@@ -2,52 +2,6 @@
   "id": "guiao-futebol",
   "nome": "Reunião Preparatória — Futebol",
   "desporto": "futebol",
-  "condicoes": [
-    {
-      "id": "transmissao",
-      "nome": "Jogo com transmissão televisiva"
-    },
-    {
-      "id": "var",
-      "nome": "Jogo com VAR"
-    },
-    {
-      "id": "mvp",
-      "nome": "Jogo com MVP"
-    },
-    {
-      "id": "flash",
-      "nome": "Flash interview"
-    },
-    {
-      "id": "diretor-imprensa",
-      "nome": "Existe Diretor de Imprensa"
-    },
-    {
-      "id": "policiamento",
-      "nome": "Policiamento obrigatório"
-    },
-    {
-      "id": "emergencia-externa",
-      "nome": "Emergência médica por entidade externa (não pelas equipas)"
-    },
-    {
-      "id": "identificacao",
-      "nome": "Momento de identificação"
-    },
-    {
-      "id": "formacao-tunel",
-      "nome": "Formação no túnel"
-    },
-    {
-      "id": "minuto-silencio",
-      "nome": "Minuto de silêncio ou outra ativação"
-    },
-    {
-      "id": "presenca-relevante",
-      "nome": "Presença relevante a referir (coordenador, presidente)"
-    }
-  ],
   "slides": [
     {
       "ordem": 1,
@@ -59,24 +13,27 @@
           "id": "codigo",
           "etiqueta": "Código",
           "tipo": "texto",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "preenchimentoAutomatico": "numero"
         },
         {
           "id": "data-hora",
           "etiqueta": "Data/Hora",
           "tipo": "texto",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "preenchimentoAutomatico": "dataHora"
         },
         {
           "id": "local",
           "etiqueta": "Local",
           "tipo": "texto",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "preenchimentoAutomatico": "estadio"
         },
         {
           "id": "assistencia",
           "etiqueta": "Assistência",
-          "tipo": "numero",
+          "tipo": "texto",
           "momento": "jogo"
         },
         {
@@ -113,26 +70,29 @@
           "id": "diretor-campo",
           "etiqueta": "Diretor de Campo",
           "tipo": "presenca",
-          "ambito": "por-equipa"
+          "capturaNome": true
         },
         {
           "id": "diretor-imprensa",
           "etiqueta": "Diretor de Imprensa",
           "tipo": "presenca",
-          "ambito": "por-equipa"
+          "ambito": "por-equipa",
+          "capturaNome": true
         },
         {
           "id": "delegado",
           "etiqueta": "Delegado",
           "tipo": "presenca",
           "ambito": "por-equipa",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "capturaNome": true
         },
         {
           "id": "gestor-seguranca",
           "etiqueta": "Gestor de Segurança",
           "tipo": "presenca",
-          "ambito": "por-equipa"
+          "ambito": "por-equipa",
+          "capturaNome": true
         }
       ]
     },
@@ -226,25 +186,29 @@
           "id": "competicao",
           "etiqueta": "Competição",
           "tipo": "texto",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "preenchimentoAutomatico": "competicao"
         },
         {
           "id": "jornada",
           "etiqueta": "Jornada",
           "tipo": "texto",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "preenchimentoAutomatico": "jornada"
         },
         {
           "id": "visitado",
           "etiqueta": "Visitado",
           "tipo": "texto",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "preenchimentoAutomatico": "equipaVisitada"
         },
         {
           "id": "visitante",
           "etiqueta": "Visitante",
           "tipo": "texto",
-          "obrigatorio": true
+          "obrigatorio": true,
+          "preenchimentoAutomatico": "equipaVisitante"
         },
         {
           "id": "curiosidade",
@@ -476,7 +440,8 @@
       "tema": "Diretor de Campo",
       "pessoa": {
         "etiqueta": "Nome",
-        "obrigatorio": true
+        "obrigatorio": true,
+        "campoOrigem": "diretor-campo"
       },
       "bullets": [
         {
@@ -538,7 +503,9 @@
       "ordem": 7,
       "tema": "Gestor de Segurança",
       "pessoa": {
-        "etiqueta": "Nome"
+        "etiqueta": "Nome",
+        "multiplo": true,
+        "campoOrigem": "gestor-seguranca"
       },
       "bullets": [
         {
@@ -597,7 +564,8 @@
       },
       "pessoa": {
         "etiqueta": "Nome",
-        "multiplo": true
+        "multiplo": true,
+        "campoOrigem": "diretor-imprensa"
       },
       "bullets": [
         {
@@ -654,7 +622,8 @@
       "tema": "Delegados ao jogo",
       "pessoa": {
         "etiqueta": "Nome",
-        "multiplo": true
+        "multiplo": true,
+        "campoOrigem": "delegado"
       },
       "bullets": [
         {

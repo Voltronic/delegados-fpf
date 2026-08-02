@@ -2,17 +2,40 @@
 
 App de apoio à função de delegado da FPF em jogos de futebol, futsal e futebol de praia.
 Antes de escrever código, lê `docs/PLANO.md`. Para a fase atual, lê `docs/ARRANQUE.md`.
+**No início de cada sessão, lê `docs/ESTADO.md` antes de tudo o resto.** Atualiza-o no fim da sessão.
 
 ## Regras invioláveis
 
-1. **Tudo no dispositivo.** Não há cloud, contas nem servidor. IndexedDB é a única fonte de verdade. Nunca assumir rede. A transferência entre dispositivos é por ficheiro `.dfpf` e partilha nativa do Android.
+1. **Tudo no dispositivo.** Não há cloud, contas nem servidor. IndexedDB é a única fonte de verdade. Nunca assumir rede. A transferência entre dispositivos é por ficheiro `.dfpf` (um ou vários jogos, à escolha) ou `.dfpfconf`, via partilha nativa do Android (ex.: Quick Share). A app tem de conseguir criar esses ficheiros e ler os que recebe.
 2. **Persistência imediata.** Todo o registo escreve em disco no momento. Não existe estado de jogo apenas em memória nem ação de "guardar" no fim.
 3. **O relógio é derivado, nunca acumulado.** Guardar timestamps e calcular a partir da hora do sistema. Nada de contadores de ticks.
-4. **Nada de lógica de desporto ou competição em código.** Tudo vem de configuração (`seed/`). Se aparecer um `if (desporto === ...)`, está errado.
-5. **Velocidade acima da estética.** Qualquer registo em três toques ou menos, nunca mais de um ecrã de profundidade. Sem diálogos encadeados e sem confirmações — desfazer em vez de confirmar.
+4. **Nada de lógica de desporto ou competição em código.** Tudo vem de configuração (`seed/`). Se aparecer um `if (desporto === ...)`, está errado. Em particular, o modo Jogo nunca lê o campo `desporto` — lê apenas `cronometro`, `estruturaTempo`, `tiposEvento` e `catalogoVerificacoes`. Escrever um teste que corre o mesmo componente com os três desportos de `seed/` e confirma que qualquer diferença de comportamento vem só desses campos, nunca de um identificador de desporto.
+5. **Velocidade acima da estética — só nos quatro modos de jogo** (Pré-jogo, Reunião, Jogo, Pós-jogo). Qualquer registo em três toques ou menos, nunca mais de um ecrã de profundidade. Sem diálogos encadeados e sem confirmações — desfazer em vez de confirmar, exceto na lista fechada abaixo.
+   Os ecrãs de configuração são o oposto: usados em casa, sem pressa — clareza acima de velocidade, e "guardar" explícito é desejável (perder uma edição de guião a meio dói mais do que um toque a mais).
 6. **TypeScript strict.** Sem `any`. Domínio puro e testável, separado de adaptadores e UI.
 7. **Nunca apagar dados em silêncio.** Desligar uma condição oculta, não elimina. Apagar exige confirmação explícita.
 8. **Português europeu** em toda a interface, comentários e documentação.
+9. **Telemóvel e tablet, retrato e paisagem.** Nenhum ecrã pode assumir um tamanho ou uma orientação fixos. Testar sempre os quatro casos (telemóvel retrato/paisagem, tablet retrato/paisagem) antes de dar um ecrã como pronto — não só o layout mais comum durante o desenvolvimento.
+10. **Aspeto profissional em todo o lado.** Isto vai ser mostrado a coordenadores da FPF — nunca fica um ecrã com ar de protótipo (placeholders visíveis, espaçamento inconsistente, componentes por estilizar). Isto não contradiz a regra 5: um ecrã rápido de usar pode e deve continuar visualmente cuidado — a velocidade está no número de toques, não na aparência.
+11. **Material Design 3, a sério.** Não é só o shadcn/ui por omissão — a app usa padrões nativos Android: barra de navegação inferior (não separadores no topo) para os quatro modos, botão de ação flutuante (FAB) para ações primárias, feedback tátil (ripple) nos toques, paleta de cores e elevação Material 3 (ver `src/index.css`), status bar e fundo da janela nativos a condizer com o tema. Qualquer ecrã novo deve seguir estes padrões, não reinventar.
+
+## Confirmações — lista fechada
+
+Só estas exigem confirmação explícita. Tudo o resto usa desfazer, nunca "tens a certeza?".
+
+- Eliminar um jogo
+- Resolver duplicado na importação de `.dfpf`
+- Sobrescrever configuração ao importar `.dfpfconf`
+
+Se surgir necessidade de uma quarta, perguntar ao utilizador antes de a acrescentar — não decidir sozinho.
+
+## `versaoEsquema`
+
+Aplica-se a jogos, `.dfpf` e `.dfpfconf`. Comparação estrita na importação:
+
+- **Versão do ficheiro > versão da app** → recusar, com mensagem clara a pedir atualização da app. Nunca importar parcialmente.
+- **Versão igual** → importar.
+- **Versão < versão da app** → migrar, com uma função de migração explícita e testada por cada salto de versão.
 
 ## Stack
 

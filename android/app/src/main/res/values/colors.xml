@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Espelha a paleta Material 3 de src/index.css (nova identidade visual FPF: vermelho + verde) -->
+    <color name="colorPrimary">#9c0000</color>
+    <color name="colorPrimaryDark">#3c0000</color>
+    <color name="colorAccent">#205b31</color>
+    <color name="colorBackground">#f9f8f8</color>
+</resources>

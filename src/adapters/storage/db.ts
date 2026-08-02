@@ -1,0 +1,74 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type { Desporto } from '@/domain/desporto'
+import type { Clube, Competicao, Equipa } from '@/domain/competicao'
+import type { Condicao } from '@/domain/condicao'
+import type { Guiao } from '@/domain/guiao'
+import type { Regulamento } from '@/domain/regulamento'
+import type { ConfiguracaoRelatorio } from '@/domain/fraseModelo'
+import type {
+  Anexo,
+  CondicaoJogo,
+  Evento,
+  Foto,
+  Jogo,
+  Ocorrencia,
+  PontoValidar,
+  RegistoBoj,
+  Relatorio,
+  Verificacao,
+} from '@/domain/jogo'
+import type { Campo, ValorCampo } from '@/domain/campo'
+
+export class DelegadoFpfDB extends Dexie {
+  desportos!: EntityTable<Desporto, 'id'>
+  clubes!: EntityTable<Clube, 'id'>
+  competicoes!: EntityTable<Competicao, 'id'>
+  equipas!: EntityTable<Equipa, 'id'>
+  guioes!: EntityTable<Guiao, 'id'>
+  condicoes!: EntityTable<Condicao, 'id'>
+  campos!: EntityTable<Campo, 'id'>
+  regulamentos!: EntityTable<Regulamento, 'id'>
+  configuracoesRelatorio!: EntityTable<ConfiguracaoRelatorio, 'id'>
+
+  jogos!: EntityTable<Jogo, 'id'>
+  condicoesJogo!: EntityTable<CondicaoJogo, 'id'>
+  valoresCampos!: EntityTable<ValorCampo, 'id'>
+  pontosValidar!: EntityTable<PontoValidar, 'id'>
+  verificacoes!: EntityTable<Verificacao, 'id'>
+  registosBoj!: EntityTable<RegistoBoj, 'id'>
+  anexos!: EntityTable<Anexo, 'id'>
+  eventos!: EntityTable<Evento, 'id'>
+  ocorrencias!: EntityTable<Ocorrencia, 'id'>
+  relatorios!: EntityTable<Relatorio, 'id'>
+  fotos!: EntityTable<Foto, 'id'>
+
+  constructor() {
+    super('delegado-fpf')
+
+    this.version(1).stores({
+      desportos: 'id',
+      clubes: 'id',
+      competicoes: 'id, desportoId',
+      equipas: 'id, [clubeId+competicaoId], competicaoId',
+      guioes: 'id, desportoId',
+      condicoes: 'id',
+      campos: 'id',
+      regulamentos: 'id, competicaoId',
+      configuracoesRelatorio: 'id',
+
+      jogos: 'id, competicaoId, fase, dataHora',
+      condicoesJogo: 'id, jogoId, [jogoId+condicaoId]',
+      valoresCampos: 'id, jogoId, [jogoId+campoId]',
+      pontosValidar: 'id, jogoId',
+      verificacoes: 'id, jogoId, [jogoId+item]',
+      registosBoj: 'id, jogoId',
+      anexos: 'id, jogoId',
+      eventos: 'id, jogoId',
+      ocorrencias: 'id, jogoId',
+      relatorios: 'id, jogoId, [jogoId+tipo]',
+      fotos: 'id, jogoId, [jogoId+numero]',
+    })
+  }
+}
+
+export const db = new DelegadoFpfDB()

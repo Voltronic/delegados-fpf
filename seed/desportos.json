@@ -1,0 +1,67 @@
+{
+  "notas": {
+    "origem": "docs/PLANO.md secção 4 — tabela de diferenças por desporto. Ficheiro em falta na recolha original, criado no F0.",
+    "cronometro": "app = relógio a correr na app, minuto pré-preenchido e editável | marcador = introdução manual, lido do marcador do recinto.",
+    "registaEventos": "Confirmado pelo utilizador: só o futebol regista eventos (golos, cartões...) na app. No futsal e no futebol de praia o delegado fotografa a ficha do cronometrista em vez de registar eventos — por isso tiposEvento fica vazio nesses dois.",
+    "permiteEmpate": "Removido daqui — é decisão da competição (liga vs eliminatória, com ou sem prolongamento/penáltis), não do desporto. Fica para a F1.5 quando a gestão de competições for construída."
+  },
+  "desportos": [
+    {
+      "id": "futebol",
+      "nome": "Futebol",
+      "cronometro": "app",
+      "estruturaTempo": {
+        "periodos": [
+          { "id": "1parte", "etiqueta": "1.ª parte", "duracaoMin": 45 },
+          { "id": "2parte", "etiqueta": "2.ª parte", "duracaoMin": 45 }
+        ]
+      },
+      "registaEventos": true,
+      "tiposEvento": [
+        { "id": "golo", "etiqueta": "Golo" },
+        { "id": "cartao-amarelo", "etiqueta": "Cartão amarelo" },
+        { "id": "cartao-vermelho", "etiqueta": "Cartão vermelho" },
+        { "id": "substituicao", "etiqueta": "Substituição" }
+      ],
+      "catalogoVerificacoes": [
+        { "id": "relvado", "etiqueta": "Relvado" },
+        { "id": "balizas", "etiqueta": "Balizas" }
+      ]
+    },
+    {
+      "id": "futsal",
+      "nome": "Futsal",
+      "cronometro": "marcador",
+      "estruturaTempo": {
+        "periodos": [
+          { "id": "1parte", "etiqueta": "1.ª parte", "duracaoMin": 20 },
+          { "id": "2parte", "etiqueta": "2.ª parte", "duracaoMin": 20 }
+        ]
+      },
+      "registaEventos": false,
+      "tiposEvento": [],
+      "catalogoVerificacoes": [
+        { "id": "pavimento", "etiqueta": "Pavimento" },
+        { "id": "pavilhao", "etiqueta": "Pavilhão" }
+      ]
+    },
+    {
+      "id": "futebol-praia",
+      "nome": "Futebol de Praia",
+      "cronometro": "marcador",
+      "estruturaTempo": {
+        "periodos": [
+          { "id": "1periodo", "etiqueta": "1.º período", "duracaoMin": 12 },
+          { "id": "2periodo", "etiqueta": "2.º período", "duracaoMin": 12 },
+          { "id": "3periodo", "etiqueta": "3.º período", "duracaoMin": 12 }
+        ]
+      },
+      "registaEventos": false,
+      "tiposEvento": [],
+      "catalogoVerificacoes": [
+        { "id": "areia", "etiqueta": "Areia" },
+        { "id": "delimitacoes", "etiqueta": "Delimitações" }
+      ]
+    }
+  ]
+}

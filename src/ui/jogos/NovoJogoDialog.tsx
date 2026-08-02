@@ -1,0 +1,175 @@
+import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '@/adapters/storage/db'
+import { criarJogo } from '@/adapters/storage/jogos'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Plus } from 'lucide-react'
+
+interface NovoJogoDialogProps {
+  onCriado: (jogoId: string) => void
+}
+
+export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
+  const competicoes = useLiveQuery(() =>
+    db.competicoes.toArray().then((lista) => lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))),
+  )
+
+  const [aberto, setAberto] = useState(false)
+  const [numero, setNumero] = useState('')
+  const [competicaoId, setCompeticaoId] = useState('')
+  const [jornada, setJornada] = useState('')
+  const [equipaVisitada, setEquipaVisitada] = useState('')
+  const [equipaVisitante, setEquipaVisitante] = useState('')
+  const [dataHora, setDataHora] = useState('')
+  const [estadio, setEstadio] = useState('')
+  const [aGuardar, setAGuardar] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  function limpar() {
+    setNumero('')
+    setCompeticaoId('')
+    setJornada('')
+    setEquipaVisitada('')
+    setEquipaVisitante('')
+    setDataHora('')
+    setEstadio('')
+    setErro(null)
+  }
+
+  const valido =
+    numero.trim() !== '' &&
+    competicaoId !== '' &&
+    equipaVisitada.trim() !== '' &&
+    equipaVisitante.trim() !== '' &&
+    dataHora !== ''
+
+  async function guardar() {
+    if (!valido) return
+    setAGuardar(true)
+    setErro(null)
+    try {
+      const jogoId = await criarJogo({
+        numero,
+        competicaoId,
+        jornada,
+        nomeEquipaVisitada: equipaVisitada,
+        nomeEquipaVisitante: equipaVisitante,
+        dataHora,
+        estadio,
+      })
+      setAberto(false)
+      limpar()
+      onCriado(jogoId)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível criar o jogo')
+    } finally {
+      setAGuardar(false)
+    }
+  }
+
+  return (
+    <Dialog
+      open={aberto}
+      onOpenChange={(v) => {
+        setAberto(v)
+        if (!v) limpar()
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          size="lg"
+          className="shadow-elevation-3 fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] h-14 gap-2 rounded-full pr-6 pl-5 text-base"
+        >
+          <Plus className="size-5" />
+          Novo jogo
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Novo jogo</DialogTitle>
+          <DialogDescription>
+            O guião e as verificações são escolhidos automaticamente a partir da competição.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="numero">Número do jogo</Label>
+            <Input id="numero" value={numero} onChange={(e) => setNumero(e.target.value)} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="competicao">Competição</Label>
+            <Select value={competicaoId} onValueChange={setCompeticaoId}>
+              <SelectTrigger id="competicao" className="w-full">
+                <SelectValue placeholder="Escolher competição" />
+              </SelectTrigger>
+              <SelectContent>
+                {competicoes?.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="visitada">Equipa visitada</Label>
+              <Input id="visitada" value={equipaVisitada} onChange={(e) => setEquipaVisitada(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="visitante">Equipa visitante</Label>
+              <Input id="visitante" value={equipaVisitante} onChange={(e) => setEquipaVisitante(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="jornada">Jornada</Label>
+              <Input id="jornada" value={jornada} onChange={(e) => setJornada(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="data-hora">Data e hora</Label>
+              <Input
+                id="data-hora"
+                type="datetime-local"
+                value={dataHora}
+                onChange={(e) => setDataHora(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="estadio">Estádio</Label>
+            <Input id="estadio" value={estadio} onChange={(e) => setEstadio(e.target.value)} />
+          </div>
+
+          {erro && <p className="text-sm text-destructive">{erro}</p>}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setAberto(false)}>
+            Cancelar
+          </Button>
+          <Button onClick={guardar} disabled={!valido || aGuardar}>
+            {aGuardar ? 'A criar…' : 'Criar jogo'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { condicoesReferenciadas, resolverSlides } from './resolucaoGuiao'
+import type { Guiao } from './guiao'
+import type { CondicaoJogo } from './jogo'
+
+function condicaoJogo(condicaoId: string, estado: CondicaoJogo['estado']): CondicaoJogo {
+  return { id: `cj-${condicaoId}`, jogoId: 'j1', condicaoId, estado }
+}
+
+/** Réplica minimal do par Força Policial / Gestor de Segurança do guião de futebol real. */
+const guiao: Guiao = {
+  id: 'g1',
+  nome: 'Guião de teste',
+  desportoId: 'futebol',
+  slides: [
+    { ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [] },
+    {
+      ordem: 3,
+      tema: 'Segurança (Força Policial)',
+      id: 'forca-policial',
+      condicao: { id: 'policiamento', quando: 'sim' },
+      bullets: [
+        { texto: 'N.º de efetivos' },
+        {
+          texto: 'Garantidas as condições de segurança?',
+          slideAlternativo: { condicao: { id: 'policiamento', quando: 'nao' }, slide: 'gestor-seguranca' },
+        },
+      ],
+      campos: [],
+    },
+    {
+      ordem: 7,
+      tema: 'Gestor de Segurança',
+      id: 'gestor-seguranca',
+      condicao: { id: 'policiamento', quando: 'sim' },
+      ordemAlternativa: { condicao: { id: 'policiamento', quando: 'nao' }, ordem: 3 },
+      bullets: [{ texto: 'N.º de ARDs/PCSs' }],
+      campos: [],
+    },
+  ],
+}
+
+describe('condicoesReferenciadas', () => {
+  it('lista os ids únicos de condições usadas em slides e bullets', () => {
+    expect(condicoesReferenciadas(guiao)).toEqual(['policiamento'])
+  })
+})
+
+describe('resolverSlides', () => {
+  it('com policiamento a sim: Força Policial visível, Gestor de Segurança na posição normal, sem bullets migrados', () => {
+    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'sim')])
+    const temas = resolvidos.map((r) => r.slide.tema)
+    expect(temas).toEqual(['Dados do jogo', 'Segurança (Força Policial)', 'Gestor de Segurança'])
+
+    const forcaPolicial = resolvidos.find((r) => r.slide.id === 'forca-policial')!
+    expect(forcaPolicial.bullets).toHaveLength(2)
+
+    const gestor = resolvidos.find((r) => r.slide.id === 'gestor-seguranca')!
+    expect(gestor.ordemFinal).toBe(7)
+    expect(gestor.bullets).toHaveLength(1)
+  })
+
+  it('com policiamento a não: Força Policial desaparece, Gestor de Segurança sobe para a posição 3 e recebe a pergunta migrada', () => {
+    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'nao')])
+    const temas = resolvidos.map((r) => r.slide.tema)
+    expect(temas).toEqual(['Dados do jogo', 'Gestor de Segurança'])
+
+    const gestor = resolvidos.find((r) => r.slide.id === 'gestor-seguranca')!
+    expect(gestor.ordemFinal).toBe(3)
+    expect(gestor.bullets.map((b) => b.texto)).toEqual([
+      'N.º de ARDs/PCSs',
+      'Garantidas as condições de segurança?',
+    ])
+  })
+
+  it('com policiamento indeterminado: Força Policial fica visível (nunca esconde por indeterminação) e Gestor de Segurança fica na posição por omissão', () => {
+    const resolvidos = resolverSlides(guiao, [])
+    const temas = resolvidos.map((r) => r.slide.tema)
+    expect(temas).toEqual(['Dados do jogo', 'Segurança (Força Policial)', 'Gestor de Segurança'])
+
+    const gestor = resolvidos.find((r) => r.slide.id === 'gestor-seguranca')!
+    expect(gestor.ordemFinal).toBe(7)
+    expect(gestor.bullets).toHaveLength(1)
+  })
+
+  it('um bullet com condição própria a "não" é descartado, sem esconder o slide (que não tem condição)', () => {
+    const guiaoComBulletCondicional: Guiao = {
+      id: 'g2',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Apresentações',
+          bullets: [
+            { texto: 'Pergunta normal' },
+            { texto: 'Confirmar VAR', condicao: { id: 'var', quando: 'sim' } },
+          ],
+          campos: [],
+        },
+      ],
+    }
+    const resolvidos = resolverSlides(guiaoComBulletCondicional, [condicaoJogo('var', 'nao')])
+    expect(resolvidos).toHaveLength(1)
+    expect(resolvidos[0]!.bullets.map((b) => b.texto)).toEqual(['Pergunta normal'])
+  })
+})

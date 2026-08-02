@@ -4,10 +4,10 @@
   "notas": {
     "destino": "Plataforma SCORE. A app produz texto por secção, com botão de copiar individual.",
     "composicaoAutomatica": "O bloco 'Outros comentários' é um recapitulativo de estrutura fixa. Quase todos os blocos são preenchidos a partir de dados já recolhidos no guião da reunião e no pré-jogo — só o debriefing e os desvios são escritos de novo.",
-    "origemDados": "Condições do relvado/piso e do estádio/pavilhão são alimentadas pelas verificações, pontos a validar e registos do boletim (anomalias e informações).",
+    "origemDados": "Condições do relvado/piso e do estádio/pavilhão são alimentadas pelas verificações, pontos a validar e registos do BOJ (anomalias e informações).",
     "camposObrigatoriosCompeticao": "Cada competição pode acrescentar campos obrigatórios próprios (Liga 3, Liga BPI, etc.), definidos na biblioteca de campos.",
     "equipaVisitada": "Preparação do jogo e Organização da imprensa são avaliadas apenas para a equipa visitada.",
-    "competicoes": "O boletim é igual em todas as competições. O que varia são os itens do bloco 'Informações adicionais', que entram conforme a competição (MVP e Ranking Puro Futebol na Liga 3, ambulância na Liga Feminina Placard, etc.), definidos na biblioteca de campos."
+    "competicoes": "O BOJ é igual em todas as competições. O que varia são os itens do bloco 'Informações adicionais', que entram conforme a competição (MVP e Ranking Puro Futebol na Liga 3, ambulância na Liga Feminina Placard, etc.), definidos na biblioteca de campos."
   },
   "cabecalho": [
     {
@@ -101,7 +101,7 @@
       "alimentadoPor": [
         "verificacoes:relvado",
         "pontosValidar",
-        "registosBoletim"
+        "registosBoj"
       ]
     },
     {
@@ -112,7 +112,7 @@
       "alimentadoPor": [
         "verificacoes:instalacoes",
         "pontosValidar",
-        "registosBoletim"
+        "registosBoj"
       ]
     },
     {

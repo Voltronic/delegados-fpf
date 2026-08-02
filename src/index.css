@@ -1,0 +1,170 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Paleta Material 3, a condizer com a nova identidade visual da FPF
+ * (2024): vermelho vívido (primary, hue 27), verde (secondary, hue 150,
+ * a faixa do novo escudo), dourado (tertiary, hue 85, brasões), neutros
+ * quentes (hue 30). Os tons seguem a escala padrão do Material 3
+ * (0-100); o mapeamento claro/escuro está nas secções :root e .dark.
+ */
+:root {
+  color-scheme: light dark;
+
+  --background: oklch(0.98 0.0008 30);
+  --foreground: oklch(0.10 0.0035 30);
+  --card: oklch(0.96 0.0014 30);
+  --card-foreground: oklch(0.10 0.0035 30);
+  --popover: oklch(0.96 0.0014 30);
+  --popover-foreground: oklch(0.10 0.0035 30);
+  --primary: oklch(0.42 0.1932 27);
+  --primary-foreground: oklch(1.00 0 27);
+  --secondary: oklch(0.90 0.032 150);
+  --secondary-foreground: oklch(0.10 0.035 150);
+  --muted: oklch(0.90 0.0077 30);
+  --muted-foreground: oklch(0.30 0.018 30);
+  --accent: oklch(0.90 0.0416 85);
+  --accent-foreground: oklch(0.10 0.0455 85);
+  --destructive: oklch(0.42 0.1748 10);
+  --destructive-foreground: oklch(1.00 0 10);
+  --border: oklch(0.82 0.0149 30);
+  --input: oklch(0.82 0.0149 30);
+  --ring: oklch(0.62 0.1995 27);
+  --chart-1: oklch(0.52 0.21 27);
+  --chart-2: oklch(0.52 0.1 150);
+  --chart-3: oklch(0.52 0.13 85);
+  --chart-4: oklch(0.52 0.19 10);
+  --chart-5: oklch(0.52 0.01 30);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.96 0.0014 30);
+  --sidebar-foreground: oklch(0.10 0.0035 30);
+  --sidebar-primary: oklch(0.42 0.1932 27);
+  --sidebar-primary-foreground: oklch(1.00 0 27);
+  --sidebar-accent: oklch(0.90 0.032 150);
+  --sidebar-accent-foreground: oklch(0.10 0.035 150);
+  --sidebar-border: oklch(0.82 0.0149 30);
+  --sidebar-ring: oklch(0.62 0.1995 27);
+
+  /* Elevação Material 3 — sombras de múltiplas camadas, mais visíveis que o shadcn por omissão */
+  --shadow-elevation-1: 0 1px 2px 0 oklch(0 0 30 / 0.3), 0 1px 3px 1px oklch(0 0 30 / 0.15);
+  --shadow-elevation-2: 0 1px 2px 0 oklch(0 0 30 / 0.3), 0 2px 6px 2px oklch(0 0 30 / 0.15);
+  --shadow-elevation-3: 0 1px 3px 0 oklch(0 0 30 / 0.3), 0 4px 8px 3px oklch(0 0 30 / 0.15);
+}
+
+body {
+  margin: 0;
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-elevation-1: var(--shadow-elevation-1);
+  --shadow-elevation-2: var(--shadow-elevation-2);
+  --shadow-elevation-3: var(--shadow-elevation-3);
+}
+
+.dark {
+  --background: oklch(0.06 0.002 30);
+  --foreground: oklch(0.90 0.0032 30);
+  --card: oklch(0.12 0.004 30);
+  --card-foreground: oklch(0.90 0.0032 30);
+  --popover: oklch(0.17 0.0048 30);
+  --popover-foreground: oklch(0.90 0.0032 30);
+  --primary: oklch(0.82 0.1302 27);
+  --primary-foreground: oklch(0.20 0.1155 27);
+  --secondary: oklch(0.30 0.075 150);
+  --secondary-foreground: oklch(0.90 0.032 150);
+  --muted: oklch(0.30 0.018 30);
+  --muted-foreground: oklch(0.82 0.0149 30);
+  --accent: oklch(0.30 0.0975 85);
+  --accent-foreground: oklch(0.90 0.0416 85);
+  --destructive: oklch(0.82 0.1178 10);
+  --destructive-foreground: oklch(0.20 0.1045 10);
+  --border: oklch(0.30 0.018 30);
+  --input: oklch(0.30 0.018 30);
+  --ring: oklch(0.72 0.1722 27);
+  --chart-1: oklch(0.82 0.1302 27);
+  --chart-2: oklch(0.82 0.062 150);
+  --chart-3: oklch(0.82 0.0806 85);
+  --chart-4: oklch(0.82 0.1178 10);
+  --chart-5: oklch(0.72 0.0082 30);
+  --sidebar: oklch(0.12 0.004 30);
+  --sidebar-foreground: oklch(0.90 0.0032 30);
+  --sidebar-primary: oklch(0.82 0.1302 27);
+  --sidebar-primary-foreground: oklch(0.20 0.1155 27);
+  --sidebar-accent: oklch(0.30 0.075 150);
+  --sidebar-accent-foreground: oklch(0.90 0.032 150);
+  --sidebar-border: oklch(0.30 0.018 30);
+  --sidebar-ring: oklch(0.72 0.1722 27);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Feedback tátil Material — usado pelo hook useRipple */
+@keyframes ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-ripple {
+  animation: ripple 550ms ease-out;
+}

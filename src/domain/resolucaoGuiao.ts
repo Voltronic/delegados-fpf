@@ -1,0 +1,80 @@
+import { avaliarCondicao } from './condicaoJogo'
+import type { Bullet, Guiao, Slide } from './guiao'
+import type { CondicaoJogo } from './jogo'
+
+export interface SlideResolvido {
+  slide: Slide
+  bullets: Bullet[]
+  ordemFinal: number
+}
+
+/** Ids únicos de todas as condições referenciadas em qualquer slide ou bullet do guião. */
+export function condicoesReferenciadas(guiao: Guiao): string[] {
+  const ids = new Set<string>()
+  for (const slide of guiao.slides) {
+    if (slide.condicao) ids.add(slide.condicao.id)
+    if (slide.ordemAlternativa) ids.add(slide.ordemAlternativa.condicao.id)
+    for (const bullet of slide.bullets) {
+      if (bullet.condicao) ids.add(bullet.condicao.id)
+      if (bullet.slideAlternativo) ids.add(bullet.slideAlternativo.condicao.id)
+    }
+  }
+  return [...ids]
+}
+
+/**
+ * Um slide sem `ordemAlternativa` usa `condicao` como visibilidade simples
+ * (escondido só quando resolve a "não" — indeterminado nunca esconde). Um
+ * slide COM `ordemAlternativa` nunca desaparece — `condicao` deixa de ser
+ * visibilidade e passa a só decidir qual das duas posições usar; a posição
+ * por omissão (`slide.ordem`) vale sempre que a alternativa não resolver a
+ * "sim" (inclui "não" e "indeterminado").
+ *
+ * Os bullets de TODOS os slides são avaliados para migração, incluindo os
+ * de slides que ficaram escondidos — é assim que as perguntas da Força
+ * Policial chegam ao Gestor de Segurança quando não há policiamento.
+ */
+export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[]): SlideResolvido[] {
+  const porId = new Map(guiao.slides.filter((s): s is Slide & { id: string } => s.id !== undefined).map((s) => [s.id, s]))
+
+  const visiveis = guiao.slides.filter((slide) => {
+    if (slide.ordemAlternativa) return true
+    return avaliarCondicao(slide.condicao, condicoesJogo) !== 'nao'
+  })
+  const setVisiveis = new Set(visiveis)
+  const idsVisiveis = new Set(visiveis.filter((s): s is Slide & { id: string } => s.id !== undefined).map((s) => s.id))
+
+  const bulletsPorSlide = new Map<Slide, Bullet[]>(visiveis.map((s) => [s, []]))
+
+  // Duas passagens: bullets próprios primeiro (por slide, na ordem do guião),
+  // migrados só depois — assim aparecem sempre a seguir aos do próprio slide,
+  // nunca antes, independentemente da ordem dos slides de origem no guião.
+  for (const origem of guiao.slides) {
+    for (const bullet of origem.bullets) {
+      if (avaliarCondicao(bullet.condicao, condicoesJogo) === 'nao') continue
+      const migra = bullet.slideAlternativo && avaliarCondicao(bullet.slideAlternativo.condicao, condicoesJogo) === 'sim'
+      if (!migra && setVisiveis.has(origem)) bulletsPorSlide.get(origem)?.push(bullet)
+    }
+  }
+  for (const origem of guiao.slides) {
+    for (const bullet of origem.bullets) {
+      if (avaliarCondicao(bullet.condicao, condicoesJogo) === 'nao') continue
+      const migra = bullet.slideAlternativo && avaliarCondicao(bullet.slideAlternativo.condicao, condicoesJogo) === 'sim'
+      if (!migra) continue
+      const destino = porId.get(bullet.slideAlternativo!.slide)
+      const alvo = destino && idsVisiveis.has(destino.id) ? destino : setVisiveis.has(origem) ? origem : undefined
+      if (alvo) bulletsPorSlide.get(alvo)?.push(bullet)
+    }
+  }
+
+  const resolvidos: SlideResolvido[] = visiveis.map((slide) => {
+    const usaAlternativa = slide.ordemAlternativa && avaliarCondicao(slide.ordemAlternativa.condicao, condicoesJogo) === 'sim'
+    return {
+      slide,
+      bullets: bulletsPorSlide.get(slide) ?? [],
+      ordemFinal: usaAlternativa ? slide.ordemAlternativa!.ordem : slide.ordem,
+    }
+  })
+
+  return resolvidos.sort((a, b) => a.ordemFinal - b.ordemFinal)
+}

@@ -1,0 +1,83 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '@/adapters/storage/db'
+import { atualizarFaseJogo } from '@/adapters/storage/jogos'
+import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
+import { BarraNavegacaoModos } from './BarraNavegacaoModos'
+import { EcraPreJogo } from '@/ui/prejogo/EcraPreJogo'
+import { EcraReuniao } from '@/ui/reuniao/EcraReuniao'
+import { ContagemDecrescente } from '@/ui/comum/ContagemDecrescente'
+import { PainelPendentes } from '@/ui/comum/PainelPendentes'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { ArrowLeft } from 'lucide-react'
+
+interface EcraJogoProps {
+  jogoId: string
+  onFechar: () => void
+}
+
+export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
+  const jogo = useLiveQuery(() => db.jogos.get(jogoId), [jogoId])
+  const equipas = useLiveQuery(() => db.equipas.toArray())
+  const clubes = useLiveQuery(() => db.clubes.toArray())
+
+  function nomeEquipa(equipaId: string): string {
+    const equipa = equipas?.find((e) => e.id === equipaId)
+    const clube = equipa && clubes?.find((c) => c.id === equipa.clubeId)
+    return clube?.nome ?? '—'
+  }
+
+  if (!jogo) {
+    return (
+      <div className="flex min-h-svh items-center justify-center">
+        <p className="text-muted-foreground text-sm">A carregar jogo…</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-svh flex-col">
+      <header
+        className="border-border flex shrink-0 flex-col gap-3 border-b p-4"
+        style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
+      >
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Voltar aos jogos">
+            <ArrowLeft />
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-lg leading-tight font-semibold">
+              {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
+            </h1>
+            <p className="text-muted-foreground text-sm">
+              {jogo.numero ? `Nº ${jogo.numero} · ` : ''}
+              {formatarDataHora(jogo.dataHora)}
+            </p>
+          </div>
+          <ContagemDecrescente dataHoraJogo={jogo.dataHora} />
+        </div>
+        <PainelPendentes jogoId={jogoId} />
+      </header>
+
+      <main className="min-h-0 flex-1 overflow-y-auto p-4">
+        {jogo.fase === 'pre' ? (
+          <EcraPreJogo jogoId={jogoId} />
+        ) : jogo.fase === 'reuniao' ? (
+          <EcraReuniao jogoId={jogoId} />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>{rotuloFase(jogo.fase)}</CardTitle>
+              <CardDescription>Este modo ainda vai ser construído numa fase seguinte.</CardDescription>
+            </CardHeader>
+            <CardContent className="text-muted-foreground text-sm">
+              A mudança de modo já fica guardada — fecha a app e volta a abrir este jogo para confirmar.
+            </CardContent>
+          </Card>
+        )}
+      </main>
+
+      <BarraNavegacaoModos ativo={jogo.fase} onMudar={(fase) => atualizarFaseJogo(jogo.id, fase)} />
+    </div>
+  )
+}

@@ -1,0 +1,32 @@
+{
+  "notas": {
+    "origem": "F1.5, incremento 3 — biblioteca dos campos referenciados por competicoes.json (campoRef). Antes disto o campoRef não tinha etiqueta/tipo em lado nenhum; competicoes.json continua com os overrides por competição (momento, obrigatorio, descrição específica, etc.), fundidos com esta base por resolverCampoObrigatorio.",
+    "conteudo": "Rascunho inicial das etiquetas/tipos — a confirmar e corrigir ao testar, tal como aconteceu com outros campos de seed nesta fase.",
+    "guiao": "Os campos embebidos em cada guiao-*.json não entram aqui — ficam para quando o editor de Guiões for construído."
+  },
+  "campos": [
+    { "id": "relvado-nivel-1", "etiqueta": "Relvado — Nível 1", "tipo": "escala-qualitativa" },
+    { "id": "primeira-linha-publicidade", "etiqueta": "1.ª linha de publicidade", "tipo": "sim-nao" },
+    { "id": "presenca-diretor-comunicacao", "etiqueta": "Diretor de Comunicação", "tipo": "presenca" },
+    { "id": "presenca-gestor-seguranca", "etiqueta": "Gestor de Segurança", "tipo": "presenca" },
+    { "id": "acoes-responsabilidade-social", "etiqueta": "Ações de responsabilidade social", "tipo": "lista-repetivel" },
+    { "id": "acao-promocao-jogo", "etiqueta": "Ação de promoção de jogo", "tipo": "lista-repetivel" },
+    { "id": "mvp", "etiqueta": "MVP atribuído", "tipo": "sim-nao" },
+    { "id": "ranking-puro-futebol", "etiqueta": "Ranking Puro Futebol", "tipo": "lista-numerica-com-soma" },
+    { "id": "ruido-visual", "etiqueta": "Ruído visual", "tipo": "sim-nao" },
+    { "id": "contagem-adeptos-total", "etiqueta": "Total de adeptos", "tipo": "numero" },
+    { "id": "contagem-adeptos-visitantes", "etiqueta": "Adeptos visitantes", "tipo": "numero" },
+    { "id": "zona-reservada-bilhetes", "etiqueta": "Zona reservada — bilhetes distribuídos", "tipo": "sim-nao" },
+    { "id": "speaker", "etiqueta": "Speaker", "tipo": "sim-nao" },
+    { "id": "sistema-som", "etiqueta": "Sistema de som", "tipo": "sim-nao" },
+    { "id": "mascote", "etiqueta": "Mascote", "tipo": "sim-nao" },
+    { "id": "limpeza-piso", "etiqueta": "Limpeza do piso", "tipo": "texto" },
+    { "id": "estado-piso-fpf", "etiqueta": "Estado do Piso FPF e Linha LED", "tipo": "texto" },
+    { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "tipo": "sim-nao" },
+    { "id": "num-espectadores", "etiqueta": "Número de espectadores", "tipo": "numero" },
+    { "id": "acoes-promocionais", "etiqueta": "Ações promocionais", "tipo": "lista-repetivel" },
+    { "id": "flash-como-correu", "etiqueta": "Como correu a flash interview", "tipo": "texto" },
+    { "id": "flash-elementos", "etiqueta": "Elementos na flash interview", "tipo": "lista-repetivel" },
+    { "id": "presenca-ambulancia", "etiqueta": "Presença de ambulância", "tipo": "sim-nao" }
+  ]
+}

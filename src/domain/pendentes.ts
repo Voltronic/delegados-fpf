@@ -2,10 +2,11 @@ import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo } from './campo'
 import type { Campo, MomentoCampo, ValorAssistencia, ValorCampo, ValorMvp } from './campo'
 import type { Competicao } from './competicao'
+import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo, PontoValidar, Verificacao } from './jogo'
 
-export type CategoriaPendente = 'campos-guiao' | 'campos-competicao' | 'pontos-validar' | 'dependentes-confirmacao'
+export type CategoriaPendente = 'campos-guiao' | 'campos-competicao' | 'pontos-validar' | 'verificacoes' | 'dependentes-confirmacao'
 
 export interface ItemPendente {
   id: string
@@ -22,6 +23,8 @@ export interface ItemPendente {
   confirmacaoPos?: boolean
   /** Só definido para `categoria: 'pontos-validar'` — permite editar o desfecho diretamente a partir do painel de pendentes. */
   pontoValidar?: PontoValidar
+  /** Só definido para `categoria: 'verificacoes'` — permite marcar OK/Anomalia/N/A diretamente a partir do painel de pendentes. */
+  itemVerificacao?: ItemVerificacao
 }
 
 export interface ParametrosPendentes {
@@ -30,6 +33,7 @@ export interface ParametrosPendentes {
   bibliotecaCampos: Campo[]
   valoresCampos: ValorCampo[]
   verificacoes: Verificacao[]
+  catalogoVerificacoes: ItemVerificacao[]
   pontosValidar: PontoValidar[]
   condicoesJogo: CondicaoJogo[]
 }
@@ -192,6 +196,17 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
     })
   }
 
+  for (const item of p.catalogoVerificacoes) {
+    if (p.verificacoes.some((v) => v.item === item.id)) continue
+    pendentes.push({
+      id: `verificacao:${item.id}`,
+      categoria: 'verificacoes',
+      descricao: item.etiqueta,
+      bloqueiaFecho: true,
+      itemVerificacao: item,
+    })
+  }
+
   return pendentes
 }
 
@@ -200,6 +215,7 @@ export function agruparPendentesPorCategoria(pendentes: ItemPendente[]): Record<
     'campos-guiao': pendentes.filter((p) => p.categoria === 'campos-guiao'),
     'campos-competicao': pendentes.filter((p) => p.categoria === 'campos-competicao'),
     'pontos-validar': pendentes.filter((p) => p.categoria === 'pontos-validar'),
+    verificacoes: pendentes.filter((p) => p.categoria === 'verificacoes'),
     'dependentes-confirmacao': pendentes.filter((p) => p.categoria === 'dependentes-confirmacao'),
   }
 }

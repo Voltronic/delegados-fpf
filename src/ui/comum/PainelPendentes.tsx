@@ -5,6 +5,7 @@ import type { MomentoCampo } from '@/domain/campo'
 import { CampoPendente } from './CampoPendente'
 import { ConfirmacaoAcoesPendente } from './ConfirmacaoAcoesPendente'
 import { PontoValidarPendente } from './PontoValidarPendente'
+import { VerificacaoPendente } from './VerificacaoPendente'
 import { Badge } from '@/components/ui/badge'
 import {
   Accordion,
@@ -30,6 +31,9 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
     const competicao = await db.competicoes.get(jogo.competicaoId)
     if (!competicao) return null
 
+    const desporto = await db.desportos.get(competicao.desportoId)
+    if (!desporto) return null
+
     const [valoresCampos, verificacoes, pontosValidar, condicoesJogo, bibliotecaCampos, equipas, clubes] = await Promise.all([
       db.valoresCampos.where('jogoId').equals(jogoId).toArray(),
       db.verificacoes.where('jogoId').equals(jogoId).toArray(),
@@ -52,6 +56,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
       bibliotecaCampos,
       valoresCampos,
       verificacoes,
+      catalogoVerificacoes: desporto.catalogoVerificacoes,
       pontosValidar,
       condicoesJogo,
     })
@@ -68,11 +73,16 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
 
   const { pendentes, valoresCampos, nomeEquipaVisitada, nomeEquipaVisitante } = dados
   const porMomento = agruparCamposPorMomento(pendentes)
-  const { 'pontos-validar': pontosValidar, 'dependentes-confirmacao': dependentes } = agruparPendentesPorCategoria(pendentes)
+  const {
+    'pontos-validar': pontosValidar,
+    verificacoes,
+    'dependentes-confirmacao': dependentes,
+  } = agruparPendentesPorCategoria(pendentes)
   const totalBloqueante = pendentes.filter((p) => p.bloqueiaFecho).length
 
-  const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; tipo: 'campos' | 'pontos-validar' | 'so-texto' }[] = [
+  const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; tipo: 'campos' | 'pontos-validar' | 'verificacoes' | 'so-texto' }[] = [
     { chave: 'pontos-validar', rotulo: 'Pontos a validar', itens: pontosValidar, tipo: 'pontos-validar' },
+    { chave: 'verificacoes', rotulo: 'Verificações', itens: verificacoes, tipo: 'verificacoes' },
     ...(['pre', 'jogo', 'pos'] as const).map((momento) => ({
       chave: momento,
       rotulo: ROTULOS_MOMENTO[momento],
@@ -149,6 +159,15 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                     {itens.map((item) => (
                       <li key={item.id}>
                         <PontoValidarPendente ponto={item.pontoValidar!} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {tipo === 'verificacoes' && (
+                  <ul className="flex flex-col gap-3 text-sm">
+                    {itens.map((item) => (
+                      <li key={item.id}>
+                        <VerificacaoPendente jogoId={jogoId} itemId={item.itemVerificacao!.id} etiqueta={item.itemVerificacao!.etiqueta} />
                       </li>
                     ))}
                   </ul>

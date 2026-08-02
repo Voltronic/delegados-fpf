@@ -36,6 +36,7 @@ function baseParams(overrides: Partial<ParametrosPendentes> = {}): ParametrosPen
     bibliotecaCampos: bibliotecaBase,
     valoresCampos: [],
     verificacoes: [],
+    catalogoVerificacoes: [],
     pontosValidar: [],
     condicoesJogo: [],
     ...overrides,
@@ -268,6 +269,36 @@ describe('calcularPendentes', () => {
       }),
     )
     expect(pendentes).toHaveLength(0)
+  })
+
+  it('item do catálogo de verificações sem registo é pendente', () => {
+    const pendentes = calcularPendentes(
+      baseParams({
+        guiao: { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] },
+        catalogoVerificacoes: [
+          { id: 'relvado', etiqueta: 'Relvado' },
+          { id: 'balizas', etiqueta: 'Balizas' },
+        ],
+      }),
+    )
+    expect(pendentes).toHaveLength(2)
+    expect(pendentes.every((p) => p.categoria === 'verificacoes' && p.bloqueiaFecho)).toBe(true)
+    expect(pendentes.map((p) => p.itemVerificacao?.id).sort()).toEqual(['balizas', 'relvado'])
+  })
+
+  it('item do catálogo de verificações com registo (qualquer estado) não é pendente', () => {
+    const pendentes = calcularPendentes(
+      baseParams({
+        guiao: { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] },
+        catalogoVerificacoes: [
+          { id: 'relvado', etiqueta: 'Relvado' },
+          { id: 'balizas', etiqueta: 'Balizas' },
+        ],
+        verificacoes: [{ id: 'ver1', jogoId: 'j1', item: 'relvado', estado: 'na', fotos: [] }],
+      }),
+    )
+    expect(pendentes).toHaveLength(1)
+    expect(pendentes[0]!.itemVerificacao?.id).toBe('balizas')
   })
 
   it('campo obrigatório da competição resolve a etiqueta a partir da biblioteca', () => {

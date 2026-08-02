@@ -533,4 +533,85 @@ describe('calcularPendentes', () => {
     expect(porMomento.pre.map((p) => p.campo!.id)).toEqual(['local'])
     expect(porMomento.pos).toEqual([])
   })
+
+  describe('confirmacaoPos', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'acoes-clube' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [
+      { id: 'acoes-clube', etiqueta: 'Ações do clube', tipo: 'lista-repetivel', confirmacaoPos: true },
+    ]
+
+    it('nada declarado: sem pendente de confirmação', () => {
+      const pendentes = calcularPendentes(baseParams({ guiao, bibliotecaCampos }))
+      expect(pendentes.filter((p) => p.confirmacaoPos)).toHaveLength(0)
+    })
+
+    it('declarado como "Não" (nao-aplicavel): sem pendente de confirmação, nada para confirmar', () => {
+      const pendentes = calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'acoes-clube', valor: [], estado: 'nao-aplicavel' }],
+        }),
+      )
+      expect(pendentes.filter((p) => p.confirmacaoPos)).toHaveLength(0)
+    })
+
+    it('declarado com entradas, sem nenhuma confirmação: aparece um pendente, sempre no momento "pos"', () => {
+      const pendentes = calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'acoes-clube', valor: ['Ação X', 'Ação Y'], estado: 'preenchido' }],
+        }),
+      )
+      const confirmacoes = pendentes.filter((p) => p.confirmacaoPos)
+      expect(confirmacoes).toHaveLength(1)
+      expect(confirmacoes[0]!.momento).toBe('pos')
+    })
+
+    it('só algumas entradas confirmadas: continua pendente', () => {
+      const pendentes = calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [
+            {
+              id: 'v1',
+              jogoId: 'j1',
+              campoId: 'acoes-clube',
+              valor: ['Ação X', 'Ação Y'],
+              estado: 'preenchido',
+              confirmacoesAcoes: { 'Ação X': { estado: 'conforme' } },
+            },
+          ],
+        }),
+      )
+      expect(pendentes.filter((p) => p.confirmacaoPos)).toHaveLength(1)
+    })
+
+    it('todas as entradas confirmadas: pendente desaparece', () => {
+      const pendentes = calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [
+            {
+              id: 'v1',
+              jogoId: 'j1',
+              campoId: 'acoes-clube',
+              valor: ['Ação X', 'Ação Y'],
+              estado: 'preenchido',
+              confirmacoesAcoes: { 'Ação X': { estado: 'conforme' }, 'Ação Y': { estado: 'problema', nota: 'Chuva' } },
+            },
+          ],
+        }),
+      )
+      expect(pendentes.filter((p) => p.confirmacaoPos)).toHaveLength(0)
+    })
+  })
 })

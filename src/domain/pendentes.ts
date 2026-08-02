@@ -18,6 +18,8 @@ export interface ItemPendente {
   momento?: MomentoCampo
   /** Só definida em campos `ambito: 'por-equipa'` — cada equipa é um pendente independente, uma não espera pela outra. */
   equipa?: 'visitada' | 'visitante'
+  /** Quando `true`, este pendente não é para declarar o campo — é para confirmar, uma a uma, como correram as entradas já declaradas. Sempre `momento: 'pos'`, mesmo que o campo em si seja de outro momento. */
+  confirmacaoPos?: boolean
 }
 
 export interface ParametrosPendentes {
@@ -116,6 +118,40 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
   return [{ ...base, id: `${idPrefixo}:${campo.id}` }]
 }
 
+/**
+ * Campos `confirmacaoPos: true` (ex.: "Ações do clube", "Ação de promoção de jogo") declaram-se
+ * num momento (normalmente pré-jogo) mas confirmam-se — cada entrada, uma a uma, se correu
+ * conforme, teve problema ou não chegou a ocorrer — sempre no pós-jogo, nunca antes. Só aparece
+ * depois de haver algo declarado (nada para confirmar antes disso) e desaparece quando todas as
+ * entradas já têm confirmação.
+ */
+function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes): ItemPendente[] {
+  if (!campo.confirmacaoPos) return []
+  const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
+  if (estadoCondicao === 'nao') return []
+
+  const valor = p.valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)
+  if (!valor || valor.estado !== 'preenchido' || !Array.isArray(valor.valor)) return []
+  const entradas = valor.valor.filter((item) => item.trim() !== '')
+  if (entradas.length === 0) return []
+
+  const confirmacoes = valor.confirmacoesAcoes ?? {}
+  if (entradas.every((entrada) => confirmacoes[entrada])) return []
+
+  const categoria: CategoriaPendente = estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : 'campos-guiao'
+  return [
+    {
+      id: `${idPrefixo}:${campo.id}:confirmacao-pos`,
+      categoria,
+      descricao: `${etiqueta} — confirmar como correu`,
+      bloqueiaFecho: categoria !== 'dependentes-confirmacao',
+      campo,
+      momento: 'pos',
+      confirmacaoPos: true,
+    },
+  ]
+}
+
 export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   const pendentes: ItemPendente[] = []
 
@@ -128,7 +164,9 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
     for (const ref of slide.campos) {
       const campo = resolverCampo(ref, p.bibliotecaCampos)
       if (!campo) continue
-      pendentes.push(...pendenteCampo('guiao', campo, `${slide.tema} — ${campo.etiqueta}`, p))
+      const etiqueta = `${slide.tema} — ${campo.etiqueta}`
+      pendentes.push(...pendenteCampo('guiao', campo, etiqueta, p))
+      pendentes.push(...pendenteConfirmacaoPos('guiao', campo, etiqueta, p))
     }
   }
 
@@ -136,7 +174,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
     const campo = resolverCampo(ref, p.bibliotecaCampos)
     if (!campo) continue
 
-    for (const item of pendenteCampo('competicao', campo, campo.etiqueta, p)) {
+    for (const item of [...pendenteCampo('competicao', campo, campo.etiqueta, p), ...pendenteConfirmacaoPos('competicao', campo, campo.etiqueta, p)]) {
       pendentes.push({ ...item, categoria: item.categoria === 'campos-guiao' ? 'campos-competicao' : item.categoria })
     }
   }

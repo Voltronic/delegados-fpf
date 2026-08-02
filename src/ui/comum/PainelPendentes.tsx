@@ -3,6 +3,7 @@ import { db } from '@/adapters/storage/db'
 import { agruparCamposPorMomento, agruparPendentesPorCategoria, calcularPendentes, type ItemPendente } from '@/domain/pendentes'
 import type { MomentoCampo } from '@/domain/campo'
 import { CampoPendente } from './CampoPendente'
+import { ConfirmacaoAcoesPendente } from './ConfirmacaoAcoesPendente'
 import { Badge } from '@/components/ui/badge'
 import {
   Accordion,
@@ -122,14 +123,18 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                           <ul className="flex flex-col gap-3 text-sm">
                             {doGrupo.map((item) => (
                               <li key={item.id}>
-                                <CampoPendente
-                                  campo={item.campo!}
-                                  jogoId={jogoId}
-                                  valoresCampos={valoresCampos}
-                                  nomeEquipaVisitada={nomeEquipaVisitada}
-                                  nomeEquipaVisitante={nomeEquipaVisitante}
-                                  equipa={item.equipa}
-                                />
+                                {item.confirmacaoPos ? (
+                                  <ConfirmacaoAcoesPendente campo={item.campo!} jogoId={jogoId} valoresCampos={valoresCampos} />
+                                ) : (
+                                  <CampoPendente
+                                    campo={item.campo!}
+                                    jogoId={jogoId}
+                                    valoresCampos={valoresCampos}
+                                    nomeEquipaVisitada={nomeEquipaVisitada}
+                                    nomeEquipaVisitante={nomeEquipaVisitante}
+                                    equipa={item.equipa}
+                                  />
+                                )}
                               </li>
                             ))}
                           </ul>

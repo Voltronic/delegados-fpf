@@ -100,6 +100,15 @@ export interface ValorMvp {
   cerimoniaConforme: boolean | null
 }
 
+export type EstadoConfirmacaoAcao = 'conforme' | 'problema' | 'nao-ocorreu'
+
+/** Confirmação de uma entrada de uma lista `confirmacaoPos: true` — feita só no pós-jogo, para o que já foi declarado no pré-jogo. */
+export interface ConfirmacaoAcao {
+  estado: EstadoConfirmacaoAcao
+  /** Só faz sentido com `estado: 'problema'`. */
+  nota?: string
+}
+
 export interface ValorCampo {
   id: string
   jogoId: string
@@ -108,6 +117,13 @@ export interface ValorCampo {
   valor: string | number | boolean | string[] | ValorAssistencia | ValorMvp | null
   nome?: string
   estado: EstadoValorCampo
+  /**
+   * Só usado em campos `confirmacaoPos: true` (sempre `lista-repetivel`) — uma `ConfirmacaoAcao`
+   * por cada entrada de `valor`, chaveada pelo texto exato da entrada. Declarar a ação (`valor`)
+   * acontece no momento do campo (normalmente pré-jogo); confirmar como correu acontece sempre
+   * no pós-jogo, independentemente desse momento — por isso vive à parte, não sobrepõe `valor`.
+   */
+  confirmacoesAcoes?: Record<string, ConfirmacaoAcao>
 }
 
 /** Tipos onde marcar "Não" (estado `'nao-aplicavel'`) faz sentido — só quando ainda não há nada escrito, para nunca apagar dados em silêncio. */

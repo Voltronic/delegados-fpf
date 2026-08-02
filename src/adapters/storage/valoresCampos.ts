@@ -1,6 +1,6 @@
 import { db } from './db'
 import { definirEstadoCondicao } from './condicoesJogo'
-import type { EstadoValorCampo, ValorCampo } from '@/domain/campo'
+import type { EstadoConfirmacaoAcao, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 
 export async function definirValorCampo(
   jogoId: string,
@@ -24,4 +24,20 @@ export async function definirValorCampo(
       await definirEstadoCondicao(jogoId, condicao.id, valor ? 'sim' : 'nao', equipa)
     }
   }
+}
+
+/** Confirmação pós-jogo de uma entrada já declarada de um campo `confirmacaoPos: true` — nunca por equipa, essas listas não têm `ambito`. */
+export async function definirConfirmacaoAcao(
+  jogoId: string,
+  campoId: string,
+  entrada: string,
+  estado: EstadoConfirmacaoAcao,
+  nota?: string,
+): Promise<void> {
+  const candidatos = await db.valoresCampos.where('[jogoId+campoId]').equals([jogoId, campoId]).toArray()
+  const existente = candidatos.find((v) => v.equipa === undefined)
+  if (!existente) return
+  await db.valoresCampos.update(existente.id, {
+    confirmacoesAcoes: { ...existente.confirmacoesAcoes, [entrada]: { estado, nota } },
+  })
 }

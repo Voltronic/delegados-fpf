@@ -110,6 +110,29 @@ export interface ValorCampo {
   estado: EstadoValorCampo
 }
 
+/** Tipos onde marcar "Não" (estado `'nao-aplicavel'`) faz sentido — só quando ainda não há nada escrito, para nunca apagar dados em silêncio. */
+export const TIPOS_COM_NAO_APLICAVEL: readonly TipoCampo[] = ['lista-repetivel', 'lista-numerica-com-soma', 'mvp']
+
+/** Se um campo `TIPOS_COM_NAO_APLICAVEL` ainda está por preencher — só nesse caso faz sentido mostrar o botão "Não". */
+export function valorVazio(campo: Campo, valor: ValorCampo['valor'] | undefined): boolean {
+  if (campo.tipo === 'lista-repetivel' || campo.tipo === 'lista-numerica-com-soma') {
+    return !Array.isArray(valor) || valor.length === 0
+  }
+  if (campo.tipo === 'mvp') {
+    if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return true
+    const v = valor as ValorMvp
+    return (
+      v.numeroJogador === null &&
+      v.nomeJogador === null &&
+      v.equipaJogador === null &&
+      v.minutoSms === null &&
+      v.entregueA === null &&
+      v.cerimoniaConforme === null
+    )
+  }
+  return false
+}
+
 /**
  * Nome(s) de quem está presente num campo de presença — um por equipa se `ambito: 'por-equipa'`,
  * senão só um. Só conta o nome de quem está `presente` (`valor === true`): o nome de alguém

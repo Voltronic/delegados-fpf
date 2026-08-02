@@ -1,4 +1,5 @@
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
+import { TIPOS_COM_NAO_APLICAVEL, valorVazio } from '@/domain/campo'
 import type { Campo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
 import { Button } from '@/components/ui/button'
@@ -36,7 +37,7 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
   function campoUnitario(equipa?: 'visitada' | 'visitante') {
     const valor = valorDe(equipa)
     const naoAplicavel = estadoDe(equipa) === 'nao-aplicavel'
-    const podeMarcarNaoAplicavel = campo.tipo === 'lista-repetivel' && Array.isArray(valor) && valor.length === 0
+    const podeMarcarNaoAplicavel = TIPOS_COM_NAO_APLICAVEL.includes(campo.tipo) && valorVazio(campo, valor)
     return (
       <div className="flex flex-col gap-2">
         <InputValorCampo
@@ -60,7 +61,7 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
             size="sm"
             variant={naoAplicavel ? 'default' : 'outline'}
             className="self-start"
-            onClick={() => definirValorCampo(jogoId, campo.id, [], equipa, nomeDe(equipa), naoAplicavel ? 'preenchido' : 'nao-aplicavel')}
+            onClick={() => definirValorCampo(jogoId, campo.id, valor ?? null, equipa, nomeDe(equipa), naoAplicavel ? 'preenchido' : 'nao-aplicavel')}
           >
             Não
           </Button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolverCampo, nomesCapturados, valoresIniciaisDoJogo, type Campo, type ReferenciaCampo, type ValorCampo } from './campo'
+import { resolverCampo, nomesCapturados, valoresIniciaisDoJogo, valorVazio, type Campo, type ReferenciaCampo, type ValorCampo, type ValorMvp } from './campo'
 import type { Guiao } from './guiao'
 
 const biblioteca: Campo[] = [
@@ -153,5 +153,43 @@ describe('valoresIniciaisDoJogo', () => {
       slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'inexistente' }] }],
     }
     expect(valoresIniciaisDoJogo(guiao, dados, bibliotecaDadosJogo)).toEqual([])
+  })
+})
+
+describe('valorVazio', () => {
+  const listaCampo: Campo = { id: 'acoes', etiqueta: 'Ações do clube', tipo: 'lista-repetivel' }
+  const rankingCampo: Campo = { id: 'ranking', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' }
+  const mvpCampo: Campo = { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp' }
+  const mvpVazio: ValorMvp = {
+    numeroJogador: null,
+    nomeJogador: null,
+    equipaJogador: null,
+    minutoSms: null,
+    entregueA: null,
+    cerimoniaConforme: null,
+  }
+
+  it('lista/lista-numerica: vazia (sem valor, ou array vazio) conta como vazia', () => {
+    expect(valorVazio(listaCampo, undefined)).toBe(true)
+    expect(valorVazio(listaCampo, [])).toBe(true)
+    expect(valorVazio(rankingCampo, [])).toBe(true)
+  })
+
+  it('lista/lista-numerica: com pelo menos uma entrada não é vazia', () => {
+    expect(valorVazio(listaCampo, ['Ação X'])).toBe(false)
+    expect(valorVazio(rankingCampo, ['3'])).toBe(false)
+  })
+
+  it('mvp: sem valor ou com os seis campos a null conta como vazio', () => {
+    expect(valorVazio(mvpCampo, undefined)).toBe(true)
+    expect(valorVazio(mvpCampo, mvpVazio)).toBe(true)
+  })
+
+  it('mvp: com pelo menos um campo preenchido não é vazio', () => {
+    expect(valorVazio(mvpCampo, { ...mvpVazio, nomeJogador: 'João' })).toBe(false)
+  })
+
+  it('outros tipos nunca contam como vazios para este efeito (não têm botão "Não")', () => {
+    expect(valorVazio({ id: 'x', etiqueta: 'Texto', tipo: 'texto' }, null)).toBe(false)
   })
 })

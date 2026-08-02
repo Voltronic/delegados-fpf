@@ -4,6 +4,7 @@ import { agruparCamposPorMomento, agruparPendentesPorCategoria, calcularPendente
 import type { MomentoCampo } from '@/domain/campo'
 import { CampoPendente } from './CampoPendente'
 import { ConfirmacaoAcoesPendente } from './ConfirmacaoAcoesPendente'
+import { PontoValidarPendente } from './PontoValidarPendente'
 import { Badge } from '@/components/ui/badge'
 import {
   Accordion,
@@ -70,15 +71,15 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
   const { 'pontos-validar': pontosValidar, 'dependentes-confirmacao': dependentes } = agruparPendentesPorCategoria(pendentes)
   const totalBloqueante = pendentes.filter((p) => p.bloqueiaFecho).length
 
-  const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; editavel: boolean }[] = [
+  const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; tipo: 'campos' | 'pontos-validar' | 'so-texto' }[] = [
+    { chave: 'pontos-validar', rotulo: 'Pontos a validar', itens: pontosValidar, tipo: 'pontos-validar' },
     ...(['pre', 'jogo', 'pos'] as const).map((momento) => ({
       chave: momento,
       rotulo: ROTULOS_MOMENTO[momento],
       itens: porMomento[momento],
-      editavel: true,
+      tipo: 'campos' as const,
     })),
-    { chave: 'pontos-validar', rotulo: 'Pontos a validar', itens: pontosValidar, editavel: false },
-    { chave: 'dependentes-confirmacao', rotulo: 'Dependentes de confirmação', itens: dependentes, editavel: false },
+    { chave: 'dependentes-confirmacao', rotulo: 'Dependentes de confirmação', itens: dependentes, tipo: 'so-texto' },
   ]
 
   return (
@@ -88,7 +89,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
         <Badge variant={totalBloqueante > 0 ? 'destructive' : 'secondary'}>{totalBloqueante} por obter</Badge>
       </div>
       <Accordion type="single" collapsible>
-        {secoes.map(({ chave, rotulo, itens, editavel }) => {
+        {secoes.map(({ chave, rotulo, itens, tipo }) => {
           if (itens.length === 0) return null
           return (
             <AccordionItem key={chave} value={chave}>
@@ -96,7 +97,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                 {rotulo} ({itens.length})
               </AccordionTrigger>
               <AccordionContent>
-                {editavel ? (
+                {tipo === 'campos' && (
                   <div className="flex flex-col gap-3">
                     {(['campos-competicao', 'campos-guiao'] as const).map((categoria) => {
                       const doGrupo = itens.filter((item) => item.categoria === categoria && item.campo)
@@ -142,7 +143,17 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                       )
                     })}
                   </div>
-                ) : (
+                )}
+                {tipo === 'pontos-validar' && (
+                  <ul className="flex flex-col gap-3 text-sm">
+                    {itens.map((item) => (
+                      <li key={item.id}>
+                        <PontoValidarPendente ponto={item.pontoValidar!} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {tipo === 'so-texto' && (
                   <ul className="flex flex-col gap-3 text-sm">
                     {itens.map((item) => (
                       <li key={item.id} className="text-muted-foreground">

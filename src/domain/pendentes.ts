@@ -20,6 +20,8 @@ export interface ItemPendente {
   equipa?: 'visitada' | 'visitante'
   /** Quando `true`, este pendente não é para declarar o campo — é para confirmar, uma a uma, como correram as entradas já declaradas. Sempre `momento: 'pos'`, mesmo que o campo em si seja de outro momento. */
   confirmacaoPos?: boolean
+  /** Só definido para `categoria: 'pontos-validar'` — permite editar o desfecho diretamente a partir do painel de pendentes. */
+  pontoValidar?: PontoValidar
 }
 
 export interface ParametrosPendentes {
@@ -186,6 +188,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
       categoria: 'pontos-validar',
       descricao: ponto.descricao,
       bloqueiaFecho: true,
+      pontoValidar: ponto,
     })
   }
 

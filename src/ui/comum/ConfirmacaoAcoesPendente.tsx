@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { definirConfirmacaoAcao } from '@/adapters/storage/valoresCampos'
-import type { Campo, EstadoConfirmacaoAcao, ValorCampo } from '@/domain/campo'
+import type { Campo, ConfirmacaoAcao, EstadoConfirmacaoAcao, ValorCampo } from '@/domain/campo'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Save } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ConfirmacaoAcoesPendenteProps {
@@ -17,6 +19,60 @@ const ESTADOS: { valor: EstadoConfirmacaoAcao; etiqueta: string }[] = [
   { valor: 'nao-ocorreu', etiqueta: 'Não ocorreu' },
 ]
 
+interface LinhaConfirmacaoAcaoProps {
+  jogoId: string
+  campoId: string
+  entrada: string
+  confirmacaoPersistida: ConfirmacaoAcao | undefined
+}
+
+/** Como `CampoPendente` — rascunho local até "Guardar". Sem isto, escolher "Problema" e a entrada ficar logo
+ * confirmada (por já ter estado) fazia a linha — e o campo de nota que só aparece a seguir — desaparecer
+ * antes de o delegado poder escrever a nota. */
+function LinhaConfirmacaoAcao({ jogoId, campoId, entrada, confirmacaoPersistida }: LinhaConfirmacaoAcaoProps) {
+  const [estado, setEstado] = useState<EstadoConfirmacaoAcao | undefined>(confirmacaoPersistida?.estado)
+  const [nota, setNota] = useState(confirmacaoPersistida?.nota ?? '')
+
+  useEffect(() => setEstado(confirmacaoPersistida?.estado), [confirmacaoPersistida?.estado])
+  useEffect(() => setNota(confirmacaoPersistida?.nota ?? ''), [confirmacaoPersistida?.nota])
+
+  const sujo = estado !== confirmacaoPersistida?.estado || nota !== (confirmacaoPersistida?.nota ?? '')
+
+  function guardar() {
+    if (!estado) return
+    definirConfirmacaoAcao(jogoId, campoId, entrada, estado, estado === 'problema' ? nota : undefined)
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-b pb-3 last:border-b-0 last:pb-0">
+      <span className="text-sm">{entrada}</span>
+      <div className="flex flex-wrap gap-2">
+        {ESTADOS.map((e) => (
+          <Button
+            key={e.valor}
+            type="button"
+            size="sm"
+            variant={estado === e.valor ? 'default' : 'outline'}
+            className={cn(estado === e.valor && e.valor === 'problema' && 'bg-destructive text-destructive-foreground')}
+            onClick={() => setEstado(e.valor)}
+          >
+            {e.etiqueta}
+          </Button>
+        ))}
+      </div>
+      {estado === 'problema' && (
+        <Textarea placeholder="Descreve o problema…" value={nota} onChange={(e) => setNota(e.target.value)} className="text-sm" />
+      )}
+      {sujo && (
+        <Button type="button" size="sm" variant="secondary" className="gap-1 self-start" onClick={guardar}>
+          <Save className="size-4" />
+          Guardar
+        </Button>
+      )}
+    </div>
+  )
+}
+
 /** Confirmação pós-jogo, uma linha por entrada já declarada — nunca aparece antes de haver algo para confirmar. */
 export function ConfirmacaoAcoesPendente({ campo, jogoId, valoresCampos }: ConfirmacaoAcoesPendenteProps) {
   const registo = valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)
@@ -26,36 +82,9 @@ export function ConfirmacaoAcoesPendente({ campo, jogoId, valoresCampos }: Confi
   return (
     <div className="flex flex-col gap-3">
       <Label>{campo.etiqueta} — como correu</Label>
-      {entradas.map((entrada) => {
-        const confirmacao = confirmacoes[entrada]
-        return (
-          <div key={entrada} className="flex flex-col gap-2 border-b pb-3 last:border-b-0 last:pb-0">
-            <span className="text-sm">{entrada}</span>
-            <div className="flex flex-wrap gap-2">
-              {ESTADOS.map((e) => (
-                <Button
-                  key={e.valor}
-                  type="button"
-                  size="sm"
-                  variant={confirmacao?.estado === e.valor ? 'default' : 'outline'}
-                  className={cn(confirmacao?.estado === e.valor && e.valor === 'problema' && 'bg-destructive text-destructive-foreground')}
-                  onClick={() => definirConfirmacaoAcao(jogoId, campo.id, entrada, e.valor, confirmacao?.nota)}
-                >
-                  {e.etiqueta}
-                </Button>
-              ))}
-            </div>
-            {confirmacao?.estado === 'problema' && (
-              <Textarea
-                placeholder="Descreve o problema…"
-                defaultValue={confirmacao.nota ?? ''}
-                onBlur={(e) => definirConfirmacaoAcao(jogoId, campo.id, entrada, 'problema', e.target.value)}
-                className="text-sm"
-              />
-            )}
-          </div>
-        )
-      })}
+      {entradas.map((entrada) => (
+        <LinhaConfirmacaoAcao key={entrada} jogoId={jogoId} campoId={campo.id} entrada={entrada} confirmacaoPersistida={confirmacoes[entrada]} />
+      ))}
     </div>
   )
 }

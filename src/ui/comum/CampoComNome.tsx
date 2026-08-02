@@ -1,6 +1,7 @@
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
 import type { Campo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
@@ -24,12 +25,18 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.nome
   }
 
+  function estadoDe(equipa?: 'visitada' | 'visitante') {
+    return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.estado
+  }
+
   const opcoesDeCampo = campo.opcoesDeCampo
     ? ((valoresCampos.find((v) => v.campoId === campo.opcoesDeCampo && v.equipa === undefined)?.valor as string[] | undefined) ?? [])
     : undefined
 
   function campoUnitario(equipa?: 'visitada' | 'visitante') {
     const valor = valorDe(equipa)
+    const naoAplicavel = estadoDe(equipa) === 'nao-aplicavel'
+    const podeMarcarNaoAplicavel = campo.tipo === 'lista-repetivel' && Array.isArray(valor) && valor.length === 0
     return (
       <div className="flex flex-col gap-2">
         <InputValorCampo
@@ -37,6 +44,8 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
           valor={valor}
           opcoesDeCampo={opcoesDeCampo}
           onAlterar={(valor) => definirValorCampo(jogoId, campo.id, valor, equipa, nomeDe(equipa))}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
         />
         {campo.tipo === 'presenca' && typeof valor === 'boolean' && (
           <Input
@@ -44,6 +53,17 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
             value={nomeDe(equipa) ?? ''}
             onChange={(e) => definirValorCampo(jogoId, campo.id, valor, equipa, e.target.value)}
           />
+        )}
+        {podeMarcarNaoAplicavel && (
+          <Button
+            type="button"
+            size="sm"
+            variant={naoAplicavel ? 'default' : 'outline'}
+            className="self-start"
+            onClick={() => definirValorCampo(jogoId, campo.id, [], equipa, nomeDe(equipa), naoAplicavel ? 'preenchido' : 'nao-aplicavel')}
+          >
+            Não
+          </Button>
         )}
       </div>
     )

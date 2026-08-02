@@ -12,6 +12,7 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'lista-repetivel', etiqueta: 'Lista repetível' },
   { valor: 'lista-numerica-com-soma', etiqueta: 'Lista numérica com soma' },
   { valor: 'assistencia', etiqueta: 'Assistência (total + visitantes)' },
+  { valor: 'mvp', etiqueta: 'MVP (jogador + cerimónia)' },
 ]
 
 const ROTULOS_FASE: Record<Fase, string> = {

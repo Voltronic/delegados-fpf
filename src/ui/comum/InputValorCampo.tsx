@@ -1,6 +1,7 @@
-import type { Campo, ValorAssistencia, ValorCampo } from '@/domain/campo'
+import type { Campo, ValorAssistencia, ValorCampo, ValorMvp } from '@/domain/campo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Plus, Trash2 } from 'lucide-react'
 
@@ -10,6 +11,9 @@ interface InputValorCampoProps {
   onAlterar: (valor: ValorCampo['valor']) => void
   /** Só usado quando `campo.opcoesDeCampo` está definido — valores atuais desse outro campo. */
   opcoesDeCampo?: string[]
+  /** Só usado em `tipo: 'mvp'`, para identificar a equipa do jogador pelo nome do clube. */
+  nomeEquipaVisitada?: string
+  nomeEquipaVisitante?: string
 }
 
 interface ListaDeValoresProps {
@@ -96,7 +100,14 @@ function ListaDeOpcoesDeCampo({ valoresSelecionados, opcoesDisponiveis, onAltera
   )
 }
 
-export function InputValorCampo({ campo, valor, onAlterar, opcoesDeCampo }: InputValorCampoProps) {
+export function InputValorCampo({
+  campo,
+  valor,
+  onAlterar,
+  opcoesDeCampo,
+  nomeEquipaVisitada = 'Visitada',
+  nomeEquipaVisitante = 'Visitante',
+}: InputValorCampoProps) {
   switch (campo.tipo) {
     case 'texto':
       return <Input value={(valor as string) ?? ''} onChange={(e) => onAlterar(e.target.value)} />
@@ -196,6 +207,89 @@ export function InputValorCampo({ campo, valor, onAlterar, opcoesDeCampo }: Inpu
               value={atual.visitantes === null ? '' : atual.visitantes}
               onChange={(e) => onAlterar({ ...atual, visitantes: numeroOuNull(e.target.value) })}
             />
+          </div>
+        </div>
+      )
+    }
+
+    case 'mvp': {
+      const vazio: ValorMvp = {
+        numeroJogador: null,
+        nomeJogador: null,
+        equipaJogador: null,
+        minutoSms: null,
+        entregueA: null,
+        cerimoniaConforme: null,
+      }
+      const atual = (valor as ValorMvp | undefined) ?? vazio
+      function alterar(alteracao: Partial<ValorMvp>) {
+        onAlterar({ ...atual, ...alteracao })
+      }
+      return (
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-1">
+              <Label className="text-muted-foreground text-xs">Número do jogador</Label>
+              <Input
+                type="number"
+                value={atual.numeroJogador ?? ''}
+                onChange={(e) => alterar({ numeroJogador: e.target.value === '' ? null : e.target.value })}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label className="text-muted-foreground text-xs">Nome do jogador</Label>
+              <Input value={atual.nomeJogador ?? ''} onChange={(e) => alterar({ nomeJogador: e.target.value || null })} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label className="text-muted-foreground text-xs">Equipa do jogador</Label>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={atual.equipaJogador === 'visitada' ? 'default' : 'outline'}
+                onClick={() => alterar({ equipaJogador: 'visitada' })}
+              >
+                {nomeEquipaVisitada}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={atual.equipaJogador === 'visitante' ? 'default' : 'outline'}
+                onClick={() => alterar({ equipaJogador: 'visitante' })}
+              >
+                {nomeEquipaVisitante}
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label className="text-muted-foreground text-xs">Minuto de receção do SMS</Label>
+            <Input value={atual.minutoSms ?? ''} onChange={(e) => alterar({ minutoSms: e.target.value || null })} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label className="text-muted-foreground text-xs">A quem foi entregue o troféu</Label>
+            <Input value={atual.entregueA ?? ''} onChange={(e) => alterar({ entregueA: e.target.value || null })} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label className="text-muted-foreground text-xs">Cerimónia decorreu conforme o estabelecido</Label>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={atual.cerimoniaConforme === true ? 'default' : 'outline'}
+                onClick={() => alterar({ cerimoniaConforme: true })}
+              >
+                Sim
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={atual.cerimoniaConforme === false ? 'default' : 'outline'}
+                onClick={() => alterar({ cerimoniaConforme: false })}
+              >
+                Não
+              </Button>
+            </div>
           </div>
         </div>
       )

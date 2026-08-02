@@ -15,6 +15,8 @@ export type TipoCampo =
   | 'lista-numerica-com-soma'
   /** Total de espetadores + adeptos visitantes, formatado "total (visitantes)" — um único campo para o que antes eram vários (assistência, total de adeptos, adeptos visitantes, número de espetadores). */
   | 'assistencia'
+  /** Jogador (número, nome, equipa), minuto do SMS, a quem foi entregue o troféu, e se a cerimónia correu conforme o esperado. */
+  | 'mvp'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -88,12 +90,22 @@ export interface ValorAssistencia {
   visitantes: number | null
 }
 
+/** Valor de um campo `tipo: 'mvp'`. */
+export interface ValorMvp {
+  numeroJogador: string | null
+  nomeJogador: string | null
+  equipaJogador: 'visitada' | 'visitante' | null
+  minutoSms: string | null
+  entregueA: string | null
+  cerimoniaConforme: boolean | null
+}
+
 export interface ValorCampo {
   id: string
   jogoId: string
   campoId: string
   equipa?: 'visitada' | 'visitante'
-  valor: string | number | boolean | string[] | ValorAssistencia | null
+  valor: string | number | boolean | string[] | ValorAssistencia | ValorMvp | null
   nome?: string
   estado: EstadoValorCampo
 }

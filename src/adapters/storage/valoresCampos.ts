@@ -1,6 +1,6 @@
 import { db } from './db'
 import { definirEstadoCondicao } from './condicoesJogo'
-import type { ValorCampo } from '@/domain/campo'
+import type { EstadoValorCampo, ValorCampo } from '@/domain/campo'
 
 export async function definirValorCampo(
   jogoId: string,
@@ -8,13 +8,14 @@ export async function definirValorCampo(
   valor: ValorCampo['valor'],
   equipa?: 'visitada' | 'visitante',
   nome?: string,
+  estado: EstadoValorCampo = 'preenchido',
 ): Promise<void> {
   const candidatos = await db.valoresCampos.where('[jogoId+campoId]').equals([jogoId, campoId]).toArray()
   const existente = candidatos.find((v) => v.equipa === equipa)
   if (existente) {
-    await db.valoresCampos.update(existente.id, { valor, nome, estado: 'preenchido' })
+    await db.valoresCampos.update(existente.id, { valor, nome, estado })
   } else {
-    await db.valoresCampos.add({ id: crypto.randomUUID(), jogoId, campoId, equipa, valor, nome, estado: 'preenchido' })
+    await db.valoresCampos.add({ id: crypto.randomUUID(), jogoId, campoId, equipa, valor, nome, estado })
   }
 
   if (typeof valor === 'boolean') {

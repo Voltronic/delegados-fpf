@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
-import type { Campo, ValorCampo } from '@/domain/campo'
+import type { Campo, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,29 +28,77 @@ interface LinhaPendenteProps {
   equipa?: 'visitada' | 'visitante'
   valorPersistido: ValorCampo['valor'] | undefined
   nomePersistido: string | undefined
+  estadoPersistido: EstadoValorCampo | undefined
   opcoesDeCampo?: string[]
+  nomeEquipaVisitada: string
+  nomeEquipaVisitante: string
 }
 
-function LinhaPendente({ campo, jogoId, equipa, valorPersistido, nomePersistido, opcoesDeCampo }: LinhaPendenteProps) {
+function LinhaPendente({
+  campo,
+  jogoId,
+  equipa,
+  valorPersistido,
+  nomePersistido,
+  estadoPersistido,
+  opcoesDeCampo,
+  nomeEquipaVisitada,
+  nomeEquipaVisitante,
+}: LinhaPendenteProps) {
   const [valor, setValor] = useState<ValorCampo['valor']>(() => valorInicial(campo, valorPersistido))
   const [nome, setNome] = useState(nomePersistido ?? '')
+  const [naoAplicavel, setNaoAplicavel] = useState(estadoPersistido === 'nao-aplicavel')
 
   useEffect(() => setValor(valorInicial(campo, valorPersistido)), [campo, valorPersistido])
   useEffect(() => setNome(nomePersistido ?? ''), [nomePersistido])
+  useEffect(() => setNaoAplicavel(estadoPersistido === 'nao-aplicavel'), [estadoPersistido])
 
   const valorMudou = JSON.stringify(valor) !== JSON.stringify(valorInicial(campo, valorPersistido))
   const nomeMudou = campo.tipo === 'presenca' && nome !== (nomePersistido ?? '')
-  const sujo = valorMudou || nomeMudou
+  const naoAplicavelMudou = naoAplicavel !== (estadoPersistido === 'nao-aplicavel')
+  const sujo = valorMudou || nomeMudou || naoAplicavelMudou
 
   function guardar() {
-    definirValorCampo(jogoId, campo.id, valor, equipa, campo.tipo === 'presenca' ? nome : nomePersistido)
+    definirValorCampo(
+      jogoId,
+      campo.id,
+      valor,
+      equipa,
+      campo.tipo === 'presenca' ? nome : nomePersistido,
+      naoAplicavel ? 'nao-aplicavel' : 'preenchido',
+    )
   }
+
+  function alterarValor(novoValor: ValorCampo['valor']) {
+    setValor(novoValor)
+    setNaoAplicavel(false)
+  }
+
+  const podeMarcarNaoAplicavel = campo.tipo === 'lista-repetivel' && Array.isArray(valor) && valor.length === 0
 
   return (
     <div className="flex flex-col gap-2">
-      <InputValorCampo campo={campo} valor={valor} opcoesDeCampo={opcoesDeCampo} onAlterar={setValor} />
+      <InputValorCampo
+        campo={campo}
+        valor={valor}
+        opcoesDeCampo={opcoesDeCampo}
+        onAlterar={alterarValor}
+        nomeEquipaVisitada={nomeEquipaVisitada}
+        nomeEquipaVisitante={nomeEquipaVisitante}
+      />
       {campo.tipo === 'presenca' && typeof valor === 'boolean' && (
         <Input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
+      )}
+      {podeMarcarNaoAplicavel && (
+        <Button
+          type="button"
+          size="sm"
+          variant={naoAplicavel ? 'default' : 'outline'}
+          className="self-start"
+          onClick={() => setNaoAplicavel(!naoAplicavel)}
+        >
+          Não
+        </Button>
       )}
       {sujo && (
         <Button type="button" size="sm" variant="secondary" className="gap-1 self-start" onClick={guardar}>
@@ -79,6 +127,10 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === eq)?.nome
   }
 
+  function estadoDe(eq?: 'visitada' | 'visitante') {
+    return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === eq)?.estado
+  }
+
   const opcoesDeCampo = campo.opcoesDeCampo
     ? ((valoresCampos.find((v) => v.campoId === campo.opcoesDeCampo && v.equipa === undefined)?.valor as string[] | undefined) ?? [])
     : undefined
@@ -100,7 +152,10 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada
           equipa={equipa}
           valorPersistido={valorDe(equipa)}
           nomePersistido={nomeDe(equipa)}
+          estadoPersistido={estadoDe(equipa)}
           opcoesDeCampo={opcoesDeCampo}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
         />
       </div>
     )
@@ -120,7 +175,10 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada
                 equipa={eq}
                 valorPersistido={valorDe(eq)}
                 nomePersistido={nomeDe(eq)}
+                estadoPersistido={estadoDe(eq)}
                 opcoesDeCampo={opcoesDeCampo}
+                nomeEquipaVisitada={nomeEquipaVisitada}
+                nomeEquipaVisitante={nomeEquipaVisitante}
               />
             </div>
           ))}
@@ -131,7 +189,10 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada
           jogoId={jogoId}
           valorPersistido={valorDe(undefined)}
           nomePersistido={nomeDe(undefined)}
+          estadoPersistido={estadoDe(undefined)}
           opcoesDeCampo={opcoesDeCampo}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
         />
       )}
     </div>

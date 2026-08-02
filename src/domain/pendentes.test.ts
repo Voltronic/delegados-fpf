@@ -406,6 +406,86 @@ describe('calcularPendentes', () => {
     expect(totalEVisitantes).toHaveLength(0)
   })
 
+  it('mvp só fica satisfeito com os seis valores preenchidos', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Pós-jogo', bullets: [], campos: [{ campoRef: 'mvp' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp' }]
+
+    const incompleto = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [
+          {
+            id: 'v1',
+            jogoId: 'j1',
+            campoId: 'mvp',
+            valor: {
+              numeroJogador: '10',
+              nomeJogador: 'João Silva',
+              equipaJogador: 'visitada',
+              minutoSms: '89',
+              entregueA: null,
+              cerimoniaConforme: null,
+            },
+            estado: 'preenchido',
+          },
+        ],
+      }),
+    )
+    expect(incompleto).toHaveLength(1)
+
+    const completo = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [
+          {
+            id: 'v1',
+            jogoId: 'j1',
+            campoId: 'mvp',
+            valor: {
+              numeroJogador: '10',
+              nomeJogador: 'João Silva',
+              equipaJogador: 'visitada',
+              minutoSms: '89',
+              entregueA: 'Presidente do clube',
+              cerimoniaConforme: true,
+            },
+            estado: 'preenchido',
+          },
+        ],
+      }),
+    )
+    expect(completo).toHaveLength(0)
+  })
+
+  it('lista marcada como não aplicável resolve-se sem entradas', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'acoes' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'acoes', etiqueta: 'Ações do clube', tipo: 'lista-repetivel' }]
+
+    const semResposta = calcularPendentes(baseParams({ guiao, bibliotecaCampos }))
+    expect(semResposta).toHaveLength(1)
+
+    const naoAplicavel = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'acoes', valor: [], estado: 'nao-aplicavel' }],
+      }),
+    )
+    expect(naoAplicavel).toHaveLength(0)
+  })
+
   it('lista com só uma entrada vazia continua pendente', () => {
     const guiao: Guiao = {
       id: 'g1',

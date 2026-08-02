@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { agruparCamposPorMomento, calcularPendentes, type ParametrosPendentes } from './pendentes'
+import type { Campo } from './campo'
 import type { Guiao } from './guiao'
 import type { Competicao } from './competicao'
+
+const bibliotecaBase: Campo[] = [{ id: 'arbitro', etiqueta: 'Árbitro', tipo: 'texto' }]
 
 function baseParams(overrides: Partial<ParametrosPendentes> = {}): ParametrosPendentes {
   const guiao: Guiao = {
@@ -13,7 +16,7 @@ function baseParams(overrides: Partial<ParametrosPendentes> = {}): ParametrosPen
         ordem: 1,
         tema: 'Dados do jogo',
         bullets: [],
-        campos: [{ id: 'arbitro', etiqueta: 'Árbitro', tipo: 'texto', obrigatorio: true }],
+        campos: [{ campoRef: 'arbitro', obrigatorio: true }],
       },
     ],
   }
@@ -30,7 +33,7 @@ function baseParams(overrides: Partial<ParametrosPendentes> = {}): ParametrosPen
   return {
     guiao,
     competicao,
-    bibliotecaCampos: [],
+    bibliotecaCampos: bibliotecaBase,
     valoresCampos: [],
     verificacoes: [],
     pontosValidar: [],
@@ -51,11 +54,10 @@ describe('calcularPendentes', () => {
       id: 'g1',
       nome: 'Guião',
       desportoId: 'futebol',
-      slides: [
-        { ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ id: 'lotacao', etiqueta: 'Lotação esgotada', tipo: 'sim-nao' }] },
-      ],
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'lotacao' }] }],
     }
-    const pendentes = calcularPendentes(baseParams({ guiao }))
+    const bibliotecaCampos: Campo[] = [{ id: 'lotacao', etiqueta: 'Lotação esgotada', tipo: 'sim-nao' }]
+    const pendentes = calcularPendentes(baseParams({ guiao, bibliotecaCampos }))
     expect(pendentes).toHaveLength(1)
     expect(pendentes[0]).toMatchObject({ categoria: 'campos-guiao', bloqueiaFecho: true })
     expect(pendentes[0]!.campo).toMatchObject({ id: 'lotacao', etiqueta: 'Lotação esgotada' })
@@ -70,6 +72,51 @@ describe('calcularPendentes', () => {
     expect(pendentes).toHaveLength(0)
   })
 
+  it('campoRef do guião sem correspondência na biblioteca não aparece como pendente nem rebenta', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'campo-inexistente', obrigatorio: true }] }],
+    }
+    const pendentes = calcularPendentes(baseParams({ guiao, bibliotecaCampos: [] }))
+    expect(pendentes).toHaveLength(0)
+  })
+
+  it('o mesmo campo referenciado pelo guião e pela competição aparece dos dois lados, mas resolve-se em conjunto', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'diretor-comunicacao' }] }],
+    }
+    const competicao: Competicao = {
+      id: 'c1',
+      nome: 'Competição',
+      epoca: '',
+      desportoId: 'futebol',
+      permiteEmpate: true,
+      permiteProlongamento: false,
+      permitePenaltis: false,
+      camposObrigatorios: [{ campoRef: 'diretor-comunicacao', momento: 'pre' }],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'diretor-comunicacao', etiqueta: 'Diretor de Comunicação', tipo: 'presenca' }]
+
+    const semValor = calcularPendentes(baseParams({ guiao, competicao, bibliotecaCampos }))
+    expect(semValor).toHaveLength(2)
+    expect(semValor.map((p) => p.categoria).sort()).toEqual(['campos-competicao', 'campos-guiao'])
+
+    const comValor = calcularPendentes(
+      baseParams({
+        guiao,
+        competicao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-comunicacao', valor: true, nome: 'João', estado: 'preenchido' }],
+      }),
+    )
+    expect(comValor).toHaveLength(0)
+  })
+
   it('campo condicionado a "sim" só entra nos pendentes quando a condição está a sim', () => {
     const guiao: Guiao = {
       id: 'g1',
@@ -80,24 +127,23 @@ describe('calcularPendentes', () => {
           ordem: 1,
           tema: 'VAR',
           bullets: [],
-          campos: [
-            { id: 'var-nome', etiqueta: 'VAR', tipo: 'texto', obrigatorio: true, condicao: { id: 'var', quando: 'sim' } },
-          ],
+          campos: [{ campoRef: 'var-nome', obrigatorio: true, condicao: { id: 'var', quando: 'sim' } }],
         },
       ],
     }
+    const bibliotecaCampos: Campo[] = [{ id: 'var-nome', etiqueta: 'VAR', tipo: 'texto' }]
 
-    const semCondicao = calcularPendentes(baseParams({ guiao, condicoesJogo: [] }))
+    const semCondicao = calcularPendentes(baseParams({ guiao, bibliotecaCampos, condicoesJogo: [] }))
     expect(semCondicao[0]!.categoria).toBe('dependentes-confirmacao')
     expect(semCondicao[0]!.bloqueiaFecho).toBe(false)
 
     const condicaoNao = calcularPendentes(
-      baseParams({ guiao, condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'var', estado: 'nao' }] }),
+      baseParams({ guiao, bibliotecaCampos, condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'var', estado: 'nao' }] }),
     )
     expect(condicaoNao).toHaveLength(0)
 
     const condicaoSim = calcularPendentes(
-      baseParams({ guiao, condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'var', estado: 'sim' }] }),
+      baseParams({ guiao, bibliotecaCampos, condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'var', estado: 'sim' }] }),
     )
     expect(condicaoSim[0]!.categoria).toBe('campos-guiao')
     expect(condicaoSim[0]!.bloqueiaFecho).toBe(true)
@@ -113,15 +159,17 @@ describe('calcularPendentes', () => {
           ordem: 1,
           tema: 'Delegados',
           bullets: [],
-          campos: [{ id: 'delegado', etiqueta: 'Delegado', tipo: 'presenca', obrigatorio: true, ambito: 'por-equipa' }],
+          campos: [{ campoRef: 'delegado', obrigatorio: true, ambito: 'por-equipa' }],
         },
       ],
     }
+    const bibliotecaCampos: Campo[] = [{ id: 'delegado', etiqueta: 'Delegado', tipo: 'presenca' }]
 
     const soUmaEquipa = calcularPendentes(
       baseParams({
         guiao,
-        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'delegado', equipa: 'visitada', valor: true, estado: 'preenchido' }],
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'delegado', equipa: 'visitada', valor: true, nome: 'João', estado: 'preenchido' }],
       }),
     )
     expect(soUmaEquipa).toHaveLength(1)
@@ -129,9 +177,10 @@ describe('calcularPendentes', () => {
     const asDuas = calcularPendentes(
       baseParams({
         guiao,
+        bibliotecaCampos,
         valoresCampos: [
-          { id: 'v1', jogoId: 'j1', campoId: 'delegado', equipa: 'visitada', valor: true, estado: 'preenchido' },
-          { id: 'v2', jogoId: 'j1', campoId: 'delegado', equipa: 'visitante', valor: true, estado: 'preenchido' },
+          { id: 'v1', jogoId: 'j1', campoId: 'delegado', equipa: 'visitada', valor: true, nome: 'João', estado: 'preenchido' },
+          { id: 'v2', jogoId: 'j1', campoId: 'delegado', equipa: 'visitante', valor: true, nome: 'Maria', estado: 'preenchido' },
         ],
       }),
     )
@@ -148,19 +197,19 @@ describe('calcularPendentes', () => {
           ordem: 1,
           tema: 'Relvado',
           bullets: [],
-          campos: [
-            { id: 'relvado-boj', etiqueta: 'Relvado', tipo: 'texto', obrigatorio: true, herdaDeVerificacao: 'relvado' },
-          ],
+          campos: [{ campoRef: 'relvado-boj', obrigatorio: true, herdaDeVerificacao: 'relvado' }],
         },
       ],
     }
+    const bibliotecaCampos: Campo[] = [{ id: 'relvado-boj', etiqueta: 'Relvado', tipo: 'texto' }]
 
-    const semVerificacao = calcularPendentes(baseParams({ guiao }))
+    const semVerificacao = calcularPendentes(baseParams({ guiao, bibliotecaCampos }))
     expect(semVerificacao).toHaveLength(1)
 
     const comVerificacao = calcularPendentes(
       baseParams({
         guiao,
+        bibliotecaCampos,
         verificacoes: [{ id: 'ver1', jogoId: 'j1', item: 'relvado', estado: 'ok', fotos: [] }],
       }),
     )
@@ -212,7 +261,7 @@ describe('calcularPendentes', () => {
     expect(pendentes[0]).toMatchObject({ categoria: 'campos-competicao', descricao: 'MVP atribuído', bloqueiaFecho: true })
   })
 
-  it('campoRef sem correspondência na biblioteca não aparece como pendente nem rebenta', () => {
+  it('campoRef da competição sem correspondência na biblioteca não aparece como pendente nem rebenta', () => {
     const competicao: Competicao = {
       id: 'c1',
       nome: 'Competição de teste',
@@ -233,7 +282,7 @@ describe('calcularPendentes', () => {
     expect(pendentes).toHaveLength(0)
   })
 
-  it('presença com capturaNome marcada mas sem nome continua pendente', () => {
+  it('presença sem nome continua pendente, esteja presente ou ausente', () => {
     const guiao: Guiao = {
       id: 'g1',
       nome: 'Guião',
@@ -243,26 +292,47 @@ describe('calcularPendentes', () => {
           ordem: 1,
           tema: 'Dados do jogo',
           bullets: [],
-          campos: [{ id: 'diretor-imprensa', etiqueta: 'Diretor de Imprensa', tipo: 'presenca', capturaNome: true }],
+          campos: [{ campoRef: 'diretor-imprensa' }],
         },
       ],
     }
+    const bibliotecaCampos: Campo[] = [{ id: 'diretor-imprensa', etiqueta: 'Diretor de Imprensa', tipo: 'presenca' }]
 
-    const semNome = calcularPendentes(
+    const presenteSemNome = calcularPendentes(
       baseParams({
         guiao,
+        bibliotecaCampos,
         valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-imprensa', valor: true, estado: 'preenchido' }],
       }),
     )
-    expect(semNome).toHaveLength(1)
+    expect(presenteSemNome).toHaveLength(1)
 
-    const comNome = calcularPendentes(
+    const ausenteSemNome = calcularPendentes(
       baseParams({
         guiao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-imprensa', valor: false, estado: 'preenchido' }],
+      }),
+    )
+    expect(ausenteSemNome).toHaveLength(1)
+
+    const ausenteComNome = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-imprensa', valor: false, nome: 'João', estado: 'preenchido' }],
+      }),
+    )
+    expect(ausenteComNome).toHaveLength(0)
+
+    const presenteComNome = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
         valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-imprensa', valor: true, nome: 'João', estado: 'preenchido' }],
       }),
     )
-    expect(comNome).toHaveLength(0)
+    expect(presenteComNome).toHaveLength(0)
   })
 
   it('lista com só uma entrada vazia continua pendente', () => {
@@ -275,18 +345,19 @@ describe('calcularPendentes', () => {
           ordem: 1,
           tema: 'Pós-jogo',
           bullets: [],
-          campos: [{ id: 'ranking', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' }],
+          campos: [{ campoRef: 'ranking' }],
         },
       ],
     }
+    const bibliotecaCampos: Campo[] = [{ id: 'ranking', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' }]
 
     const soVazia = calcularPendentes(
-      baseParams({ guiao, valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'ranking', valor: [''], estado: 'preenchido' }] }),
+      baseParams({ guiao, bibliotecaCampos, valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'ranking', valor: [''], estado: 'preenchido' }] }),
     )
     expect(soVazia).toHaveLength(1)
 
     const comEntrada = calcularPendentes(
-      baseParams({ guiao, valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'ranking', valor: ['', '3'], estado: 'preenchido' }] }),
+      baseParams({ guiao, bibliotecaCampos, valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'ranking', valor: ['', '3'], estado: 'preenchido' }] }),
     )
     expect(comEntrada).toHaveLength(0)
   })
@@ -297,11 +368,15 @@ describe('calcularPendentes', () => {
       nome: 'Guião',
       desportoId: 'futebol',
       slides: [
-        { ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ id: 'assistencia', etiqueta: 'Assistência', tipo: 'numero', momento: 'jogo' }] },
-        { ordem: 2, tema: 'Outro', bullets: [], campos: [{ id: 'local', etiqueta: 'Local', tipo: 'texto' }] },
+        { ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'assistencia', momento: 'jogo' }] },
+        { ordem: 2, tema: 'Outro', bullets: [], campos: [{ campoRef: 'local' }] },
       ],
     }
-    const pendentes = calcularPendentes(baseParams({ guiao }))
+    const bibliotecaCampos: Campo[] = [
+      { id: 'assistencia', etiqueta: 'Assistência', tipo: 'numero' },
+      { id: 'local', etiqueta: 'Local', tipo: 'texto' },
+    ]
+    const pendentes = calcularPendentes(baseParams({ guiao, bibliotecaCampos }))
     const porMomento = agruparCamposPorMomento(pendentes)
     expect(porMomento.jogo.map((p) => p.campo!.id)).toEqual(['assistencia'])
     expect(porMomento.pre.map((p) => p.campo!.id)).toEqual(['local'])

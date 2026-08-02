@@ -38,10 +38,11 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const valoresCampos = useLiveQuery(() => db.valoresCampos.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const bibliotecaCondicoes = useLiveQuery(() => db.condicoes.toArray())
+  const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
 
-  if (!jogo || !condicoesJogo || !valoresCampos) return null
+  if (!jogo || !condicoesJogo || !valoresCampos || !bibliotecaCampos) return null
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
@@ -53,7 +54,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   const idsReferenciados = condicoesReferenciadas(guiao).filter(
     (id) => !bibliotecaCondicoes?.find((c) => c.id === id)?.campoOrigem,
   )
-  const resolvidos = resolverSlides(guiao, condicoesJogo)
+  const resolvidos = resolverSlides(guiao, condicoesJogo, bibliotecaCampos)
 
   function estadoDe(condicaoId: string, equipa?: 'visitada' | 'visitante'): EstadoCondicaoJogo {
     return condicoesJogo?.find((c) => c.condicaoId === condicaoId && c.equipa === equipa)?.estado ?? 'indeterminado'
@@ -65,7 +66,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
 
   function textoPessoa(slide: Slide): string {
     const pessoa = slide.pessoa!
-    const campoOrigem = pessoa.campoOrigem && encontrarCampoPorId(guiao, pessoa.campoOrigem)
+    const campoOrigem = pessoa.campoOrigem && encontrarCampoPorId(guiao, pessoa.campoOrigem, bibliotecaCampos!)
     const nomes = campoOrigem ? nomesCapturados(campoOrigem, valoresCampos!) : []
     if (nomes.length > 0) {
       return nomes
@@ -82,6 +83,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
           jogoId={jogoId}
           guiao={guiao}
           resolvidos={resolvidos}
+          bibliotecaCampos={bibliotecaCampos}
           nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
           onFechar={() => setAApresentar(false)}
@@ -170,7 +172,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
       )}
 
       <div className="flex flex-col gap-3">
-        {resolvidos.map(({ slide, bullets }) => (
+        {resolvidos.map(({ slide, bullets, campos }) => (
           <Card key={slide.id ?? slide.tema}>
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
@@ -200,13 +202,13 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                     })}
                   </ul>
                 )}
-                {bullets.length === 0 && slide.campos.length === 0 && (
+                {bullets.length === 0 && campos.length === 0 && (
                   <p className="text-muted-foreground text-sm">Sem perguntas nem campos.</p>
                 )}
               </div>
-              {slide.campos.length > 0 && (
+              {campos.length > 0 && (
                 <div className="flex flex-col gap-3 sm:w-72 sm:shrink-0">
-                  {slide.campos.map((campo) => (
+                  {campos.map((campo) => (
                     <CampoComNome
                       key={campo.id}
                       campo={campo}

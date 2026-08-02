@@ -1,43 +1,48 @@
 import { describe, expect, it } from 'vitest'
-import { resolverCampoObrigatorio, nomesCapturados, valoresIniciaisDoJogo, type Campo, type ValorCampo } from './campo'
-import type { CampoObrigatorioCompeticao } from './competicao'
+import { resolverCampo, nomesCapturados, valoresIniciaisDoJogo, type Campo, type ReferenciaCampo, type ValorCampo } from './campo'
 import type { Guiao } from './guiao'
 
 const biblioteca: Campo[] = [
   { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'sim-nao', descricao: 'Descrição base' },
 ]
 
-describe('resolverCampoObrigatorio', () => {
+describe('resolverCampo', () => {
   it('devolve null quando o campoRef não existe na biblioteca', () => {
-    const ref: CampoObrigatorioCompeticao = { campoRef: 'inexistente', momento: 'pre' }
-    expect(resolverCampoObrigatorio(ref, biblioteca)).toBeNull()
+    const ref: ReferenciaCampo = { campoRef: 'inexistente', momento: 'pre' }
+    expect(resolverCampo(ref, biblioteca)).toBeNull()
   })
 
   it('usa os valores base quando não há override', () => {
-    const ref: CampoObrigatorioCompeticao = { campoRef: 'mvp', momento: 'pos' }
-    const resolvido = resolverCampoObrigatorio(ref, biblioteca)
+    const ref: ReferenciaCampo = { campoRef: 'mvp', momento: 'pos' }
+    const resolvido = resolverCampo(ref, biblioteca)
     expect(resolvido).toMatchObject({ id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'sim-nao', descricao: 'Descrição base', momento: 'pos' })
   })
 
-  it('o override da competição vence quando definido', () => {
-    const ref: CampoObrigatorioCompeticao = {
+  it('o override do sítio de utilização vence quando definido', () => {
+    const ref: ReferenciaCampo = {
       campoRef: 'mvp',
       momento: 'pos',
       obrigatorio: true,
-      descricao: 'Descrição específica desta competição',
+      descricao: 'Descrição específica deste sítio',
     }
-    const resolvido = resolverCampoObrigatorio(ref, biblioteca)
+    const resolvido = resolverCampo(ref, biblioteca)
     expect(resolvido).toMatchObject({
       etiqueta: 'MVP atribuído',
       obrigatorio: true,
-      descricao: 'Descrição específica desta competição',
+      descricao: 'Descrição específica deste sítio',
     })
+  })
+
+  it('sem momento no override, mantém o momento da biblioteca', () => {
+    const bibliotecaComMomento: Campo[] = [{ id: 'assistencia', etiqueta: 'Assistência', tipo: 'texto', momento: 'jogo' }]
+    const ref: ReferenciaCampo = { campoRef: 'assistencia' }
+    expect(resolverCampo(ref, bibliotecaComMomento)).toMatchObject({ momento: 'jogo' })
   })
 })
 
 describe('nomesCapturados', () => {
-  const campoUnico: Campo = { id: 'diretor-campo', etiqueta: 'Diretor de Campo', tipo: 'presenca', capturaNome: true }
-  const campoPorEquipa: Campo = { id: 'diretor-imprensa', etiqueta: 'Diretor de Imprensa', tipo: 'presenca', ambito: 'por-equipa', capturaNome: true }
+  const campoUnico: Campo = { id: 'diretor-campo', etiqueta: 'Diretor de Campo', tipo: 'presenca' }
+  const campoPorEquipa: Campo = { id: 'diretor-imprensa', etiqueta: 'Diretor de Imprensa', tipo: 'presenca', ambito: 'por-equipa' }
 
   it('campo sem ambito: devolve um único nome, sem equipa', () => {
     const valores: ValorCampo[] = [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-campo', valor: true, nome: 'João Silva', estado: 'preenchido' }]
@@ -46,6 +51,11 @@ describe('nomesCapturados', () => {
 
   it('campo sem ambito: sem nome gravado, devolve lista vazia', () => {
     const valores: ValorCampo[] = [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-campo', valor: true, estado: 'preenchido' }]
+    expect(nomesCapturados(campoUnico, valores)).toEqual([])
+  })
+
+  it('campo marcado como ausente não aparece, mesmo com nome gravado', () => {
+    const valores: ValorCampo[] = [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-campo', valor: false, nome: 'João Silva', estado: 'preenchido' }]
     expect(nomesCapturados(campoUnico, valores)).toEqual([])
   })
 
@@ -79,6 +89,17 @@ describe('valoresIniciaisDoJogo', () => {
     equipaVisitante: 'Benfica',
   }
 
+  const bibliotecaDadosJogo: Campo[] = [
+    { id: 'codigo', etiqueta: 'Código', tipo: 'texto', preenchimentoAutomatico: 'numero' },
+    { id: 'data-hora', etiqueta: 'Data/Hora', tipo: 'texto', preenchimentoAutomatico: 'dataHora' },
+    { id: 'local', etiqueta: 'Local', tipo: 'texto', preenchimentoAutomatico: 'estadio' },
+    { id: 'competicao', etiqueta: 'Competição', tipo: 'texto', preenchimentoAutomatico: 'competicao' },
+    { id: 'jornada', etiqueta: 'Jornada', tipo: 'texto', preenchimentoAutomatico: 'jornada' },
+    { id: 'visitado', etiqueta: 'Visitado', tipo: 'texto', preenchimentoAutomatico: 'equipaVisitada' },
+    { id: 'visitante', etiqueta: 'Visitante', tipo: 'texto', preenchimentoAutomatico: 'equipaVisitante' },
+    { id: 'assistencia', etiqueta: 'Assistência', tipo: 'texto' },
+  ]
+
   it('preenche só os campos com preenchimentoAutomatico, com o dado certo do jogo', () => {
     const guiao: Guiao = {
       id: 'g1',
@@ -90,19 +111,19 @@ describe('valoresIniciaisDoJogo', () => {
           tema: 'Dados do jogo',
           bullets: [],
           campos: [
-            { id: 'codigo', etiqueta: 'Código', tipo: 'texto', preenchimentoAutomatico: 'numero' },
-            { id: 'data-hora', etiqueta: 'Data/Hora', tipo: 'texto', preenchimentoAutomatico: 'dataHora' },
-            { id: 'local', etiqueta: 'Local', tipo: 'texto', preenchimentoAutomatico: 'estadio' },
-            { id: 'competicao', etiqueta: 'Competição', tipo: 'texto', preenchimentoAutomatico: 'competicao' },
-            { id: 'jornada', etiqueta: 'Jornada', tipo: 'texto', preenchimentoAutomatico: 'jornada' },
-            { id: 'visitado', etiqueta: 'Visitado', tipo: 'texto', preenchimentoAutomatico: 'equipaVisitada' },
-            { id: 'visitante', etiqueta: 'Visitante', tipo: 'texto', preenchimentoAutomatico: 'equipaVisitante' },
-            { id: 'assistencia', etiqueta: 'Assistência', tipo: 'texto' },
+            { campoRef: 'codigo' },
+            { campoRef: 'data-hora' },
+            { campoRef: 'local' },
+            { campoRef: 'competicao' },
+            { campoRef: 'jornada' },
+            { campoRef: 'visitado' },
+            { campoRef: 'visitante' },
+            { campoRef: 'assistencia' },
           ],
         },
       ],
     }
-    const valores = valoresIniciaisDoJogo(guiao, dados)
+    const valores = valoresIniciaisDoJogo(guiao, dados, bibliotecaDadosJogo)
     expect(valores).toEqual([
       { campoId: 'codigo', valor: '123.45.678.9' },
       { campoId: 'data-hora', valor: expect.any(String) },
@@ -119,8 +140,18 @@ describe('valoresIniciaisDoJogo', () => {
       id: 'g1',
       nome: 'Guião',
       desportoId: 'futebol',
-      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ id: 'codigo', etiqueta: 'Código', tipo: 'texto' }] }],
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'assistencia' }] }],
     }
-    expect(valoresIniciaisDoJogo(guiao, dados)).toEqual([])
+    expect(valoresIniciaisDoJogo(guiao, dados, bibliotecaDadosJogo)).toEqual([])
+  })
+
+  it('campoRef sem correspondência na biblioteca é ignorado, sem rebentar', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'inexistente' }] }],
+    }
+    expect(valoresIniciaisDoJogo(guiao, dados, bibliotecaDadosJogo)).toEqual([])
   })
 })

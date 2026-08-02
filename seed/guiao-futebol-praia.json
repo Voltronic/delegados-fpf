@@ -16,82 +16,52 @@
       "bullets": [],
       "campos": [
         {
-          "id": "codigo",
-          "etiqueta": "Código",
-          "tipo": "texto",
-          "preenchimentoAutomatico": "numero"
+          "campoRef": "codigo"
         },
         {
-          "id": "data-hora",
-          "etiqueta": "Data/Hora",
-          "tipo": "texto",
-          "obrigatorio": true,
-          "preenchimentoAutomatico": "dataHora"
-        },
-        {
-          "id": "local",
-          "etiqueta": "Local",
-          "tipo": "texto",
-          "obrigatorio": true,
-          "preenchimentoAutomatico": "estadio"
-        },
-        {
-          "id": "assistencia",
-          "etiqueta": "Assistência",
-          "tipo": "texto",
-          "momento": "jogo"
-        },
-        {
-          "id": "transmissao",
-          "etiqueta": "Transmissão",
-          "tipo": "sim-nao",
+          "campoRef": "data-hora",
           "obrigatorio": true
         },
         {
-          "id": "transmissao-tipo",
-          "etiqueta": "Tipo de transmissão",
-          "tipo": "texto",
+          "campoRef": "local",
+          "obrigatorio": true
+        },
+        {
+          "campoRef": "assistencia",
+          "momento": "jogo"
+        },
+        {
+          "campoRef": "transmissao",
+          "obrigatorio": true
+        },
+        {
+          "campoRef": "transmissao-tipo",
           "condicao": {
             "id": "transmissao",
             "quando": "sim"
           }
         },
         {
-          "id": "internet",
-          "etiqueta": "Internet",
-          "tipo": "sim-nao"
+          "campoRef": "internet"
         },
         {
-          "id": "marcador-eletrico",
-          "etiqueta": "Marcador elétrico",
-          "tipo": "sim-nao"
+          "campoRef": "marcador-eletrico"
         },
         {
-          "id": "lotacao-esgotada",
-          "etiqueta": "Lotação esgotada",
-          "tipo": "sim-nao"
+          "campoRef": "lotacao-esgotada"
         },
         {
-          "id": "diretor-imprensa",
-          "etiqueta": "Diretor de Imprensa",
-          "tipo": "presenca",
-          "ambito": "por-equipa",
-          "capturaNome": true
+          "campoRef": "diretor-imprensa",
+          "ambito": "por-equipa"
         },
         {
-          "id": "delegado",
-          "etiqueta": "Delegado",
-          "tipo": "presenca",
-          "ambito": "por-equipa",
+          "campoRef": "delegado",
           "obrigatorio": true,
-          "capturaNome": true
+          "ambito": "por-equipa"
         },
         {
-          "id": "gestor-seguranca",
-          "etiqueta": "Gestor de Segurança",
-          "tipo": "presenca",
-          "ambito": "por-equipa",
-          "capturaNome": true
+          "campoRef": "gestor-seguranca",
+          "ambito": "por-equipa"
         }
       ]
     },
@@ -133,68 +103,42 @@
       ],
       "campos": [
         {
-          "id": "competicao",
-          "etiqueta": "Competição",
-          "tipo": "texto",
-          "obrigatorio": true,
-          "preenchimentoAutomatico": "competicao"
-        },
-        {
-          "id": "jornada",
-          "etiqueta": "Jornada",
-          "tipo": "texto",
-          "obrigatorio": true,
-          "preenchimentoAutomatico": "jornada"
-        },
-        {
-          "id": "visitado",
-          "etiqueta": "Visitado",
-          "tipo": "texto",
-          "obrigatorio": true,
-          "preenchimentoAutomatico": "equipaVisitada"
-        },
-        {
-          "id": "visitante",
-          "etiqueta": "Visitante",
-          "tipo": "texto",
-          "obrigatorio": true,
-          "preenchimentoAutomatico": "equipaVisitante"
-        },
-        {
-          "id": "curiosidade",
-          "etiqueta": "Curiosidade",
-          "tipo": "texto"
-        },
-        {
-          "id": "arbitro",
-          "etiqueta": "Árbitro / Associação",
-          "tipo": "texto",
+          "campoRef": "competicao",
           "obrigatorio": true
         },
         {
-          "id": "segundo-arbitro",
-          "etiqueta": "2.º árbitro",
-          "tipo": "texto"
+          "campoRef": "jornada",
+          "obrigatorio": true
         },
         {
-          "id": "terceiro-arbitro",
-          "etiqueta": "3.º árbitro",
-          "tipo": "texto"
+          "campoRef": "visitado",
+          "obrigatorio": true
         },
         {
-          "id": "cronometrista",
-          "etiqueta": "Cronometrista",
-          "tipo": "texto"
+          "campoRef": "visitante",
+          "obrigatorio": true
         },
         {
-          "id": "associacoes",
-          "etiqueta": "Associações",
-          "tipo": "texto"
+          "campoRef": "curiosidade"
         },
         {
-          "id": "observador",
-          "etiqueta": "Observador",
-          "tipo": "texto"
+          "campoRef": "arbitro-nome-associacao",
+          "obrigatorio": true
+        },
+        {
+          "campoRef": "segundo-arbitro"
+        },
+        {
+          "campoRef": "terceiro-arbitro"
+        },
+        {
+          "campoRef": "cronometrista"
+        },
+        {
+          "campoRef": "associacoes"
+        },
+        {
+          "campoRef": "observador"
         }
       ]
     },
@@ -259,28 +203,18 @@
       ],
       "campos": [
         {
-          "id": "policiamento-obrigatorio",
-          "etiqueta": "Policiamento obrigatório",
-          "tipo": "sim-nao",
+          "campoRef": "policiamento-obrigatorio",
           "obrigatorio": true
         },
         {
-          "id": "forca-policial",
-          "etiqueta": "PSP / GNR",
-          "tipo": "selecao",
-          "opcoes": [
-            "PSP",
-            "GNR"
-          ],
+          "campoRef": "forca-policial",
           "condicao": {
             "id": "policiamento",
             "quando": "sim"
           }
         },
         {
-          "id": "num-efetivos",
-          "etiqueta": "N.º de efetivos",
-          "tipo": "numero",
+          "campoRef": "num-efetivos",
           "condicao": {
             "id": "policiamento",
             "quando": "sim"
@@ -326,66 +260,50 @@
       ],
       "campos": [
         {
-          "id": "dae-localizacao",
-          "etiqueta": "Localização do DAE",
-          "tipo": "texto",
+          "campoRef": "dae-localizacao",
           "obrigatorio": true
         },
         {
-          "id": "dae-manuseia",
-          "etiqueta": "Quem manuseia o DAE",
-          "tipo": "texto",
+          "campoRef": "dae-manuseia",
           "obrigatorio": true
         },
         {
-          "id": "em-entidade",
-          "etiqueta": "Entidade",
-          "tipo": "texto",
+          "campoRef": "em-entidade",
           "condicao": {
             "id": "emergencia-externa",
             "quando": "sim"
           }
         },
         {
-          "id": "em-num-elementos",
-          "etiqueta": "N.º de elementos",
-          "tipo": "numero",
+          "campoRef": "em-num-elementos",
           "condicao": {
             "id": "emergencia-externa",
             "quando": "sim"
           }
         },
         {
-          "id": "em-localizacao",
-          "etiqueta": "Localização da equipa",
-          "tipo": "texto",
+          "campoRef": "em-localizacao",
           "condicao": {
             "id": "emergencia-externa",
             "quando": "sim"
           }
         },
         {
-          "id": "em-num-macas",
-          "etiqueta": "N.º de macas",
-          "tipo": "numero",
+          "campoRef": "em-num-macas",
           "condicao": {
             "id": "emergencia-externa",
             "quando": "sim"
           }
         },
         {
-          "id": "num-ambulancias",
-          "etiqueta": "N.º de ambulâncias",
-          "tipo": "numero",
+          "campoRef": "num-ambulancias",
           "condicao": {
             "id": "emergencia-externa",
             "quando": "sim"
           }
         },
         {
-          "id": "localizacao-ambulancia",
-          "etiqueta": "Localização da ambulância",
-          "tipo": "texto",
+          "campoRef": "localizacao-ambulancia",
           "condicao": {
             "id": "emergencia-externa",
             "quando": "sim"
@@ -431,37 +349,27 @@
       ],
       "campos": [
         {
-          "id": "num-ards",
-          "etiqueta": "N.º de ARDs",
-          "tipo": "numero"
+          "campoRef": "num-ards"
         },
         {
-          "id": "num-pcss",
-          "etiqueta": "N.º de PCSs",
-          "tipo": "numero"
+          "campoRef": "num-pcss"
         },
         {
-          "id": "elementos-tecnicos-balneario",
-          "etiqueta": "Elementos técnicos ao balneário",
-          "tipo": "texto",
+          "campoRef": "elementos-tecnicos-balneario",
           "ambito": "por-equipa"
         },
         {
-          "id": "rega",
-          "etiqueta": "Rega",
-          "tipo": "sim-nao"
+          "campoRef": "rega-sim-nao"
         },
         {
-          "id": "apanha-bolas",
-          "etiqueta": "Apanha-bolas (n.º)",
-          "tipo": "numero"
+          "campoRef": "apanha-bolas-praia"
         }
       ]
     },
     {
       "id": "diretor-imprensa",
       "ordem": 6,
-      "tema": "Diretor de Imprensa",
+      "tema": "Diretor de Comunicação",
       "condicao": {
         "id": "diretor-imprensa",
         "quando": "sim"
@@ -491,36 +399,26 @@
       ],
       "campos": [
         {
-          "id": "acoes-clube-antes",
-          "etiqueta": "Ações promocionais do clube — antes do jogo",
-          "tipo": "lista-repetivel",
+          "campoRef": "acoes-clube-antes",
           "confirmacaoPos": true
         },
         {
-          "id": "acoes-clube-final",
-          "etiqueta": "Ações promocionais do clube — final",
-          "tipo": "lista-repetivel",
+          "campoRef": "acoes-clube-final",
           "confirmacaoPos": true
         },
         {
-          "id": "acoes-fpf",
-          "etiqueta": "Ações promocionais da FPF",
-          "tipo": "lista-repetivel",
+          "campoRef": "acoes-fpf",
           "confirmacaoPos": true
         },
         {
-          "id": "flash-local",
-          "etiqueta": "Flash interview (e local)",
-          "tipo": "texto",
+          "campoRef": "flash-local",
           "condicao": {
             "id": "flash",
             "quando": "sim"
           }
         },
         {
-          "id": "flash-elementos",
-          "etiqueta": "Elementos da comunicação social",
-          "tipo": "lista-repetivel",
+          "campoRef": "elementos-comunicacao-social",
           "descricao": "Nome e função",
           "condicao": {
             "id": "flash",
@@ -556,23 +454,17 @@
       ],
       "campos": [
         {
-          "id": "cor-coletes",
-          "etiqueta": "Cor dos coletes",
-          "tipo": "texto",
+          "campoRef": "cor-coletes",
           "ambito": "por-equipa",
           "permiteDefinirNaReuniao": true
         },
         {
-          "id": "alteracao-maquete",
-          "etiqueta": "Alteração em relação à maquete",
-          "tipo": "texto",
+          "campoRef": "alteracao-maquete",
           "ambito": "por-equipa",
           "permiteDefinirNaReuniao": true
         },
         {
-          "id": "local-aquecimento",
-          "etiqueta": "Local de aquecimento",
-          "tipo": "texto"
+          "campoRef": "local-aquecimento"
         }
       ]
     },
@@ -608,36 +500,28 @@
       ],
       "campos": [
         {
-          "id": "countdown-identificacao",
-          "etiqueta": "Countdown — identificação",
-          "tipo": "texto",
+          "campoRef": "countdown-identificacao",
           "condicao": {
             "id": "identificacao",
             "quando": "sim"
           }
         },
         {
-          "id": "countdown-local-identificacao",
-          "etiqueta": "Local da identificação",
-          "tipo": "texto",
+          "campoRef": "countdown-local-identificacao",
           "condicao": {
             "id": "identificacao",
             "quando": "sim"
           }
         },
         {
-          "id": "countdown-formacao",
-          "etiqueta": "Countdown — formação para entrada",
-          "tipo": "texto",
+          "campoRef": "countdown-formacao",
           "condicao": {
             "id": "formacao-tunel",
             "quando": "sim"
           }
         },
         {
-          "id": "notas-adicionais",
-          "etiqueta": "Notas adicionais",
-          "tipo": "lista-repetivel"
+          "campoRef": "notas-adicionais"
         }
       ]
     }

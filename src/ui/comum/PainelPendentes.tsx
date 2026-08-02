@@ -95,25 +95,56 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                 {rotulo} ({itens.length})
               </AccordionTrigger>
               <AccordionContent>
-                <ul className="flex flex-col gap-3 text-sm">
-                  {itens.map((item) =>
-                    editavel && item.campo ? (
-                      <li key={item.id}>
-                        <CampoPendente
-                          campo={item.campo}
-                          jogoId={jogoId}
-                          valoresCampos={valoresCampos}
-                          nomeEquipaVisitada={nomeEquipaVisitada}
-                          nomeEquipaVisitante={nomeEquipaVisitante}
-                        />
-                      </li>
-                    ) : (
+                {editavel ? (
+                  <div className="flex flex-col gap-3">
+                    {(['campos-competicao', 'campos-guiao'] as const).map((categoria) => {
+                      const doGrupo = itens.filter((item) => item.categoria === categoria && item.campo)
+                      if (doGrupo.length === 0) return null
+                      const daCompeticao = categoria === 'campos-competicao'
+                      return (
+                        <div
+                          key={categoria}
+                          className={
+                            daCompeticao
+                              ? 'flex flex-col gap-3 rounded-md border-2 border-accent bg-accent/15 p-2.5'
+                              : 'bg-background/70 flex flex-col gap-3 rounded-md border p-2.5'
+                          }
+                        >
+                          <p
+                            className={
+                              daCompeticao
+                                ? 'text-accent-foreground/80 text-xs font-semibold tracking-wide uppercase'
+                                : 'text-muted-foreground text-xs font-semibold tracking-wide uppercase'
+                            }
+                          >
+                            {daCompeticao ? 'Campos da competição' : 'Campos do guião'}
+                          </p>
+                          <ul className="flex flex-col gap-3 text-sm">
+                            {doGrupo.map((item) => (
+                              <li key={item.id}>
+                                <CampoPendente
+                                  campo={item.campo!}
+                                  jogoId={jogoId}
+                                  valoresCampos={valoresCampos}
+                                  nomeEquipaVisitada={nomeEquipaVisitada}
+                                  nomeEquipaVisitante={nomeEquipaVisitante}
+                                />
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <ul className="flex flex-col gap-3 text-sm">
+                    {itens.map((item) => (
                       <li key={item.id} className="text-muted-foreground">
                         {item.descricao}
                       </li>
-                    ),
-                  )}
-                </ul>
+                    ))}
+                  </ul>
+                )}
               </AccordionContent>
             </AccordionItem>
           )

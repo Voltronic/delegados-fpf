@@ -1,12 +1,13 @@
-import type { Campo } from './campo'
+import type { Campo, ReferenciaCampo } from './campo'
+import { resolverCampo } from './campo'
 import type { ReferenciaCondicao } from './condicao'
 import { slugificar } from './formatacao'
 
-/** Procura um `Campo` pelo id em todos os slides do guião (o campo pode estar em qualquer slide, tipicamente "Dados do jogo"). */
-export function encontrarCampoPorId(guiao: Guiao, campoId: string): Campo | undefined {
+/** Procura um `Campo` pelo id (campoRef) em todos os slides do guião, resolvido contra a biblioteca partilhada. */
+export function encontrarCampoPorId(guiao: Guiao, campoId: string, biblioteca: readonly Campo[]): Campo | undefined {
   for (const slide of guiao.slides) {
-    const campo = slide.campos.find((c) => c.id === campoId)
-    if (campo) return campo
+    const ref = slide.campos.find((c) => c.campoRef === campoId)
+    if (ref) return resolverCampo(ref, biblioteca) ?? undefined
   }
   return undefined
 }
@@ -49,7 +50,7 @@ export interface Slide {
   ordemAlternativa?: OrdemAlternativaSlide
   avisoDestacado?: string
   bullets: Bullet[]
-  campos: Campo[]
+  campos: ReferenciaCampo[]
 }
 
 export interface Guiao {

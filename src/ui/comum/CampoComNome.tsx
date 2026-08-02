@@ -24,12 +24,21 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.nome
   }
 
+  const opcoesDeCampo = campo.opcoesDeCampo
+    ? ((valoresCampos.find((v) => v.campoId === campo.opcoesDeCampo && v.equipa === undefined)?.valor as string[] | undefined) ?? [])
+    : undefined
+
   function campoUnitario(equipa?: 'visitada' | 'visitante') {
     const valor = valorDe(equipa)
     return (
       <div className="flex flex-col gap-2">
-        <InputValorCampo campo={campo} valor={valor} onAlterar={(valor) => definirValorCampo(jogoId, campo.id, valor, equipa, nomeDe(equipa))} />
-        {campo.capturaNome && valor === true && (
+        <InputValorCampo
+          campo={campo}
+          valor={valor}
+          opcoesDeCampo={opcoesDeCampo}
+          onAlterar={(valor) => definirValorCampo(jogoId, campo.id, valor, equipa, nomeDe(equipa))}
+        />
+        {campo.tipo === 'presenca' && typeof valor === 'boolean' && (
           <Input
             placeholder="Nome"
             value={nomeDe(equipa) ?? ''}
@@ -51,7 +60,7 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
           {(['visitada', 'visitante'] as const).map((equipa) => (
             <div key={equipa} className="flex flex-col gap-1">
               <span className="text-muted-foreground text-xs">
-                {equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}
+                {equipa === 'visitada' ? `${nomeEquipaVisitada} (Visitada)` : `${nomeEquipaVisitante} (Visitante)`}
               </span>
               {campoUnitario(equipa)}
             </div>

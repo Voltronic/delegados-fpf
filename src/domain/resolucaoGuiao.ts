@@ -1,10 +1,14 @@
 import { avaliarCondicao } from './condicaoJogo'
+import { resolverCampo } from './campo'
+import type { Campo } from './campo'
 import type { Bullet, Guiao, Slide } from './guiao'
 import type { CondicaoJogo } from './jogo'
 
 export interface SlideResolvido {
   slide: Slide
   bullets: Bullet[]
+  /** `slide.campos` (referências) já resolvidos contra a biblioteca partilhada — refs sem correspondência ficam de fora. */
+  campos: Campo[]
   ordemFinal: number
 }
 
@@ -34,7 +38,7 @@ export function condicoesReferenciadas(guiao: Guiao): string[] {
  * de slides que ficaram escondidos — é assim que as perguntas da Força
  * Policial chegam ao Gestor de Segurança quando não há policiamento.
  */
-export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[]): SlideResolvido[] {
+export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[], bibliotecaCampos: readonly Campo[]): SlideResolvido[] {
   const porId = new Map(guiao.slides.filter((s): s is Slide & { id: string } => s.id !== undefined).map((s) => [s.id, s]))
 
   const visiveis = guiao.slides.filter((slide) => {
@@ -72,6 +76,7 @@ export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[]): Sli
     return {
       slide,
       bullets: bulletsPorSlide.get(slide) ?? [],
+      campos: slide.campos.flatMap((ref) => resolverCampo(ref, bibliotecaCampos) ?? []),
       ordemFinal: usaAlternativa ? slide.ordemAlternativa!.ordem : slide.ordem,
     }
   })

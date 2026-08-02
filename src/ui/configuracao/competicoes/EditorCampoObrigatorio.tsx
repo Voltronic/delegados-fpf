@@ -33,7 +33,7 @@ export function EditorCampoObrigatorio({ valor, bibliotecaCampos, condicoes, onA
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
             <Label>Momento</Label>
-            <Select value={valor.momento} onValueChange={(v: CampoObrigatorioCompeticao['momento']) => onAlterar({ momento: v })}>
+            <Select value={valor.momento ?? 'pre'} onValueChange={(v: string) => onAlterar({ momento: v as CampoObrigatorioCompeticao['momento'] })}>
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>

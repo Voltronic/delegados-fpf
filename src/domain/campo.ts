@@ -1,5 +1,4 @@
 import type { ReferenciaCondicao } from './condicao'
-import type { CampoObrigatorioCompeticao } from './competicao'
 import type { Guiao } from './guiao'
 import { formatarDataHora } from './formatacao'
 
@@ -9,6 +8,7 @@ export type TipoCampo =
   | 'sim-nao'
   | 'sim-nao-naoutilizado'
   | 'selecao'
+  /** Presente/Ausente exige sempre o nome da pessoa associado — nunca basta o estado sozinho, para as duas respostas. */
   | 'presenca'
   | 'escala-qualitativa'
   | 'lista-repetivel'
@@ -30,29 +30,51 @@ export interface Campo {
   herdaDeVerificacao?: string
   permiteDefinirNaReuniao?: boolean
   descricao?: string
-  capturaNome?: boolean
+  /** Quando definido (só faz sentido em `lista-repetivel`), as opções para escolher vêm dos valores já escritos noutro campo — ex.: escolher, de entre as "Ações do clube" já registadas, quais contam para responsabilidade social. */
+  opcoesDeCampo?: string
   /** Quando definido, o valor inicial vem de um campo do `Jogo` (preenchido ao criar o jogo, não em runtime). */
   preenchimentoAutomatico?: 'numero' | 'dataHora' | 'estadio' | 'competicao' | 'jornada' | 'equipaVisitada' | 'equipaVisitante'
 }
 
 /**
- * Junta o campo base da biblioteca com os overrides da competição (override
- * vence quando definido). `null` quando o `campoRef` não existe na
- * biblioteca — falha graciosa, um erro de seed não deve rebentar os pendentes.
+ * Referência a um `Campo` da biblioteca partilhada, com os overrides que fazem sentido
+ * variar por sítio de utilização (um slide de guião, um campo obrigatório de competição,
+ * ou qualquer futuro consumidor) — nunca a definição do campo em si, essa vive só na
+ * biblioteca (`db.campos`). Qualquer componente da app que precise de campos usa este
+ * mesmo formato de referência, resolvido com `resolverCampo`.
  */
-export function resolverCampoObrigatorio(ref: CampoObrigatorioCompeticao, biblioteca: readonly Campo[]): Campo | null {
+export interface ReferenciaCampo {
+  campoRef: string
+  momento?: MomentoCampo
+  obrigatorio?: boolean
+  ambito?: AmbitoCampo
+  tipo?: TipoCampo
+  descricao?: string
+  herdaDeVerificacao?: string
+  confirmacaoPos?: boolean
+  condicao?: ReferenciaCondicao
+  permiteDefinirNaReuniao?: boolean
+}
+
+/**
+ * Junta o campo base da biblioteca com os overrides do sítio onde é usado (override
+ * vence quando definido). `null` quando o `campoRef` não existe na biblioteca — falha
+ * graciosa, um erro de seed não deve rebentar os pendentes.
+ */
+export function resolverCampo(ref: ReferenciaCampo, biblioteca: readonly Campo[]): Campo | null {
   const base = biblioteca.find((c) => c.id === ref.campoRef)
   if (!base) return null
   return {
     ...base,
-    momento: ref.momento,
+    momento: ref.momento ?? base.momento,
     obrigatorio: ref.obrigatorio ?? base.obrigatorio,
     ambito: ref.ambito ?? base.ambito,
-    tipo: (ref.tipo as TipoCampo | undefined) ?? base.tipo,
+    tipo: ref.tipo ?? base.tipo,
     descricao: ref.descricao ?? base.descricao,
     herdaDeVerificacao: ref.herdaDeVerificacao ?? base.herdaDeVerificacao,
     confirmacaoPos: ref.confirmacaoPos ?? base.confirmacaoPos,
     condicao: ref.condicao ?? base.condicao,
+    permiteDefinirNaReuniao: ref.permiteDefinirNaReuniao ?? base.permiteDefinirNaReuniao,
   }
 }
 
@@ -68,16 +90,20 @@ export interface ValorCampo {
   estado: EstadoValorCampo
 }
 
-/** Nome(s) já capturado(s) para um campo de presença — um por equipa se `ambito: 'por-equipa'`, senão só um. */
+/**
+ * Nome(s) de quem está presente num campo de presença — um por equipa se `ambito: 'por-equipa'`,
+ * senão só um. Só conta o nome de quem está `presente` (`valor === true`): o nome de alguém
+ * ausente fica gravado (para o BOJ), mas não faz sentido apresentá-lo como "roll call" na reunião.
+ */
 export function nomesCapturados(campo: Campo, valoresCampos: readonly ValorCampo[]): { equipa?: 'visitada' | 'visitante'; nome: string }[] {
   if (campo.ambito === 'por-equipa') {
     return (['visitada', 'visitante'] as const).flatMap((equipa) => {
-      const nome = valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.nome
-      return nome ? [{ equipa, nome }] : []
+      const v = valoresCampos.find((c) => c.campoId === campo.id && c.equipa === equipa)
+      return v?.valor === true && v.nome ? [{ equipa, nome: v.nome }] : []
     })
   }
-  const nome = valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)?.nome
-  return nome ? [{ nome }] : []
+  const v = valoresCampos.find((c) => c.campoId === campo.id && c.equipa === undefined)
+  return v?.valor === true && v.nome ? [{ nome: v.nome }] : []
 }
 
 export interface DadosBaseJogo {
@@ -101,11 +127,12 @@ const ORIGEM_PREENCHIMENTO: Record<NonNullable<Campo['preenchimentoAutomatico']>
 }
 
 /** Campos com `preenchimentoAutomatico` já vêm preenchidos com dados do próprio jogo, sem repetir a pergunta na reunião. */
-export function valoresIniciaisDoJogo(guiao: Guiao, dados: DadosBaseJogo): { campoId: string; valor: string }[] {
+export function valoresIniciaisDoJogo(guiao: Guiao, dados: DadosBaseJogo, biblioteca: readonly Campo[]): { campoId: string; valor: string }[] {
   const valores: { campoId: string; valor: string }[] = []
   for (const slide of guiao.slides) {
-    for (const campo of slide.campos) {
-      if (!campo.preenchimentoAutomatico) continue
+    for (const ref of slide.campos) {
+      const campo = resolverCampo(ref, biblioteca)
+      if (!campo?.preenchimentoAutomatico) continue
       const origem = ORIGEM_PREENCHIMENTO[campo.preenchimentoAutomatico]
       const valor = origem === 'dataHora' ? formatarDataHora(dados.dataHora) : dados[origem]
       valores.push({ campoId: campo.id, valor })

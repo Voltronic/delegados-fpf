@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { atualizarGuiao } from '@/adapters/storage/guioes'
 import { atribuirIdsSlides } from '@/domain/guiao'
 import type { Guiao, Slide } from '@/domain/guiao'
-import { EditorSlide, normalizarCamposSlide } from './EditorSlide'
+import { EditorSlide } from './EditorSlide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,20 +20,18 @@ export function EditorGuiao({ guiaoId, onVoltar }: EditorGuiaoProps) {
   const guiaoExistente = useLiveQuery(() => db.guioes.get(guiaoId), [guiaoId])
   const desportos = useLiveQuery(() => db.desportos.toArray())
   const condicoes = useLiveQuery(() => db.condicoes.toArray())
+  const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
 
   const [carregado, setCarregado] = useState(false)
   const [nome, setNome] = useState('')
   const [slides, setSlides] = useState<Slide[]>([])
-  const slidesOriginaisRef = useRef<Slide[]>([])
   const [aGuardar, setAGuardar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
     if (!carregado && guiaoExistente) {
-      const comIds = atribuirIdsSlides(guiaoExistente.slides)
       setNome(guiaoExistente.nome)
-      setSlides(comIds)
-      slidesOriginaisRef.current = comIds
+      setSlides(atribuirIdsSlides(guiaoExistente.slides))
       setCarregado(true)
     }
   }, [carregado, guiaoExistente])
@@ -67,12 +65,7 @@ export function EditorGuiao({ guiaoId, onVoltar }: EditorGuiaoProps) {
     setAGuardar(true)
     setErro(null)
     try {
-      const slidesNormalizados = slides.map((slide) => {
-        const original = slidesOriginaisRef.current.find((s) => s.id === slide.id)
-        const idsExistentes = new Set((original?.campos ?? []).map((c) => c.id))
-        return { ...slide, campos: normalizarCamposSlide(slide.campos, idsExistentes) }
-      })
-      const dados: Omit<Guiao, 'id' | 'desportoId'> = { nome: nome.trim(), slides: slidesNormalizados }
+      const dados: Omit<Guiao, 'id' | 'desportoId'> = { nome: nome.trim(), slides }
       await atualizarGuiao(guiaoId, dados)
       onVoltar()
     } catch (e) {
@@ -133,6 +126,7 @@ export function EditorGuiao({ guiaoId, onVoltar }: EditorGuiaoProps) {
                 <EditorSlide
                   slide={slide}
                   condicoes={condicoes}
+                  bibliotecaCampos={bibliotecaCampos ?? []}
                   outrosSlides={slides.filter((s) => s.id !== slide.id)}
                   onAlterar={(parcial) => alterarSlide(index, parcial)}
                 />

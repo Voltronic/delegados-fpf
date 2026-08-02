@@ -1,3 +1,5 @@
+import type { ReferenciaCampo } from './campo'
+
 export interface Clube {
   id: string
   nome: string
@@ -17,22 +19,8 @@ export interface Competicao {
   camposObrigatorios: CampoObrigatorioCompeticao[]
 }
 
-export interface CampoObrigatorioCompeticao {
-  campoRef: string
-  momento: 'pre' | 'jogo' | 'pos'
-  obrigatorio?: boolean
-  ambito?: 'jogo' | 'por-equipa'
-  tipo?: string
-  descricao?: string
-  herdaDeVerificacao?: string
-  confirmacaoPos?: boolean
-  condicao?: ReferenciaCondicaoSimples
-}
-
-export interface ReferenciaCondicaoSimples {
-  id: string
-  quando: 'sim' | 'nao'
-}
+/** Referência a um campo da biblioteca partilhada — mesmo formato usado por qualquer componente da app (ver `ReferenciaCampo` em `campo.ts`). */
+export type CampoObrigatorioCompeticao = ReferenciaCampo
 
 /** Uma equipa é o par clube + competição, única por par. */
 export interface Equipa {

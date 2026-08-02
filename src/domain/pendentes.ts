@@ -1,5 +1,5 @@
 import { avaliarCondicao } from './condicaoJogo'
-import { resolverCampoObrigatorio } from './campo'
+import { resolverCampo } from './campo'
 import type { Campo, MomentoCampo, ValorCampo } from './campo'
 import type { Competicao } from './competicao'
 import type { Guiao } from './guiao'
@@ -41,8 +41,8 @@ function valorTemConteudo(campo: Campo, v: ValorCampo | undefined): boolean {
   if (campo.tipo === 'lista-repetivel' || campo.tipo === 'lista-numerica-com-soma') {
     return Array.isArray(v.valor) && v.valor.some((item) => item.trim() !== '')
   }
-  if (campo.tipo === 'presenca' && campo.capturaNome && v.valor === true) {
-    return !!v.nome && v.nome.trim() !== ''
+  if (campo.tipo === 'presenca') {
+    return typeof v.valor === 'boolean' && !!v.nome && v.nome.trim() !== ''
   }
   return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }
@@ -79,15 +79,22 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
 export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   const pendentes: ItemPendente[] = []
 
+  // Um campo da biblioteca pode ser referenciado pelo guião e pela competição ao mesmo tempo
+  // (ex.: Diretor de Comunicação) — aparecem como dois pendentes distintos, de propósito: podem
+  // vir a servir finalidades diferentes (ex.: um para a apresentação da reunião, outro para o
+  // BOJ desta competição). Não são duas perguntas por responder — é o mesmo `ValorCampo`
+  // (mesmo `campo.id`), por isso responder de um lado marca ambos como preenchidos.
   for (const slide of p.guiao.slides) {
-    for (const campo of slide.campos) {
+    for (const ref of slide.campos) {
+      const campo = resolverCampo(ref, p.bibliotecaCampos)
+      if (!campo) continue
       const item = pendenteCampo('guiao', campo, `${slide.tema} — ${campo.etiqueta}`, p)
       if (item) pendentes.push(item)
     }
   }
 
   for (const ref of p.competicao.camposObrigatorios) {
-    const campo = resolverCampoObrigatorio(ref, p.bibliotecaCampos)
+    const campo = resolverCampo(ref, p.bibliotecaCampos)
     if (!campo) continue
 
     const item = pendenteCampo('competicao', campo, campo.etiqueta, p)

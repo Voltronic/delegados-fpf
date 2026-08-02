@@ -3,11 +3,11 @@
     "origem": "F1.5, incremento 2 — antes vivia solta e duplicada dentro de cada guiao-*.json (condicoes[]) e ainda outra vez em competicoes.json (condicoesUsadas). Unificado numa só biblioteca partilhada, conforme docs/PLANO.md: 'condições com nome são partilhadas por vários itens em sítios diferentes — marca-se uma vez, aplica-se a todos'."
   },
   "condicoes": [
-    { "id": "transmissao", "nome": "Jogo com transmissão televisiva" },
+    { "id": "transmissao", "nome": "Jogo com transmissão televisiva", "campoOrigem": "transmissao" },
     { "id": "var", "nome": "Jogo com VAR" },
     { "id": "mvp", "nome": "Jogo com MVP" },
     { "id": "flash", "nome": "Flash interview" },
-    { "id": "diretor-imprensa", "nome": "Existe Diretor de Imprensa", "ambito": "por-equipa", "campoOrigem": "diretor-imprensa" },
+    { "id": "diretor-imprensa", "nome": "Existe Diretor de Comunicação", "ambito": "por-equipa", "campoOrigem": "diretor-imprensa" },
     { "id": "policiamento", "nome": "Policiamento obrigatório" },
     { "id": "emergencia-externa", "nome": "Emergência médica por entidade externa (não pelas equipas)" },
     { "id": "identificacao", "nome": "Momento de identificação" },

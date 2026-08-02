@@ -15,12 +15,21 @@ interface ModoApresentacaoProps {
   jogoId: string
   guiao: Guiao
   resolvidos: SlideResolvido[]
+  bibliotecaCampos: Campo[]
   nomeEquipaVisitada: string
   nomeEquipaVisitante: string
   onFechar: () => void
 }
 
-export function ModoApresentacao({ jogoId, guiao, resolvidos, nomeEquipaVisitada, nomeEquipaVisitante, onFechar }: ModoApresentacaoProps) {
+export function ModoApresentacao({
+  jogoId,
+  guiao,
+  resolvidos,
+  bibliotecaCampos,
+  nomeEquipaVisitada,
+  nomeEquipaVisitante,
+  onFechar,
+}: ModoApresentacaoProps) {
   const [indice, setIndice] = useState(0)
   const valoresCampos = useLiveQuery(() => db.valoresCampos.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const verificacoes = useLiveQuery(() => db.verificacoes.where('jogoId').equals(jogoId).toArray(), [jogoId])
@@ -54,7 +63,7 @@ export function ModoApresentacao({ jogoId, guiao, resolvidos, nomeEquipaVisitada
 
   function textoPessoa(slide: Slide): string {
     const pessoa = slide.pessoa!
-    const campoOrigem = pessoa.campoOrigem && encontrarCampoPorId(guiao, pessoa.campoOrigem)
+    const campoOrigem = pessoa.campoOrigem && encontrarCampoPorId(guiao, pessoa.campoOrigem, bibliotecaCampos)
     const nomes = campoOrigem ? nomesCapturados(campoOrigem, valoresCampos!) : []
     if (nomes.length > 0) {
       return nomes
@@ -115,9 +124,9 @@ export function ModoApresentacao({ jogoId, guiao, resolvidos, nomeEquipaVisitada
             )}
           </div>
 
-          {atual.slide.campos.length > 0 && (
+          {atual.campos.length > 0 && (
             <div className="flex flex-col gap-4 sm:w-80 sm:shrink-0">
-              {atual.slide.campos.map((campo) => (
+              {atual.campos.map((campo) => (
                 <CampoComNome
                   key={campo.id}
                   campo={campo}

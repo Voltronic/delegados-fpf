@@ -69,13 +69,18 @@ export async function criarJogo(dados: DadosNovoJogo): Promise<string> {
 
   await db.jogos.add(jogo)
 
-  const valoresIniciais = valoresIniciaisDoJogo(jogo.guiaoCongelado, {
-    ...jogo,
-    competicao: competicao.nome,
-    jornada: dados.jornada,
-    equipaVisitada: dados.nomeEquipaVisitada,
-    equipaVisitante: dados.nomeEquipaVisitante,
-  })
+  const bibliotecaCampos = await db.campos.toArray()
+  const valoresIniciais = valoresIniciaisDoJogo(
+    jogo.guiaoCongelado,
+    {
+      ...jogo,
+      competicao: competicao.nome,
+      jornada: dados.jornada,
+      equipaVisitada: dados.nomeEquipaVisitada,
+      equipaVisitante: dados.nomeEquipaVisitante,
+    },
+    bibliotecaCampos,
+  )
   if (valoresIniciais.length > 0) {
     await db.valoresCampos.bulkAdd(
       valoresIniciais.map((v) => ({

@@ -257,6 +257,17 @@ Saída em **texto simples editável**, não PDF — o destino é copiar para o S
 
 Ambos os relatórios são **iguais em todas as competições**; só muda o nome no cabeçalho e os campos obrigatórios que cada competição acrescenta. Não há herança de templates por desporto.
 
+### Configuração da geração (F4 — por construir)
+
+Cada relatório não usa cegamente tudo o que existe no jogo — precisa de um ecrã de configuração próprio onde se escolhe, **por relatório** (BOJ e RO em separado):
+
+- **Que componentes alimentam este relatório.** Ex.: competição, pontos a validar, verificações, guião, entre outros — nem todos os componentes fazem sentido em todos os relatórios.
+- **Que informação de cada componente entra.** Um componente pode ter campos que interessam ao BOJ e campos que não interessam a relatório nenhum — a escolha é campo a campo, não "tudo ou nada" por componente.
+
+**Verificações também alimentam o BOJ** — uma anomalia ou informação registada numa verificação (ex.: relvado) é candidata a entrar no BOJ tal como os campos obrigatórios da competição; a configuração acima decide se entra e como.
+
+Vem **pré-configurado** com a composição já validada com o utilizador nesta fase (os quatro blocos do BOJ descritos abaixo, as secções do RO) — o ecrã serve para ajustar, não para começar do zero.
+
 ### Relatório de Ocorrências
 
 Configuração em `seed/relatorio-ocorrencias.json`.
@@ -362,6 +373,7 @@ Não é edição do guião — é marcação do jogo. O guião congelado permane
 Os campos do guião e os campos obrigatórios de competição **não são coisas distintas** — uns e outros são referências à mesma biblioteca. A lista de ações, por exemplo, é mostrada no slide da reunião **e** consumida pelo BOJ: preenche-se uma só vez.
 
 - **Biblioteca reutilizável.** A 1.ª linha de publicidade, o diretor de comunicação e as ações de promoção repetem-se entre Liga 3 e Liga BPI. Corrigir a redação num sítio propaga a todas.
+- **Partilhar o campo não é fundir a pergunta.** Quando o mesmo campo é referenciado por mais do que um módulo (ex.: o guião **e** a competição), continua a aparecer listado em separado em cada um — porque cada módulo pode vir a consumi-lo para um fim diferente (o do guião alimenta a apresentação da reunião, o da competição alimenta o BOJ desta competição). O que nunca duplica é a pergunta em si: há só um valor gravado (`ValorCampo` por `campoId`), por isso responder de um lado marca automaticamente o outro como respondido. Nunca esconder um módulo por o outro já ter a resposta — só a resposta em si é partilhada, a listagem não.
 - **Âmbito: jogo ou por equipa.** No segundo caso a app instancia o campo duas vezes, casa e visitante, sem duplicação na configuração.
 - **Ligação a verificações.** Um campo de competição pode apontar para um item da checklist e **herdar o que lá está**, ficando editável — é o caso do relvado na Liga 3, que existe como verificação e como campo do BOJ mas se preenche uma vez.
 - **Declarados no pré-jogo, confirmados no pós-jogo.** As ações de responsabilidade social e de promoção declaram-se antes (quais são, origem, se vão ocorrer) e confirmam-se no fim (se ocorreram e como correram). A confirmação é sempre no fim, em todas as competições.
@@ -435,7 +447,7 @@ Vista de script, apresentação fullscreen, pendentes a vermelho com preenchimen
 Ecrã único com botões grandes, relógio derivado apenas no futebol com minuto editável, introdução manual nos restantes, teclado numérico próprio, atalhos de números usados, persistência imediata, foreground service, ficha de jogo consultável e editável.
 
 **F4 — Modo Pós-jogo e relatórios**
-Campos de recolha pós-jogo com pendentes próprios, motor de frases-modelo com blocos editáveis, referências a fotos, geração dos dois relatórios, copiar por secção e completo.
+Campos de recolha pós-jogo com pendentes próprios, motor de frases-modelo com blocos editáveis, referências a fotos, geração dos dois relatórios, copiar por secção e completo. Inclui o ecrã de configuração da geração (ver secção 7) — que componentes e que campos de cada um entram em cada relatório, incluindo Verificações → BOJ, pré-configurado com o que já foi validado.
 
 **F5 — Histórico e transferência**
 Lista, pesquisa, filtros. Export e import de `.dfpf` e `.dfpfconf` com partilha nativa, resolução de duplicados por escolha explícita, cópia de segurança do arquivo completo.

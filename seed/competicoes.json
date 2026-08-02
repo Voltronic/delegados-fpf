@@ -28,9 +28,8 @@
           "descricao": "Instalação semanal e manutenção da 1.ª linha de publicidade — verificação"
         },
         {
-          "ref": "presenca-diretor-comunicacao",
-          "momento": "pre",
-          "tipo": "presenca"
+          "ref": "diretor-imprensa",
+          "momento": "pre"
         },
         {
           "ref": "presenca-gestor-seguranca",
@@ -72,10 +71,8 @@
       "permitePenaltis": false,
       "campos": [
         {
-          "ref": "presenca-diretor-comunicacao",
+          "ref": "diretor-imprensa",
           "momento": "pre",
-          "tipo": "presenca",
-          "ambito": "por-equipa",
           "descricao": "Diretor de Comunicação/Marketing com presença em todos os jogos — monitorização"
         },
         {

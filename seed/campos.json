@@ -5,28 +5,470 @@
     "guiao": "Os campos embebidos em cada guiao-*.json não entram aqui — ficam para quando o editor de Guiões for construído."
   },
   "campos": [
-    { "id": "relvado-nivel-1", "etiqueta": "Relvado — Nível 1", "tipo": "escala-qualitativa" },
-    { "id": "primeira-linha-publicidade", "etiqueta": "1.ª linha de publicidade", "tipo": "sim-nao" },
-    { "id": "presenca-diretor-comunicacao", "etiqueta": "Diretor de Comunicação", "tipo": "presenca" },
-    { "id": "presenca-gestor-seguranca", "etiqueta": "Gestor de Segurança", "tipo": "presenca" },
-    { "id": "acoes-responsabilidade-social", "etiqueta": "Ações de responsabilidade social", "tipo": "lista-repetivel" },
-    { "id": "acao-promocao-jogo", "etiqueta": "Ação de promoção de jogo", "tipo": "lista-repetivel" },
-    { "id": "mvp", "etiqueta": "MVP atribuído", "tipo": "sim-nao" },
-    { "id": "ranking-puro-futebol", "etiqueta": "Ranking Puro Futebol", "tipo": "lista-numerica-com-soma" },
-    { "id": "ruido-visual", "etiqueta": "Ruído visual", "tipo": "sim-nao" },
-    { "id": "contagem-adeptos-total", "etiqueta": "Total de adeptos", "tipo": "numero" },
-    { "id": "contagem-adeptos-visitantes", "etiqueta": "Adeptos visitantes", "tipo": "numero" },
-    { "id": "zona-reservada-bilhetes", "etiqueta": "Zona reservada — bilhetes distribuídos", "tipo": "sim-nao" },
-    { "id": "speaker", "etiqueta": "Speaker", "tipo": "sim-nao" },
-    { "id": "sistema-som", "etiqueta": "Sistema de som", "tipo": "sim-nao" },
-    { "id": "mascote", "etiqueta": "Mascote", "tipo": "sim-nao" },
-    { "id": "limpeza-piso", "etiqueta": "Limpeza do piso", "tipo": "texto" },
-    { "id": "estado-piso-fpf", "etiqueta": "Estado do Piso FPF e Linha LED", "tipo": "texto" },
-    { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "tipo": "sim-nao" },
-    { "id": "num-espectadores", "etiqueta": "Número de espectadores", "tipo": "numero" },
-    { "id": "acoes-promocionais", "etiqueta": "Ações promocionais", "tipo": "lista-repetivel" },
-    { "id": "flash-como-correu", "etiqueta": "Como correu a flash interview", "tipo": "texto" },
-    { "id": "flash-elementos", "etiqueta": "Elementos na flash interview", "tipo": "lista-repetivel" },
-    { "id": "presenca-ambulancia", "etiqueta": "Presença de ambulância", "tipo": "sim-nao" }
+    {
+      "id": "relvado-nivel-1",
+      "etiqueta": "Relvado — Nível 1",
+      "tipo": "escala-qualitativa",
+      "opcoes": [
+        "Excelente",
+        "Bom",
+        "Satisfatório",
+        "Insatisfatório"
+      ]
+    },
+    {
+      "id": "primeira-linha-publicidade",
+      "etiqueta": "1.ª linha de publicidade",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "presenca-gestor-seguranca",
+      "etiqueta": "Gestor de Segurança",
+      "tipo": "presenca"
+    },
+    {
+      "id": "acoes-responsabilidade-social",
+      "etiqueta": "Ações de responsabilidade social",
+      "tipo": "lista-repetivel",
+      "opcoesDeCampo": "acoes-clube"
+    },
+    {
+      "id": "acao-promocao-jogo",
+      "etiqueta": "Ação de promoção de jogo",
+      "tipo": "lista-repetivel",
+      "opcoesDeCampo": "acoes-clube"
+    },
+    {
+      "id": "mvp",
+      "etiqueta": "MVP atribuído",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "ranking-puro-futebol",
+      "etiqueta": "Ranking Puro Futebol",
+      "tipo": "lista-numerica-com-soma"
+    },
+    {
+      "id": "ruido-visual",
+      "etiqueta": "Ruído visual",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "contagem-adeptos-total",
+      "etiqueta": "Total de adeptos",
+      "tipo": "numero"
+    },
+    {
+      "id": "contagem-adeptos-visitantes",
+      "etiqueta": "Adeptos visitantes",
+      "tipo": "numero"
+    },
+    {
+      "id": "zona-reservada-bilhetes",
+      "etiqueta": "Zona reservada — bilhetes distribuídos",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "speaker",
+      "etiqueta": "Speaker",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "sistema-som",
+      "etiqueta": "Sistema de som",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "mascote",
+      "etiqueta": "Mascote",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "limpeza-piso",
+      "etiqueta": "Limpeza do piso",
+      "tipo": "texto"
+    },
+    {
+      "id": "estado-piso-fpf",
+      "etiqueta": "Estado do Piso FPF e Linha LED",
+      "tipo": "texto"
+    },
+    {
+      "id": "backdrop-flash",
+      "etiqueta": "Backdrop da flash interview",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "num-espectadores",
+      "etiqueta": "Número de espectadores",
+      "tipo": "numero"
+    },
+    {
+      "id": "acoes-promocionais",
+      "etiqueta": "Ações promocionais",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "flash-como-correu",
+      "etiqueta": "Como correu a flash interview",
+      "tipo": "texto"
+    },
+    {
+      "id": "flash-elementos",
+      "etiqueta": "Elementos na flash interview",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "presenca-ambulancia",
+      "etiqueta": "Presença de ambulância",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "codigo",
+      "etiqueta": "Código",
+      "tipo": "texto",
+      "preenchimentoAutomatico": "numero"
+    },
+    {
+      "id": "data-hora",
+      "etiqueta": "Data/Hora",
+      "tipo": "texto",
+      "preenchimentoAutomatico": "dataHora"
+    },
+    {
+      "id": "local",
+      "etiqueta": "Local",
+      "tipo": "texto",
+      "preenchimentoAutomatico": "estadio"
+    },
+    {
+      "id": "assistencia",
+      "etiqueta": "Assistência",
+      "tipo": "texto"
+    },
+    {
+      "id": "transmissao",
+      "etiqueta": "Transmissão",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "transmissao-tipo",
+      "etiqueta": "Tipo de transmissão",
+      "tipo": "texto"
+    },
+    {
+      "id": "internet",
+      "etiqueta": "Internet",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "marcador-eletrico",
+      "etiqueta": "Marcador elétrico",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "lotacao-esgotada",
+      "etiqueta": "Lotação esgotada",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "diretor-campo",
+      "etiqueta": "Diretor de Campo",
+      "tipo": "presenca"
+    },
+    {
+      "id": "diretor-imprensa",
+      "etiqueta": "Diretor de Comunicação",
+      "tipo": "presenca",
+      "ambito": "por-equipa"
+    },
+    {
+      "id": "delegado",
+      "etiqueta": "Delegado",
+      "tipo": "presenca"
+    },
+    {
+      "id": "gestor-seguranca",
+      "etiqueta": "Gestor de Segurança",
+      "tipo": "presenca"
+    },
+    {
+      "id": "arbitro",
+      "etiqueta": "Árbitro",
+      "tipo": "texto"
+    },
+    {
+      "id": "arbitro-associacao",
+      "etiqueta": "Associação do árbitro",
+      "tipo": "texto"
+    },
+    {
+      "id": "quarto-arbitro",
+      "etiqueta": "4.º árbitro",
+      "tipo": "texto"
+    },
+    {
+      "id": "aa1",
+      "etiqueta": "AA1",
+      "tipo": "texto"
+    },
+    {
+      "id": "aa2",
+      "etiqueta": "AA2",
+      "tipo": "texto"
+    },
+    {
+      "id": "var",
+      "etiqueta": "VAR",
+      "tipo": "texto"
+    },
+    {
+      "id": "avar",
+      "etiqueta": "AVAR",
+      "tipo": "texto"
+    },
+    {
+      "id": "observador",
+      "etiqueta": "Observador",
+      "tipo": "texto"
+    },
+    {
+      "id": "competicao",
+      "etiqueta": "Competição",
+      "tipo": "texto",
+      "preenchimentoAutomatico": "competicao"
+    },
+    {
+      "id": "jornada",
+      "etiqueta": "Jornada",
+      "tipo": "texto",
+      "preenchimentoAutomatico": "jornada"
+    },
+    {
+      "id": "visitado",
+      "etiqueta": "Visitado",
+      "tipo": "texto",
+      "preenchimentoAutomatico": "equipaVisitada"
+    },
+    {
+      "id": "visitante",
+      "etiqueta": "Visitante",
+      "tipo": "texto",
+      "preenchimentoAutomatico": "equipaVisitante"
+    },
+    {
+      "id": "curiosidade",
+      "etiqueta": "Curiosidade",
+      "tipo": "texto"
+    },
+    {
+      "id": "policiamento-obrigatorio",
+      "etiqueta": "Policiamento obrigatório",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "forca-policial",
+      "etiqueta": "PSP / GNR",
+      "tipo": "selecao",
+      "opcoes": [
+        "PSP",
+        "GNR"
+      ]
+    },
+    {
+      "id": "num-efetivos",
+      "etiqueta": "N.º de efetivos",
+      "tipo": "numero"
+    },
+    {
+      "id": "dae-localizacao",
+      "etiqueta": "Localização do DAE",
+      "tipo": "texto"
+    },
+    {
+      "id": "dae-manuseia",
+      "etiqueta": "Quem manuseia o DAE",
+      "tipo": "texto"
+    },
+    {
+      "id": "em-entidade",
+      "etiqueta": "Entidade",
+      "tipo": "texto"
+    },
+    {
+      "id": "em-num-elementos",
+      "etiqueta": "N.º de elementos",
+      "tipo": "numero"
+    },
+    {
+      "id": "em-localizacao",
+      "etiqueta": "Localização da equipa",
+      "tipo": "texto"
+    },
+    {
+      "id": "em-num-macas",
+      "etiqueta": "N.º de macas",
+      "tipo": "numero"
+    },
+    {
+      "id": "num-ambulancias",
+      "etiqueta": "N.º de ambulâncias",
+      "tipo": "numero"
+    },
+    {
+      "id": "localizacao-ambulancia",
+      "etiqueta": "Localização da ambulância",
+      "tipo": "texto"
+    },
+    {
+      "id": "apanha-bolas-min",
+      "etiqueta": "N.º mínimo de apanha-bolas",
+      "tipo": "numero"
+    },
+    {
+      "id": "apanha-bolas",
+      "etiqueta": "N.º de apanha-bolas",
+      "tipo": "texto"
+    },
+    {
+      "id": "coletes-apanha-bolas",
+      "etiqueta": "Cor dos coletes dos apanha-bolas",
+      "tipo": "texto"
+    },
+    {
+      "id": "rega",
+      "etiqueta": "Rega",
+      "tipo": "texto"
+    },
+    {
+      "id": "iluminacao",
+      "etiqueta": "Iluminação",
+      "tipo": "texto"
+    },
+    {
+      "id": "placas-substituicao",
+      "etiqueta": "Placas de substituições",
+      "tipo": "texto"
+    },
+    {
+      "id": "num-ards",
+      "etiqueta": "N.º de ARDs",
+      "tipo": "numero"
+    },
+    {
+      "id": "num-pcss",
+      "etiqueta": "N.º de PCSs",
+      "tipo": "numero"
+    },
+    {
+      "id": "elementos-tecnicos-balneario",
+      "etiqueta": "Elementos técnicos ao balneário",
+      "tipo": "texto"
+    },
+    {
+      "id": "acoes-clube",
+      "etiqueta": "Ações do clube",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "acoes-fpf",
+      "etiqueta": "Ações da FPF",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "flash-local",
+      "etiqueta": "Flash interview (e local)",
+      "tipo": "texto"
+    },
+    {
+      "id": "cor-coletes",
+      "etiqueta": "Cor dos coletes",
+      "tipo": "texto"
+    },
+    {
+      "id": "alteracao-maquete",
+      "etiqueta": "Alteração em relação à maquete",
+      "tipo": "texto"
+    },
+    {
+      "id": "local-aquecimento",
+      "etiqueta": "Local de aquecimento",
+      "tipo": "texto"
+    },
+    {
+      "id": "countdown-identificacao",
+      "etiqueta": "Countdown — identificação",
+      "tipo": "texto"
+    },
+    {
+      "id": "countdown-formacao",
+      "etiqueta": "Countdown — formação para entrada",
+      "tipo": "texto"
+    },
+    {
+      "id": "notas-adicionais",
+      "etiqueta": "Notas adicionais",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "arbitro-nome-associacao",
+      "etiqueta": "Árbitro / Associação",
+      "tipo": "texto"
+    },
+    {
+      "id": "segundo-arbitro",
+      "etiqueta": "2.º árbitro",
+      "tipo": "texto"
+    },
+    {
+      "id": "terceiro-arbitro",
+      "etiqueta": "3.º árbitro",
+      "tipo": "texto"
+    },
+    {
+      "id": "cronometrista",
+      "etiqueta": "Cronometrista",
+      "tipo": "texto"
+    },
+    {
+      "id": "associacoes",
+      "etiqueta": "Associações",
+      "tipo": "texto"
+    },
+    {
+      "id": "tecnico-limpeza",
+      "etiqueta": "Técnico de limpeza",
+      "tipo": "texto"
+    },
+    {
+      "id": "acoes-clube-antes",
+      "etiqueta": "Ações promocionais do clube — antes do jogo",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "acoes-clube-final",
+      "etiqueta": "Ações promocionais do clube — final",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "elementos-comunicacao-social",
+      "etiqueta": "Elementos da comunicação social",
+      "tipo": "lista-repetivel"
+    },
+    {
+      "id": "rega-sim-nao",
+      "etiqueta": "Rega",
+      "tipo": "sim-nao"
+    },
+    {
+      "id": "apanha-bolas-praia",
+      "etiqueta": "Apanha-bolas (n.º)",
+      "tipo": "numero"
+    },
+    {
+      "id": "countdown-local-identificacao",
+      "etiqueta": "Local da identificação",
+      "tipo": "texto"
+    }
   ]
 }

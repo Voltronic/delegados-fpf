@@ -1,15 +1,15 @@
+import { useState } from 'react'
 import type { Condicao } from '@/domain/condicao'
 import type { Bullet, Slide } from '@/domain/guiao'
-import type { Campo } from '@/domain/campo'
-import { normalizarIdsNovos } from '@/domain/desporto'
-import { slugificar } from '@/domain/formatacao'
+import type { Campo, ReferenciaCampo } from '@/domain/campo'
 import { EditorBullet } from './EditorBullet'
-import { EditorCampoSlide } from './EditorCampoSlide'
+import { EditorCampoDoSlide } from './EditorCampoDoSlide'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Plus, Trash2 } from 'lucide-react'
@@ -17,13 +17,17 @@ import { Plus, Trash2 } from 'lucide-react'
 interface EditorSlideProps {
   slide: Slide
   condicoes: Condicao[] | undefined
+  bibliotecaCampos: Campo[]
   outrosSlides: Slide[]
   onAlterar: (parcial: Partial<Slide>) => void
 }
 
-export function EditorSlide({ slide, condicoes, outrosSlides, onAlterar }: EditorSlideProps) {
+export function EditorSlide({ slide, condicoes, bibliotecaCampos, outrosSlides, onAlterar }: EditorSlideProps) {
   const temPessoa = slide.pessoa !== undefined
   const temCondicao = slide.condicao !== undefined
+  const [novoCampoRef, setNovoCampoRef] = useState('')
+
+  const camposDisponiveis = bibliotecaCampos.filter((c) => !slide.campos.some((ref) => ref.campoRef === c.id))
 
   function alterarBullet(index: number, parcial: Partial<Bullet>) {
     onAlterar({ bullets: slide.bullets.map((b, i) => (i === index ? { ...b, ...parcial } : b)) })
@@ -37,7 +41,7 @@ export function EditorSlide({ slide, condicoes, outrosSlides, onAlterar }: Edito
     onAlterar({ bullets: [...slide.bullets, { texto: '' }] })
   }
 
-  function alterarCampo(index: number, parcial: Partial<Campo>) {
+  function alterarCampo(index: number, parcial: Partial<ReferenciaCampo>) {
     onAlterar({ campos: slide.campos.map((c, i) => (i === index ? { ...c, ...parcial } : c)) })
   }
 
@@ -46,7 +50,9 @@ export function EditorSlide({ slide, condicoes, outrosSlides, onAlterar }: Edito
   }
 
   function adicionarCampo() {
-    onAlterar({ campos: [...slide.campos, { id: crypto.randomUUID(), etiqueta: '', tipo: 'texto' }] })
+    if (!novoCampoRef) return
+    onAlterar({ campos: [...slide.campos, { campoRef: novoCampoRef }] })
+    setNovoCampoRef('')
   }
 
   return (
@@ -246,42 +252,41 @@ export function EditorSlide({ slide, condicoes, outrosSlides, onAlterar }: Edito
 
       <div className="flex flex-col gap-2 border-t pt-4">
         <h3 className="text-sm font-semibold">Campos ({slide.campos.length})</h3>
-        <Accordion type="single" collapsible>
-          {slide.campos.map((campo, index) => (
-            <AccordionItem key={campo.id} value={campo.id}>
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <AccordionTrigger className="min-w-0">
-                    <span className="block min-w-0 truncate">{campo.etiqueta || 'Campo sem etiqueta'} — {campo.tipo}</span>
-                  </AccordionTrigger>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="shrink-0"
-                  aria-label="Remover campo"
-                  onClick={() => removerCampo(index)}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
-              <AccordionContent>
-                <EditorCampoSlide campo={campo} condicoes={condicoes} onAlterar={(parcial) => alterarCampo(index, parcial)} />
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-        <Button type="button" variant="outline" size="sm" className="gap-1 self-start" onClick={adicionarCampo}>
-          <Plus className="size-4" />
-          Adicionar campo
-        </Button>
+        {slide.campos.map((ref, index) => (
+          <EditorCampoDoSlide
+            key={ref.campoRef}
+            valor={ref}
+            bibliotecaCampos={bibliotecaCampos}
+            condicoes={condicoes}
+            onAlterar={(parcial) => alterarCampo(index, parcial)}
+            onRemover={() => removerCampo(index)}
+          />
+        ))}
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Adicionar campo</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Select value={novoCampoRef} onValueChange={setNovoCampoRef}>
+              <SelectTrigger className="w-full min-w-0 sm:flex-1">
+                <SelectValue placeholder="Escolher campo da biblioteca" />
+              </SelectTrigger>
+              <SelectContent>
+                {camposDisponiveis.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.etiqueta}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button type="button" variant="outline" disabled={!novoCampoRef} onClick={adicionarCampo} className="shrink-0 gap-1">
+              <Plus className="size-4" />
+              Adicionar
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
-}
-
-/** Dá ids legíveis aos campos novos de um slide, sem tocar nos já existentes. */
-export function normalizarCamposSlide(campos: Campo[], idsExistentes: ReadonlySet<string>): Campo[] {
-  return normalizarIdsNovos(campos, idsExistentes, slugificar)
 }

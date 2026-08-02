@@ -48,7 +48,7 @@ describe('condicoesReferenciadas', () => {
 
 describe('resolverSlides', () => {
   it('com policiamento a sim: Força Policial visível, Gestor de Segurança na posição normal, sem bullets migrados', () => {
-    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'sim')])
+    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'sim')], [])
     const temas = resolvidos.map((r) => r.slide.tema)
     expect(temas).toEqual(['Dados do jogo', 'Segurança (Força Policial)', 'Gestor de Segurança'])
 
@@ -61,7 +61,7 @@ describe('resolverSlides', () => {
   })
 
   it('com policiamento a não: Força Policial desaparece, Gestor de Segurança sobe para a posição 3 e recebe a pergunta migrada', () => {
-    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'nao')])
+    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'nao')], [])
     const temas = resolvidos.map((r) => r.slide.tema)
     expect(temas).toEqual(['Dados do jogo', 'Gestor de Segurança'])
 
@@ -74,7 +74,7 @@ describe('resolverSlides', () => {
   })
 
   it('com policiamento indeterminado: Força Policial fica visível (nunca esconde por indeterminação) e Gestor de Segurança fica na posição por omissão', () => {
-    const resolvidos = resolverSlides(guiao, [])
+    const resolvidos = resolverSlides(guiao, [], [])
     const temas = resolvidos.map((r) => r.slide.tema)
     expect(temas).toEqual(['Dados do jogo', 'Segurança (Força Policial)', 'Gestor de Segurança'])
 
@@ -100,7 +100,7 @@ describe('resolverSlides', () => {
         },
       ],
     }
-    const resolvidos = resolverSlides(guiaoComBulletCondicional, [condicaoJogo('var', 'nao')])
+    const resolvidos = resolverSlides(guiaoComBulletCondicional, [condicaoJogo('var', 'nao')], [])
     expect(resolvidos).toHaveLength(1)
     expect(resolvidos[0]!.bullets.map((b) => b.texto)).toEqual(['Pergunta normal'])
   })

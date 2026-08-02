@@ -8,6 +8,8 @@ interface InputValorCampoProps {
   campo: Campo
   valor: ValorCampo['valor'] | undefined
   onAlterar: (valor: ValorCampo['valor']) => void
+  /** Só usado quando `campo.opcoesDeCampo` está definido — valores atuais desse outro campo. */
+  opcoesDeCampo?: string[]
 }
 
 interface ListaDeValoresProps {
@@ -48,7 +50,53 @@ export function ListaDeValores({ valores, tipo, onAlterar }: ListaDeValoresProps
   )
 }
 
-export function InputValorCampo({ campo, valor, onAlterar }: InputValorCampoProps) {
+interface ListaDeOpcoesDeCampoProps {
+  valoresSelecionados: string[]
+  opcoesDisponiveis: string[]
+  onAlterar: (valores: string[]) => void
+}
+
+/** Como `ListaDeValores`, mas em vez de texto livre escolhe-se de entre os valores já escritos noutro campo (ex.: "Ações do clube"). */
+function ListaDeOpcoesDeCampo({ valoresSelecionados, opcoesDisponiveis, onAlterar }: ListaDeOpcoesDeCampoProps) {
+  const porEscolher = opcoesDisponiveis.filter((o) => !valoresSelecionados.includes(o))
+
+  function remover(valor: string) {
+    onAlterar(valoresSelecionados.filter((v) => v !== valor))
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {valoresSelecionados.map((valor) => (
+        <div key={valor} className="flex items-center gap-2">
+          <span className="flex-1 text-sm">{valor}</span>
+          <Button type="button" variant="ghost" size="icon" aria-label="Remover" onClick={() => remover(valor)}>
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      ))}
+      {porEscolher.length > 0 ? (
+        <Select value="" onValueChange={(v) => onAlterar([...valoresSelecionados, v])}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Adicionar…" />
+          </SelectTrigger>
+          <SelectContent>
+            {porEscolher.map((opcao) => (
+              <SelectItem key={opcao} value={opcao}>
+                {opcao}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <p className="text-muted-foreground text-xs">
+          {opcoesDisponiveis.length === 0 ? 'Ainda sem ações registadas em "Ações do clube".' : 'Todas as ações já foram associadas.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function InputValorCampo({ campo, valor, onAlterar, opcoesDeCampo }: InputValorCampoProps) {
   switch (campo.tipo) {
     case 'texto':
       return <Input value={(valor as string) ?? ''} onChange={(e) => onAlterar(e.target.value)} />
@@ -115,6 +163,15 @@ export function InputValorCampo({ campo, valor, onAlterar }: InputValorCampoProp
       )
 
     case 'lista-repetivel':
+      if (campo.opcoesDeCampo) {
+        return (
+          <ListaDeOpcoesDeCampo
+            valoresSelecionados={(valor as string[]) ?? []}
+            opcoesDisponiveis={opcoesDeCampo ?? []}
+            onAlterar={onAlterar}
+          />
+        )
+      }
       return <ListaDeValores valores={(valor as string[]) ?? []} tipo="texto" onAlterar={onAlterar} />
 
     case 'lista-numerica-com-soma': {

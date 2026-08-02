@@ -13,6 +13,8 @@ export type TipoCampo =
   | 'escala-qualitativa'
   | 'lista-repetivel'
   | 'lista-numerica-com-soma'
+  /** Total de espetadores + adeptos visitantes, formatado "total (visitantes)" — um único campo para o que antes eram vários (assistência, total de adeptos, adeptos visitantes, número de espetadores). */
+  | 'assistencia'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -80,12 +82,18 @@ export function resolverCampo(ref: ReferenciaCampo, biblioteca: readonly Campo[]
 
 export type EstadoValorCampo = 'preenchido' | 'pendente' | 'a-definir-na-reuniao' | 'nao-aplicavel'
 
+/** Valor de um campo `tipo: 'assistencia'` — `visitantes` fica `null` em desportos/competições que não distinguem adeptos visitantes. */
+export interface ValorAssistencia {
+  total: number | null
+  visitantes: number | null
+}
+
 export interface ValorCampo {
   id: string
   jogoId: string
   campoId: string
   equipa?: 'visitada' | 'visitante'
-  valor: string | number | boolean | string[] | null
+  valor: string | number | boolean | string[] | ValorAssistencia | null
   nome?: string
   estado: EstadoValorCampo
 }

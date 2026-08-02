@@ -54,16 +54,6 @@
       "tipo": "sim-nao"
     },
     {
-      "id": "contagem-adeptos-total",
-      "etiqueta": "Total de adeptos",
-      "tipo": "numero"
-    },
-    {
-      "id": "contagem-adeptos-visitantes",
-      "etiqueta": "Adeptos visitantes",
-      "tipo": "numero"
-    },
-    {
       "id": "zona-reservada-bilhetes",
       "etiqueta": "Zona reservada — bilhetes distribuídos",
       "tipo": "sim-nao"
@@ -97,11 +87,6 @@
       "id": "backdrop-flash",
       "etiqueta": "Backdrop da flash interview",
       "tipo": "sim-nao"
-    },
-    {
-      "id": "num-espectadores",
-      "etiqueta": "Número de espectadores",
-      "tipo": "numero"
     },
     {
       "id": "acoes-promocionais",
@@ -144,7 +129,7 @@
     {
       "id": "assistencia",
       "etiqueta": "Assistência",
-      "tipo": "texto"
+      "tipo": "assistencia"
     },
     {
       "id": "transmissao",

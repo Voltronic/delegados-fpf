@@ -1,4 +1,4 @@
-import type { Campo, ValorCampo } from '@/domain/campo'
+import type { Campo, ValorAssistencia, ValorCampo } from '@/domain/campo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -173,6 +173,33 @@ export function InputValorCampo({ campo, valor, onAlterar, opcoesDeCampo }: Inpu
         )
       }
       return <ListaDeValores valores={(valor as string[]) ?? []} tipo="texto" onAlterar={onAlterar} />
+
+    case 'assistencia': {
+      const atual = (valor as ValorAssistencia | undefined) ?? { total: null, visitantes: null }
+      function numeroOuNull(texto: string): number | null {
+        return texto === '' ? null : Number(texto)
+      }
+      return (
+        <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-col gap-1">
+            <span className="text-muted-foreground text-xs">Total de adeptos</span>
+            <Input
+              type="number"
+              value={atual.total === null ? '' : atual.total}
+              onChange={(e) => onAlterar({ ...atual, total: numeroOuNull(e.target.value) })}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-muted-foreground text-xs">Adeptos visitantes</span>
+            <Input
+              type="number"
+              value={atual.visitantes === null ? '' : atual.visitantes}
+              onChange={(e) => onAlterar({ ...atual, visitantes: numeroOuNull(e.target.value) })}
+            />
+          </div>
+        </div>
+      )
+    }
 
     case 'lista-numerica-com-soma': {
       const valores = (valor as string[]) ?? []

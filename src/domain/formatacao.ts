@@ -1,5 +1,5 @@
 import type { Fase } from './jogo'
-import type { TipoCampo } from './campo'
+import type { TipoCampo, ValorAssistencia } from './campo'
 
 export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'texto', etiqueta: 'Texto' },
@@ -11,6 +11,7 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'escala-qualitativa', etiqueta: 'Escala qualitativa' },
   { valor: 'lista-repetivel', etiqueta: 'Lista repetível' },
   { valor: 'lista-numerica-com-soma', etiqueta: 'Lista numérica com soma' },
+  { valor: 'assistencia', etiqueta: 'Assistência (total + visitantes)' },
 ]
 
 const ROTULOS_FASE: Record<Fase, string> = {
@@ -36,6 +37,13 @@ export function slugificar(texto: string): string {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
+}
+
+/** "100 (50)" com adeptos visitantes, só "100" sem eles — nunca "100 (—)" nem parênteses vazios. */
+export function formatarAssistencia(valor: ValorAssistencia | null | undefined): string {
+  if (!valor || valor.total === null) return ''
+  if (valor.visitantes === null) return `${valor.total}`
+  return `${valor.total} (${valor.visitantes})`
 }
 
 export function formatarDataHora(iso: string): string {

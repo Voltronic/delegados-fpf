@@ -335,6 +335,46 @@ describe('calcularPendentes', () => {
     expect(presenteComNome).toHaveLength(0)
   })
 
+  it('assistência só fica satisfeita com o total preenchido — visitantes é opcional', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'assistencia', momento: 'jogo' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'assistencia', etiqueta: 'Assistência', tipo: 'assistencia' }]
+
+    const semValor = calcularPendentes(baseParams({ guiao, bibliotecaCampos }))
+    expect(semValor).toHaveLength(1)
+
+    const soVisitantes = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'assistencia', valor: { total: null, visitantes: 50 }, estado: 'preenchido' }],
+      }),
+    )
+    expect(soVisitantes).toHaveLength(1)
+
+    const soTotal = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'assistencia', valor: { total: 100, visitantes: null }, estado: 'preenchido' }],
+      }),
+    )
+    expect(soTotal).toHaveLength(0)
+
+    const totalEVisitantes = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'assistencia', valor: { total: 100, visitantes: 50 }, estado: 'preenchido' }],
+      }),
+    )
+    expect(totalEVisitantes).toHaveLength(0)
+  })
+
   it('lista com só uma entrada vazia continua pendente', () => {
     const guiao: Guiao = {
       id: 'g1',

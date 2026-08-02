@@ -87,14 +87,8 @@
           "descricao": "Minimização do ruído visual — presença de inertes junto ao campo"
         },
         {
-          "ref": "contagem-adeptos-total",
-          "momento": "jogo",
-          "tipo": "numero"
-        },
-        {
-          "ref": "contagem-adeptos-visitantes",
-          "momento": "jogo",
-          "tipo": "numero"
+          "ref": "assistencia",
+          "momento": "jogo"
         },
         {
           "ref": "acao-promocao-jogo",
@@ -178,9 +172,8 @@
           "descricao": "Conformidade do backdrop da flash interview — registo em BOJ"
         },
         {
-          "ref": "num-espectadores",
-          "momento": "jogo",
-          "tipo": "numero"
+          "ref": "assistencia",
+          "momento": "jogo"
         },
         {
           "ref": "acoes-promocionais",
@@ -235,9 +228,8 @@
           }
         },
         {
-          "ref": "num-espectadores",
-          "momento": "jogo",
-          "tipo": "numero"
+          "ref": "assistencia",
+          "momento": "jogo"
         }
       ]
     }

@@ -1,6 +1,6 @@
 import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo } from './campo'
-import type { Campo, MomentoCampo, ValorCampo } from './campo'
+import type { Campo, MomentoCampo, ValorAssistencia, ValorCampo } from './campo'
 import type { Competicao } from './competicao'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo, PontoValidar, Verificacao } from './jogo'
@@ -43,6 +43,10 @@ function valorTemConteudo(campo: Campo, v: ValorCampo | undefined): boolean {
   }
   if (campo.tipo === 'presenca') {
     return typeof v.valor === 'boolean' && !!v.nome && v.nome.trim() !== ''
+  }
+  if (campo.tipo === 'assistencia') {
+    const valor = v.valor as ValorAssistencia | null
+    return valor !== null && typeof valor === 'object' && valor.total !== null
   }
   return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }

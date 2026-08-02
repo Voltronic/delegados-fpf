@@ -128,6 +128,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                                   valoresCampos={valoresCampos}
                                   nomeEquipaVisitada={nomeEquipaVisitada}
                                   nomeEquipaVisitante={nomeEquipaVisitante}
+                                  equipa={item.equipa}
                                 />
                               </li>
                             ))}

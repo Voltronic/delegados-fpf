@@ -13,6 +13,8 @@ interface CampoPendenteProps {
   valoresCampos: ValorCampo[]
   nomeEquipaVisitada: string
   nomeEquipaVisitante: string
+  /** Quando definida, mostra só esta equipa — cada equipa de um campo `ambito: 'por-equipa'` é um pendente independente. */
+  equipa?: 'visitada' | 'visitante'
 }
 
 function valorInicial(campo: Campo, valor: ValorCampo['valor'] | undefined): ValorCampo['valor'] {
@@ -68,35 +70,56 @@ function LinhaPendente({ campo, jogoId, equipa, valorPersistido, nomePersistido,
  * Transmissão = Sim), ou para reconsiderar a escolha. Decisão consciente só para este ecrã:
  * as vistas de slide (`EcraReuniao.tsx`, `ModoApresentacao.tsx`) continuam a gravar na hora.
  */
-export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada, nomeEquipaVisitante }: CampoPendenteProps) {
-  function valorDe(equipa?: 'visitada' | 'visitante') {
-    return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.valor
+export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada, nomeEquipaVisitante, equipa }: CampoPendenteProps) {
+  function valorDe(eq?: 'visitada' | 'visitante') {
+    return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === eq)?.valor
   }
 
-  function nomeDe(equipa?: 'visitada' | 'visitante') {
-    return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.nome
+  function nomeDe(eq?: 'visitada' | 'visitante') {
+    return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === eq)?.nome
   }
 
   const opcoesDeCampo = campo.opcoesDeCampo
     ? ((valoresCampos.find((v) => v.campoId === campo.opcoesDeCampo && v.equipa === undefined)?.valor as string[] | undefined) ?? [])
     : undefined
 
+  function nomeEquipa(eq: 'visitada' | 'visitante') {
+    return eq === 'visitada' ? `${nomeEquipaVisitada} (Visitada)` : `${nomeEquipaVisitante} (Visitante)`
+  }
+
+  if (equipa) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Label>
+          {campo.etiqueta}
+          <span className="text-muted-foreground font-normal"> — {nomeEquipa(equipa)}</span>
+        </Label>
+        <LinhaPendente
+          campo={campo}
+          jogoId={jogoId}
+          equipa={equipa}
+          valorPersistido={valorDe(equipa)}
+          nomePersistido={nomeDe(equipa)}
+          opcoesDeCampo={opcoesDeCampo}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <Label>{campo.etiqueta}</Label>
       {campo.ambito === 'por-equipa' ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {(['visitada', 'visitante'] as const).map((equipa) => (
-            <div key={equipa} className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-xs">
-                {equipa === 'visitada' ? `${nomeEquipaVisitada} (Visitada)` : `${nomeEquipaVisitante} (Visitante)`}
-              </span>
+          {(['visitada', 'visitante'] as const).map((eq) => (
+            <div key={eq} className="flex flex-col gap-1">
+              <span className="text-muted-foreground text-xs">{nomeEquipa(eq)}</span>
               <LinhaPendente
                 campo={campo}
                 jogoId={jogoId}
-                equipa={equipa}
-                valorPersistido={valorDe(equipa)}
-                nomePersistido={nomeDe(equipa)}
+                equipa={eq}
+                valorPersistido={valorDe(eq)}
+                nomePersistido={nomeDe(eq)}
                 opcoesDeCampo={opcoesDeCampo}
               />
             </div>

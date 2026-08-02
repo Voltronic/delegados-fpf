@@ -149,7 +149,7 @@ describe('calcularPendentes', () => {
     expect(condicaoSim[0]!.bloqueiaFecho).toBe(true)
   })
 
-  it('campo por-equipa só fica satisfeito com as duas equipas preenchidas', () => {
+  it('campo por-equipa: cada equipa é um pendente independente, uma não espera pela outra', () => {
     const guiao: Guiao = {
       id: 'g1',
       nome: 'Guião',
@@ -165,6 +165,10 @@ describe('calcularPendentes', () => {
     }
     const bibliotecaCampos: Campo[] = [{ id: 'delegado', etiqueta: 'Delegado', tipo: 'presenca' }]
 
+    const nenhuma = calcularPendentes(baseParams({ guiao, bibliotecaCampos }))
+    expect(nenhuma).toHaveLength(2)
+    expect(nenhuma.map((p) => p.equipa).sort()).toEqual(['visitada', 'visitante'])
+
     const soUmaEquipa = calcularPendentes(
       baseParams({
         guiao,
@@ -173,6 +177,7 @@ describe('calcularPendentes', () => {
       }),
     )
     expect(soUmaEquipa).toHaveLength(1)
+    expect(soUmaEquipa[0]!.equipa).toBe('visitante')
 
     const asDuas = calcularPendentes(
       baseParams({
@@ -214,6 +219,32 @@ describe('calcularPendentes', () => {
       }),
     )
     expect(comVerificacao).toHaveLength(0)
+  })
+
+  it('campo que herda de verificação também fica satisfeito respondendo diretamente, sem verificação', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Publicidade',
+          bullets: [],
+          campos: [{ campoRef: 'publicidade', obrigatorio: true, herdaDeVerificacao: 'publicidade-1a-linha' }],
+        },
+      ],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'publicidade', etiqueta: '1.ª linha de publicidade', tipo: 'sim-nao' }]
+
+    const respondido = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'publicidade', valor: true, estado: 'preenchido' }],
+      }),
+    )
+    expect(respondido).toHaveLength(0)
   })
 
   it('ponto a validar sem desfecho bloqueia o fecho', () => {

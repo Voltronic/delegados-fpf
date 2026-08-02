@@ -25,7 +25,9 @@
       ],
       "catalogoVerificacoes": [
         { "id": "relvado", "etiqueta": "Relvado" },
-        { "id": "balizas", "etiqueta": "Balizas" }
+        { "id": "balizas", "etiqueta": "Balizas" },
+        { "id": "publicidade-1a-linha", "etiqueta": "1.ª linha de publicidade" },
+        { "id": "ruido-visual", "etiqueta": "Ruído visual" }
       ]
     },
     {

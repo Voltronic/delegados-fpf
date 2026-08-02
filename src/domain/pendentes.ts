@@ -16,6 +16,8 @@ export interface ItemPendente {
   campo?: Campo
   /** Quando se preenche — só definido junto com `campo`; campos do guião sem `momento` próprio assumem 'pre'. */
   momento?: MomentoCampo
+  /** Só definida em campos `ambito: 'por-equipa'` — cada equipa é um pendente independente, uma não espera pela outra. */
+  equipa?: 'visitada' | 'visitante'
 }
 
 export interface ParametrosPendentes {
@@ -51,10 +53,15 @@ function valorTemConteudo(campo: Campo, v: ValorCampo | undefined): boolean {
   return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }
 
+/**
+ * `herdaDeVerificacao` é um atalho: fazer a verificação (OK/Anomalia/N/A) já chega, não é preciso
+ * responder ao campo também — "para não preencher duas vezes" (`docs/ARRANQUE.md`). Mas nem sempre
+ * há tempo/oportunidade de passar pela secção de Verificações antes do jogo; responder ao campo
+ * diretamente (ex.: no painel de Pendentes) também tem de bastar. Por isso é um OU, nunca substitui
+ * a resposta direta — só a torna dispensável quando a verificação já foi feita.
+ */
 export function campoPreenchido(campo: Campo, valores: ValorCampo[], verificacoes: Verificacao[]): boolean {
-  if (campo.herdaDeVerificacao) {
-    return verificacoes.some((v) => v.item === campo.herdaDeVerificacao)
-  }
+  if (campo.herdaDeVerificacao && verificacoes.some((v) => v.item === campo.herdaDeVerificacao)) return true
   if (campo.ambito === 'por-equipa') {
     const visitada = valores.find((v) => v.campoId === campo.id && v.equipa === 'visitada')
     const visitante = valores.find((v) => v.campoId === campo.id && v.equipa === 'visitante')
@@ -64,20 +71,37 @@ export function campoPreenchido(campo: Campo, valores: ValorCampo[], verificacoe
   return valorTemConteudo(campo, valor)
 }
 
-function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes): ItemPendente | null {
+/**
+ * Um campo `ambito: 'por-equipa'` (sem `herdaDeVerificacao`, que não é por equipa) vira dois
+ * pendentes independentes, um por equipa — preencher o da visitada não espera pelo da visitante.
+ * Sem isto, `campoPreenchido` (tudo-ou-nada, usado também na apresentação da reunião onde as
+ * duas equipas aparecem juntas no mesmo cartão) fazia o painel de Pendentes esconder as duas
+ * equipas de um campo só quando ambas estavam preenchidas — a equipa já respondida ficava presa
+ * na lista à espera da outra.
+ */
+function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes): ItemPendente[] {
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
-  if (estadoCondicao === 'nao') return null
-  if (campoPreenchido(campo, p.valoresCampos, p.verificacoes)) return null
+  if (estadoCondicao === 'nao') return []
 
   const categoria: CategoriaPendente = estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : 'campos-guiao'
-  return {
-    id: `${idPrefixo}:${campo.id}`,
+  const base = {
     categoria,
     descricao: etiqueta,
     bloqueiaFecho: categoria !== 'dependentes-confirmacao',
     campo,
     momento: campo.momento ?? 'pre',
   }
+
+  if (campo.ambito === 'por-equipa' && !campo.herdaDeVerificacao) {
+    return (['visitada', 'visitante'] as const).flatMap((equipa) => {
+      const valor = p.valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)
+      if (valorTemConteudo(campo, valor)) return []
+      return [{ ...base, id: `${idPrefixo}:${campo.id}:${equipa}`, equipa }]
+    })
+  }
+
+  if (campoPreenchido(campo, p.valoresCampos, p.verificacoes)) return []
+  return [{ ...base, id: `${idPrefixo}:${campo.id}` }]
 }
 
 export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
@@ -92,8 +116,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
     for (const ref of slide.campos) {
       const campo = resolverCampo(ref, p.bibliotecaCampos)
       if (!campo) continue
-      const item = pendenteCampo('guiao', campo, `${slide.tema} — ${campo.etiqueta}`, p)
-      if (item) pendentes.push(item)
+      pendentes.push(...pendenteCampo('guiao', campo, `${slide.tema} — ${campo.etiqueta}`, p))
     }
   }
 
@@ -101,8 +124,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
     const campo = resolverCampo(ref, p.bibliotecaCampos)
     if (!campo) continue
 
-    const item = pendenteCampo('competicao', campo, campo.etiqueta, p)
-    if (item) {
+    for (const item of pendenteCampo('competicao', campo, campo.etiqueta, p)) {
       pendentes.push({ ...item, categoria: item.categoria === 'campos-guiao' ? 'campos-competicao' : item.categoria })
     }
   }

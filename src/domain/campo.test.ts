@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolverCampo, nomesCapturados, valoresIniciaisDoJogo, valorVazio, type Campo, type ReferenciaCampo, type ValorCampo, type ValorMvp } from './campo'
+import { resolverCampo, nomesCapturados, valoresIniciaisDoJogo, rotuloNaoAplicavel, valorVazio, type Campo, type ReferenciaCampo, type ValorCampo, type ValorMvp } from './campo'
 import type { Guiao } from './guiao'
 
 const biblioteca: Campo[] = [
@@ -191,5 +191,19 @@ describe('valorVazio', () => {
 
   it('outros tipos nunca contam como vazios para este efeito (não têm botão "Não")', () => {
     expect(valorVazio({ id: 'x', etiqueta: 'Texto', tipo: 'texto' }, null)).toBe(false)
+  })
+})
+
+describe('rotuloNaoAplicavel', () => {
+  it('mvp: "Não ocorreu"', () => {
+    expect(rotuloNaoAplicavel({ id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp' })).toBe('Não ocorreu')
+  })
+
+  it('lista-numerica-com-soma: "Sem ranking"', () => {
+    expect(rotuloNaoAplicavel({ id: 'ranking', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' })).toBe('Sem ranking')
+  })
+
+  it('lista-repetivel (e qualquer outro tipo): "Não"', () => {
+    expect(rotuloNaoAplicavel({ id: 'acoes', etiqueta: 'Ações do clube', tipo: 'lista-repetivel' })).toBe('Não')
   })
 })

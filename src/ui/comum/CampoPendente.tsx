@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
-import { TIPOS_COM_NAO_APLICAVEL, valorVazio } from '@/domain/campo'
+import { TIPOS_COM_NAO_APLICAVEL, rotuloNaoAplicavel, valorVazio } from '@/domain/campo'
 import type { Campo, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
 import { Button } from '@/components/ui/button'
@@ -98,7 +98,7 @@ function LinhaPendente({
           className="self-start"
           onClick={() => setNaoAplicavel(!naoAplicavel)}
         >
-          Não
+          {rotuloNaoAplicavel(campo)}
         </Button>
       )}
       {sujo && (

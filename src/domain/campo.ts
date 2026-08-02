@@ -113,6 +113,16 @@ export interface ValorCampo {
 /** Tipos onde marcar "Não" (estado `'nao-aplicavel'`) faz sentido — só quando ainda não há nada escrito, para nunca apagar dados em silêncio. */
 export const TIPOS_COM_NAO_APLICAVEL: readonly TipoCampo[] = ['lista-repetivel', 'lista-numerica-com-soma', 'mvp']
 
+/** Rótulo do botão que marca `'nao-aplicavel'` — varia por tipo para dizer exatamente o que está a faltar. */
+const ROTULOS_NAO_APLICAVEL: Partial<Record<TipoCampo, string>> = {
+  'lista-numerica-com-soma': 'Sem ranking',
+  mvp: 'Não ocorreu',
+}
+
+export function rotuloNaoAplicavel(campo: Campo): string {
+  return ROTULOS_NAO_APLICAVEL[campo.tipo] ?? 'Não'
+}
+
 /** Se um campo `TIPOS_COM_NAO_APLICAVEL` ainda está por preencher — só nesse caso faz sentido mostrar o botão "Não". */
 export function valorVazio(campo: Campo, valor: ValorCampo['valor'] | undefined): boolean {
   if (campo.tipo === 'lista-repetivel' || campo.tipo === 'lista-numerica-com-soma') {

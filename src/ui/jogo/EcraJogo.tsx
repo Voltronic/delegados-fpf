@@ -6,7 +6,8 @@ import { BarraNavegacaoModos } from './BarraNavegacaoModos'
 import { EcraPreparar } from '@/ui/preparar/EcraPreparar'
 import { EcraPreJogo } from '@/ui/prejogo/EcraPreJogo'
 import { EcraReuniao } from '@/ui/reuniao/EcraReuniao'
-import { ContagemDecrescente } from '@/ui/comum/ContagemDecrescente'
+import { EcraModoJogo } from '@/ui/modojogo/EcraModoJogo'
+import { IndicadorEstadoJogo } from '@/ui/comum/IndicadorEstadoJogo'
 import { PainelPendentes } from '@/ui/comum/PainelPendentes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -55,7 +56,7 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
               {formatarDataHora(jogo.dataHora)}
             </p>
           </div>
-          <ContagemDecrescente dataHoraJogo={jogo.dataHora} />
+          <IndicadorEstadoJogo dataHoraJogo={jogo.dataHora} iniciadoEm={jogo.iniciadoEm} terminadoEm={jogo.terminadoEm} />
         </div>
         <PainelPendentes jogoId={jogoId} />
       </header>
@@ -67,6 +68,8 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
           <EcraPreJogo jogoId={jogoId} />
         ) : jogo.fase === 'reuniao' ? (
           <EcraReuniao jogoId={jogoId} />
+        ) : jogo.fase === 'jogo' ? (
+          <EcraModoJogo jogoId={jogoId} />
         ) : (
           <Card>
             <CardHeader>

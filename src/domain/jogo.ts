@@ -1,3 +1,5 @@
+import type { Competicao } from './competicao'
+import type { Desporto } from './desporto'
 import type { Guiao } from './guiao'
 
 export type Fase = 'preparar' | 'pre' | 'reuniao' | 'jogo' | 'pos'
@@ -15,8 +17,50 @@ export interface Jogo {
   /** Cópia do guião no momento em que foi escolhido — editar o guião original nunca altera jogos passados. */
   guiaoCongelado: Guiao
   fase: Fase
+  /** Só definido depois de o delegado clicar "Iniciar" — nunca inferido da hora agendada, que pode não bater certo com a realidade (atrasos). */
+  iniciadoEm?: string
+  /** Só definido depois de o delegado clicar "Terminar". */
+  terminadoEm?: string
+  /** Id de um segmento de `segmentosJogo` — em que parte do jogo estamos agora (1.ª parte, 2.ª parte, prolongamento, grandes penalidades). */
+  periodoAtualId?: string
   criadoEm: string
   atualizadoEm: string
+}
+
+/**
+ * Onde deve abrir um jogo ao ser clicado na lista — recalculado sempre, nunca resume a fase
+ * onde ficou (rule: dia do jogo e estado de iniciado/terminado mandam mais do que "onde estava
+ * a última vez"). `terminadoEm` e `iniciadoEm` vencem sempre; só sem nenhum dos dois é que o dia
+ * de hoje decide entre Preparar e Pré-jogo.
+ */
+export function faseInicialAoAbrir(jogo: Pick<Jogo, 'dataHora' | 'iniciadoEm' | 'terminadoEm'>, agoraIso: string): Fase {
+  if (jogo.terminadoEm) return 'pos'
+  if (jogo.iniciadoEm) return 'jogo'
+  return mesmoDiaCalendario(jogo.dataHora, agoraIso) ? 'pre' : 'preparar'
+}
+
+function mesmoDiaCalendario(a: string, b: string): boolean {
+  const dataA = new Date(a)
+  const dataB = new Date(b)
+  return dataA.getFullYear() === dataB.getFullYear() && dataA.getMonth() === dataB.getMonth() && dataA.getDate() === dataB.getDate()
+}
+
+export interface SegmentoJogo {
+  id: string
+  etiqueta: string
+}
+
+/**
+ * Períodos por onde o jogo pode passar: os do desporto (1.ª parte, 2.ª parte, ...) sempre;
+ * prolongamento e grandes penalidades só quando a competição os permitir — hoje nenhuma
+ * competição do seed os permite (rascunho, por confirmar), por isso não aparecem ainda em
+ * jogo nenhum, mas o mecanismo já fica pronto para quando isso mudar.
+ */
+export function segmentosJogo(desporto: Desporto, competicao: Competicao): SegmentoJogo[] {
+  const segmentos: SegmentoJogo[] = desporto.estruturaTempo.periodos.map((p) => ({ id: p.id, etiqueta: p.etiqueta }))
+  if (competicao.permiteProlongamento) segmentos.push({ id: 'prolongamento', etiqueta: 'Prolongamento' })
+  if (competicao.permitePenaltis) segmentos.push({ id: 'penaltis', etiqueta: 'Grandes penalidades' })
+  return segmentos
 }
 
 export type EstadoCondicaoJogo = 'sim' | 'nao' | 'indeterminado'

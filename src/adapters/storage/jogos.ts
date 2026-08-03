@@ -1,6 +1,7 @@
 import { db } from './db'
 import { VERSAO_ESQUEMA_ATUAL } from '@/domain/versaoEsquema'
 import { valoresIniciaisDoJogo } from '@/domain/campo'
+import { faseInicialAoAbrir, segmentosJogo } from '@/domain/jogo'
 import type { Fase, Jogo } from '@/domain/jogo'
 
 async function encontrarOuCriarClube(nome: string): Promise<string> {
@@ -98,6 +99,40 @@ export async function criarJogo(dados: DadosNovoJogo): Promise<string> {
 
 export async function atualizarFaseJogo(jogoId: string, fase: Fase): Promise<void> {
   await db.jogos.update(jogoId, { fase, atualizadoEm: new Date().toISOString() })
+}
+
+/** Recalcula sempre a fase de destino ao abrir um jogo a partir da lista — nunca resume "onde ficou". */
+export async function definirFaseAoAbrir(jogoId: string): Promise<void> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
+  const fase = faseInicialAoAbrir(jogo, new Date().toISOString())
+  if (fase === jogo.fase) return
+  await db.jogos.update(jogoId, { fase, atualizadoEm: new Date().toISOString() })
+}
+
+export async function iniciarJogo(jogoId: string): Promise<void> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
+  const competicao = await db.competicoes.get(jogo.competicaoId)
+  const desporto = competicao && (await db.desportos.get(competicao.desportoId))
+  const primeiroSegmento = desporto && competicao ? segmentosJogo(desporto, competicao)[0] : undefined
+
+  const agora = new Date().toISOString()
+  await db.jogos.update(jogoId, {
+    iniciadoEm: agora,
+    fase: 'jogo',
+    periodoAtualId: primeiroSegmento?.id,
+    atualizadoEm: agora,
+  })
+}
+
+export async function terminarJogo(jogoId: string): Promise<void> {
+  const agora = new Date().toISOString()
+  await db.jogos.update(jogoId, { terminadoEm: agora, fase: 'pos', atualizadoEm: agora })
+}
+
+export async function definirPeriodoAtualJogo(jogoId: string, periodoId: string): Promise<void> {
+  await db.jogos.update(jogoId, { periodoAtualId: periodoId, atualizadoEm: new Date().toISOString() })
 }
 
 export async function eliminarJogo(jogoId: string): Promise<void> {

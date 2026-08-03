@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { eliminarJogo } from '@/adapters/storage/jogos'
+import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
 import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { NovoJogoDialog } from './NovoJogoDialog'
 import { Button } from '@/components/ui/button'
@@ -39,6 +39,11 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
     return clube?.nome ?? '—'
   }
 
+  async function abrirJogo(jogoId: string) {
+    await definirFaseAoAbrir(jogoId)
+    onAbrirJogo(jogoId)
+  }
+
   return (
     <div
       className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 pb-24"
@@ -66,7 +71,7 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
       <div className="flex flex-col gap-3">
         {jogos?.map((jogo) => (
           <Card key={jogo.id} className="cursor-pointer transition-colors hover:bg-accent/50">
-            <CardHeader onClick={() => onAbrirJogo(jogo.id)}>
+            <CardHeader onClick={() => abrirJogo(jogo.id)}>
               <CardTitle className="text-base">
                 {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
               </CardTitle>

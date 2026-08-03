@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileText, Play, Users } from 'lucide-react'
+import { ClipboardCheck, FileText, ListChecks, Play, Users } from 'lucide-react'
 import type { Fase } from '@/domain/jogo'
 import { useRipple } from '@/components/ui/ripple'
 import { cn } from '@/lib/utils'
@@ -10,6 +10,7 @@ interface ModoNav {
 }
 
 const MODOS: ModoNav[] = [
+  { id: 'preparar', etiqueta: 'Preparar', Icone: ListChecks },
   { id: 'pre', etiqueta: 'Pré-jogo', Icone: ClipboardCheck },
   { id: 'reuniao', etiqueta: 'Reunião', Icone: Users },
   { id: 'jogo', etiqueta: 'Jogo', Icone: Play },

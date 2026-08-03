@@ -62,7 +62,7 @@ export async function criarJogo(dados: DadosNovoJogo): Promise<string> {
     dataHora: dados.dataHora,
     estadio: dados.estadio,
     guiaoCongelado: structuredClone(guiaoSugerido),
-    fase: 'pre',
+    fase: 'preparar',
     criadoEm: agora,
     atualizadoEm: agora,
   }

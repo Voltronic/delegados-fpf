@@ -1,6 +1,6 @@
 import type { Guiao } from './guiao'
 
-export type Fase = 'pre' | 'reuniao' | 'jogo' | 'pos'
+export type Fase = 'preparar' | 'pre' | 'reuniao' | 'jogo' | 'pos'
 
 export interface Jogo {
   id: string

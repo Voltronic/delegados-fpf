@@ -3,6 +3,7 @@ import { db } from '@/adapters/storage/db'
 import { atualizarFaseJogo } from '@/adapters/storage/jogos'
 import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { BarraNavegacaoModos } from './BarraNavegacaoModos'
+import { EcraPreparar } from '@/ui/preparar/EcraPreparar'
 import { EcraPreJogo } from '@/ui/prejogo/EcraPreJogo'
 import { EcraReuniao } from '@/ui/reuniao/EcraReuniao'
 import { ContagemDecrescente } from '@/ui/comum/ContagemDecrescente'
@@ -60,7 +61,9 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto p-4">
-        {jogo.fase === 'pre' ? (
+        {jogo.fase === 'preparar' ? (
+          <EcraPreparar jogoId={jogoId} />
+        ) : jogo.fase === 'pre' ? (
           <EcraPreJogo jogoId={jogoId} />
         ) : jogo.fase === 'reuniao' ? (
           <EcraReuniao jogoId={jogoId} />

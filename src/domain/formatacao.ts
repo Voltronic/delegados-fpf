@@ -16,6 +16,7 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
 ]
 
 const ROTULOS_FASE: Record<Fase, string> = {
+  preparar: 'Preparar',
   pre: 'Pré-jogo',
   reuniao: 'Reunião',
   jogo: 'Jogo',

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
+import logoFpf from '@/assets/fpf-logo.png'
 import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { NovoJogoDialog } from './NovoJogoDialog'
 import { Button } from '@/components/ui/button'
@@ -50,9 +51,12 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
       style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top))' }}
     >
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Jogos</h1>
-          <p className="text-muted-foreground text-sm">Delegado FPF</p>
+        <div className="flex items-center gap-3">
+          <img src={logoFpf} alt="" className="h-10 w-auto shrink-0" />
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Jogos</h1>
+            <p className="text-muted-foreground text-sm">Delegado FPF</p>
+          </div>
         </div>
         <Button variant="ghost" size="icon" onClick={onAbrirConfiguracao} aria-label="Configuração">
           <Settings className="size-5" />

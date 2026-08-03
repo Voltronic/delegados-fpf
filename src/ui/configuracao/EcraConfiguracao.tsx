@@ -1,3 +1,4 @@
+import logoFpf from '@/assets/fpf-logo.png'
 import { ListaDesportos } from './desportos/ListaDesportos'
 import { ListaCondicoes } from './condicoes/ListaCondicoes'
 import { ListaCampos } from './campos/ListaCampos'
@@ -22,6 +23,7 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
         <Button variant="ghost" size="icon" onClick={onVoltar} aria-label="Voltar">
           <ArrowLeft className="size-5" />
         </Button>
+        <img src={logoFpf} alt="" className="h-10 w-auto shrink-0" />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Configuração</h1>
           <p className="text-muted-foreground text-sm">Valores por omissão da app — editar sem pressa.</p>

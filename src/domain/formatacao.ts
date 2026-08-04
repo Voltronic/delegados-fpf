@@ -56,6 +56,16 @@ export function formatarAssistencia(valor: ValorAssistencia | null | undefined):
   return `${valor.total} (${valor.visitantes})`
 }
 
+/**
+ * Aplica o formato oficial do número do jogo (000.00.000.0 — grupos de 3, 2, 3 e 1 dígitos,
+ * separados por ponto) à medida que se escreve — só dígitos contam, o resto (pontos, letras)
+ * é ignorado e reconstruído nas posições certas. Nunca ultrapassa os 9 dígitos totais.
+ */
+export function formatarNumeroJogoInput(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').slice(0, 9)
+  return [digitos.slice(0, 3), digitos.slice(3, 5), digitos.slice(5, 8), digitos.slice(8, 9)].filter((parte) => parte !== '').join('.')
+}
+
 export function formatarDataHora(iso: string): string {
   if (!iso) return ''
   const data = new Date(iso)

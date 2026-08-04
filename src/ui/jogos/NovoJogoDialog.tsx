@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { criarJogo } from '@/adapters/storage/jogos'
+import { formatarNumeroJogoInput } from '@/domain/formatacao'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -107,7 +108,13 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="numero">Número do jogo</Label>
-            <Input id="numero" value={numero} onChange={(e) => setNumero(e.target.value)} />
+            <Input
+              id="numero"
+              inputMode="numeric"
+              placeholder="000.00.000.0"
+              value={numero}
+              onChange={(e) => setNumero(formatarNumeroJogoInput(e.target.value))}
+            />
           </div>
 
           <div className="flex flex-col gap-2">

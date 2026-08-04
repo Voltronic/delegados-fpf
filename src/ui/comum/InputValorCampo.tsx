@@ -159,15 +159,16 @@ export function InputValorCampo({
     case 'sim-nao-naoutilizado':
       return (
         <div className="flex gap-2">
-          <Button type="button" size="sm" variant={valor === 'sim' ? 'default' : 'outline'} onClick={() => onAlterar('sim')}>
+          <Button type="button" size="sm" className="flex-1" variant={valor === 'sim' ? 'default' : 'outline'} onClick={() => onAlterar('sim')}>
             Sim
           </Button>
-          <Button type="button" size="sm" variant={valor === 'nao' ? 'default' : 'outline'} onClick={() => onAlterar('nao')}>
+          <Button type="button" size="sm" className="flex-1" variant={valor === 'nao' ? 'default' : 'outline'} onClick={() => onAlterar('nao')}>
             Não
           </Button>
           <Button
             type="button"
             size="sm"
+            className="flex-1"
             variant={valor === 'nao-utilizado' ? 'default' : 'outline'}
             onClick={() => onAlterar('nao-utilizado')}
           >
@@ -185,15 +186,16 @@ export function InputValorCampo({
       return (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
               Sim
             </Button>
-            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
               Não
             </Button>
             <Button
               type="button"
               size="sm"
+              className="flex-1"
               variant={atual.estado === 'mal-usado' ? 'default' : 'outline'}
               onClick={() => alterarEstado('mal-usado')}
             >
@@ -221,10 +223,10 @@ export function InputValorCampo({
       return (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
               Sim
             </Button>
-            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
               Não
             </Button>
           </div>
@@ -248,10 +250,10 @@ export function InputValorCampo({
       return (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
               Sim
             </Button>
-            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
               Não
             </Button>
           </div>
@@ -276,10 +278,10 @@ export function InputValorCampo({
       return (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
               Sim
             </Button>
-            <Button type="button" size="sm" variant={atual.estado === 'reuniao' ? 'default' : 'outline'} onClick={() => alterarEstado('reuniao')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'reuniao' ? 'default' : 'outline'} onClick={() => alterarEstado('reuniao')}>
               Reunião
             </Button>
           </div>
@@ -308,10 +310,10 @@ export function InputValorCampo({
       return (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
               Sim
             </Button>
-            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
               Não
             </Button>
           </div>
@@ -368,10 +370,10 @@ export function InputValorCampo({
       return (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
               Sim
             </Button>
-            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
               Não
             </Button>
           </div>
@@ -424,10 +426,10 @@ export function InputValorCampo({
       return (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
               Sim
             </Button>
-            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+            <Button type="button" size="sm" className="flex-1" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
               Não
             </Button>
           </div>
@@ -590,6 +592,7 @@ export function InputValorCampo({
               <Button
                 type="button"
                 size="sm"
+                className="flex-1"
                 variant={atual.equipaJogador === 'visitada' ? 'default' : 'outline'}
                 onClick={() => alterar({ equipaJogador: 'visitada' })}
               >
@@ -598,6 +601,7 @@ export function InputValorCampo({
               <Button
                 type="button"
                 size="sm"
+                className="flex-1"
                 variant={atual.equipaJogador === 'visitante' ? 'default' : 'outline'}
                 onClick={() => alterar({ equipaJogador: 'visitante' })}
               >
@@ -619,6 +623,7 @@ export function InputValorCampo({
               <Button
                 type="button"
                 size="sm"
+                className="flex-1"
                 variant={atual.cerimoniaConforme === true ? 'default' : 'outline'}
                 onClick={() => alterar({ cerimoniaConforme: true })}
               >
@@ -627,6 +632,7 @@ export function InputValorCampo({
               <Button
                 type="button"
                 size="sm"
+                className="flex-1"
                 variant={atual.cerimoniaConforme === false ? 'default' : 'outline'}
                 onClick={() => alterar({ cerimoniaConforme: false })}
               >

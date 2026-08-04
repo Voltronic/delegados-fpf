@@ -48,16 +48,19 @@ export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[], bibl
   const setVisiveis = new Set(visiveis)
   const idsVisiveis = new Set(visiveis.filter((s): s is Slide & { id: string } => s.id !== undefined).map((s) => s.id))
 
-  const bulletsPorSlide = new Map<Slide, Bullet[]>(visiveis.map((s) => [s, []]))
+  const bulletsAntesPorSlide = new Map<Slide, Bullet[]>(visiveis.map((s) => [s, []]))
+  const bulletsPropiosPorSlide = new Map<Slide, Bullet[]>(visiveis.map((s) => [s, []]))
+  const bulletsDepoisPorSlide = new Map<Slide, Bullet[]>(visiveis.map((s) => [s, []]))
 
-  // Duas passagens: bullets próprios primeiro (por slide, na ordem do guião),
-  // migrados só depois — assim aparecem sempre a seguir aos do próprio slide,
-  // nunca antes, independentemente da ordem dos slides de origem no guião.
+  // Três passagens: bullets próprios primeiro (por slide, na ordem do guião), depois os
+  // migrados — cada um antes ou depois dos próprios, consoante `slideAlternativo.posicao`
+  // (por omissão 'depois'). Só a posição relativa aos bullets próprios é controlada; entre
+  // migrados da mesma posição, mantém-se a ordem dos slides de origem no guião.
   for (const origem of guiao.slides) {
     for (const bullet of origem.bullets) {
       if (avaliarCondicao(bullet.condicao, condicoesJogo) === 'nao') continue
       const migra = bullet.slideAlternativo && avaliarCondicao(bullet.slideAlternativo.condicao, condicoesJogo) === 'sim'
-      if (!migra && setVisiveis.has(origem)) bulletsPorSlide.get(origem)?.push(bullet)
+      if (!migra && setVisiveis.has(origem)) bulletsPropiosPorSlide.get(origem)?.push(bullet)
     }
   }
   for (const origem of guiao.slides) {
@@ -67,7 +70,9 @@ export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[], bibl
       if (!migra) continue
       const destino = porId.get(bullet.slideAlternativo!.slide)
       const alvo = destino && idsVisiveis.has(destino.id) ? destino : setVisiveis.has(origem) ? origem : undefined
-      if (alvo) bulletsPorSlide.get(alvo)?.push(bullet)
+      if (!alvo) continue
+      const mapa = bullet.slideAlternativo!.posicao === 'antes' ? bulletsAntesPorSlide : bulletsDepoisPorSlide
+      mapa.get(alvo)?.push(bullet)
     }
   }
 
@@ -75,7 +80,11 @@ export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[], bibl
     const usaAlternativa = slide.ordemAlternativa && avaliarCondicao(slide.ordemAlternativa.condicao, condicoesJogo) === 'sim'
     return {
       slide,
-      bullets: bulletsPorSlide.get(slide) ?? [],
+      bullets: [
+        ...(bulletsAntesPorSlide.get(slide) ?? []),
+        ...(bulletsPropiosPorSlide.get(slide) ?? []),
+        ...(bulletsDepoisPorSlide.get(slide) ?? []),
+      ],
       campos: slide.campos
         .flatMap((ref) => resolverCampo(ref, bibliotecaCampos) ?? [])
         .filter((campo) => avaliarCondicao(campo.condicao, condicoesJogo) !== 'nao'),

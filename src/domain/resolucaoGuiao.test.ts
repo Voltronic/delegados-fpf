@@ -24,6 +24,10 @@ const guiao: Guiao = {
         { texto: 'N.º de efetivos' },
         {
           texto: 'Garantidas as condições de segurança?',
+          slideAlternativo: { condicao: { id: 'policiamento', quando: 'nao' }, slide: 'gestor-seguranca', posicao: 'antes' },
+        },
+        {
+          texto: 'Solicitar presença no debriefing',
           slideAlternativo: { condicao: { id: 'policiamento', quando: 'nao' }, slide: 'gestor-seguranca' },
         },
       ],
@@ -54,14 +58,14 @@ describe('resolverSlides', () => {
     expect(temas).toEqual(['Dados do jogo', 'Segurança (Força Policial)', 'Gestor de Segurança'])
 
     const forcaPolicial = resolvidos.find((r) => r.slide.id === 'forca-policial')!
-    expect(forcaPolicial.bullets).toHaveLength(2)
+    expect(forcaPolicial.bullets).toHaveLength(3)
 
     const gestor = resolvidos.find((r) => r.slide.id === 'gestor-seguranca')!
     expect(gestor.ordemFinal).toBe(7)
     expect(gestor.bullets).toHaveLength(1)
   })
 
-  it('com policiamento a não: Força Policial desaparece, Gestor de Segurança sobe para a posição 3 e recebe a pergunta migrada', () => {
+  it('com policiamento a não: Força Policial desaparece, Gestor de Segurança sobe para a posição 3 e recebe as perguntas migradas — as de posicao "antes" antes dos bullets próprios, as de posicao por omissão ("depois") a seguir', () => {
     const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'nao')], [])
     const temas = resolvidos.map((r) => r.slide.tema)
     expect(temas).toEqual(['Dados do jogo', 'Gestor de Segurança'])
@@ -69,8 +73,9 @@ describe('resolverSlides', () => {
     const gestor = resolvidos.find((r) => r.slide.id === 'gestor-seguranca')!
     expect(gestor.ordemFinal).toBe(3)
     expect(gestor.bullets.map((b) => b.texto)).toEqual([
-      'N.º de ARDs/PCSs',
       'Garantidas as condições de segurança?',
+      'N.º de ARDs/PCSs',
+      'Solicitar presença no debriefing',
     ])
   })
 

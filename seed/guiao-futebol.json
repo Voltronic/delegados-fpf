@@ -166,7 +166,8 @@
               "id": "policiamento",
               "quando": "nao"
             },
-            "slide": "gestor-seguranca"
+            "slide": "gestor-seguranca",
+            "posicao": "antes"
           }
         },
         {
@@ -177,7 +178,8 @@
               "id": "policiamento",
               "quando": "nao"
             },
-            "slide": "gestor-seguranca"
+            "slide": "gestor-seguranca",
+            "posicao": "antes"
           }
         },
         {
@@ -187,12 +189,12 @@
               "id": "policiamento",
               "quando": "nao"
             },
-            "slide": "gestor-seguranca"
+            "slide": "gestor-seguranca",
+            "posicao": "antes"
           }
         },
         {
-          "texto": "Solicitar presença no debriefing",
-          "descricao": "Juntamente com o Gestor de Segurança",
+          "texto": "Solicitar presença no debriefing de segurança no fim do jogo",
           "slideAlternativo": {
             "condicao": {
               "id": "policiamento",

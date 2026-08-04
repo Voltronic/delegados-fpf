@@ -15,6 +15,8 @@ export function encontrarCampoPorId(guiao: Guiao, campoId: string, biblioteca: r
 export interface SlideAlternativo {
   condicao: ReferenciaCondicao
   slide: string
+  /** Onde entra a lista de bullets do slide destino, relativamente aos bullets próprios desse slide — 'depois' (por omissão) para não alterar o comportamento já testado dos outros usos. */
+  posicao?: 'antes' | 'depois'
 }
 
 export interface Bullet {

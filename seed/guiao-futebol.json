@@ -448,10 +448,10 @@
       "bullets": [
         {
           "texto": "Garantida a credenciação de todos os elementos da comunicação social?",
-          "descricao": "Relembrar uso dos coletes. Só questionar se não existirem Diretores de Comunicação"
+          "descricao": "Relembrar uso dos coletes"
         },
         {
-          "texto": "Existência de ações promocionais",
+          "texto": "Vão existir ações promocionais",
           "descricao": "Não atrasar o início de jogo",
           "condicao": {
             "id": "acoes-promocionais",

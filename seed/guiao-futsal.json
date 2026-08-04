@@ -374,7 +374,7 @@
           "descricao": "Relembrar necessidade de utilização dos devidos coletes"
         },
         {
-          "texto": "Existência de ações promocionais",
+          "texto": "Vão existir ações promocionais",
           "descricao": "Não atrasar o início de jogo",
           "condicao": {
             "id": "acoes-promocionais",

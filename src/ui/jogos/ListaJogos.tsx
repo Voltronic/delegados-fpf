@@ -86,7 +86,12 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
                   <Badge variant="outline">{nomeCompeticao(jogo.competicaoId)}</Badge>
                   {jogo.numero && <Badge variant="outline">Nº {jogo.numero}</Badge>}
                   {jogo.jornada && <Badge variant="outline">Jornada {jogo.jornada}</Badge>}
-                  <div className="ml-auto flex items-center gap-1.5">
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="min-w-0 text-base">
+                    {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
+                  </CardTitle>
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
                     <AlertDialog open={aEliminar === jogo.id} onOpenChange={(v) => setAEliminar(v ? jogo.id : null)}>
                       <AlertDialogTrigger asChild>
@@ -117,9 +122,6 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
                     </AlertDialog>
                   </div>
                 </div>
-                <CardTitle className="text-base">
-                  {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
-                </CardTitle>
                 <div className="text-muted-foreground flex flex-col gap-1 text-sm">
                   <span className="flex items-center gap-1.5">
                     <CalendarClock className="size-3.5 shrink-0" />

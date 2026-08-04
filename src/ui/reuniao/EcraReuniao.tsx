@@ -15,11 +15,15 @@ import { ModoApresentacao } from './ModoApresentacao'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { Play } from 'lucide-react'
 
 interface EcraReuniaoProps {
   jogoId: string
 }
+
+/** Tema do primeiro slide de todos os guiões — só destaque visual (fundo ligeiramente diferente). */
+const TEMA_DADOS_JOGO = 'Dados do jogo'
 
 const ROTULOS_ESTADO: { valor: EstadoCondicaoJogo; etiqueta: string }[] = [
   { valor: 'sim', etiqueta: 'Sim' },
@@ -191,7 +195,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
 
       <div className="flex flex-col gap-3">
         {resolvidos.map(({ slide, bullets, campos }) => (
-          <Card key={slide.id ?? slide.tema}>
+          <Card key={slide.id ?? slide.tema} className={cn(slide.tema === TEMA_DADOS_JOGO && 'bg-muted/40')}>
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">{slide.tema || 'Slide sem tema'}</CardTitle>

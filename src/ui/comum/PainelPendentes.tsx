@@ -25,6 +25,10 @@ const ROTULOS_MOMENTO: Record<MomentoCampo, string> = {
   pos: 'Pós-jogo',
 }
 
+/** Tema do primeiro slide de todos os guiões (`seed/guiao-*.json`) — só uma alteração visual: destacado
+ * do resto de "Campos do guião" para o seu próprio bloco, ao lado de "Campos da competição". */
+const TEMA_DADOS_JOGO = 'Dados do jogo'
+
 export function PainelPendentes({ jogoId }: PainelPendentesProps) {
   const dados = useLiveQuery(async () => {
     const jogo = await db.jogos.get(jogoId)
@@ -142,12 +146,26 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
               <AccordionContent>
                 {tipo === 'campos' && (
                   <div className="flex flex-col gap-3">
-                    {(['campos-competicao', 'procedimentos', 'campos-guiao'] as const).map((categoria) => {
-                      const doGrupo = itens.filter((item) => item.categoria === categoria && item.campo)
+                    {(['campos-competicao', 'dados-jogo', 'procedimentos', 'campos-guiao'] as const).map((categoria) => {
+                      const doGrupo =
+                        categoria === 'dados-jogo'
+                          ? itens.filter((item) => item.categoria === 'campos-guiao' && item.campo && item.slideTema === TEMA_DADOS_JOGO)
+                          : itens.filter(
+                              (item) =>
+                                item.categoria === categoria &&
+                                item.campo &&
+                                !(categoria === 'campos-guiao' && item.slideTema === TEMA_DADOS_JOGO),
+                            )
                       if (doGrupo.length === 0) return null
                       const daCompeticao = categoria === 'campos-competicao'
                       const daGuiao = categoria === 'campos-guiao'
-                      const rotuloGrupo = daCompeticao ? 'Campos da competição' : daGuiao ? 'Campos do guião' : 'Procedimentos'
+                      const rotuloGrupo = daCompeticao
+                        ? 'Campos da competição'
+                        : categoria === 'dados-jogo'
+                          ? 'Dados do Jogo'
+                          : daGuiao
+                            ? 'Campos do guião'
+                            : 'Procedimentos'
                       return (
                         <div
                           key={categoria}

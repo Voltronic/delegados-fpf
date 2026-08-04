@@ -7,7 +7,7 @@ import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { NovoJogoDialog } from './NovoJogoDialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -86,6 +86,36 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
                   <Badge variant="outline">{nomeCompeticao(jogo.competicaoId)}</Badge>
                   {jogo.numero && <Badge variant="outline">Nº {jogo.numero}</Badge>}
                   {jogo.jornada && <Badge variant="outline">Jornada {jogo.jornada}</Badge>}
+                  <div className="ml-auto flex items-center gap-1.5">
+                    <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
+                    <AlertDialog open={aEliminar === jogo.id} onOpenChange={(v) => setAEliminar(v ? jogo.id : null)}>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label="Eliminar jogo"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setAEliminar(jogo.id)
+                          }}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Eliminar este jogo?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Apaga todos os registos, fotos, anexos e relatórios associados. Não pode ser desfeito.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => eliminarJogo(jogo.id)}>Eliminar</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
                 </div>
                 <CardTitle className="text-base">
                   {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
@@ -103,36 +133,6 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
                   )}
                 </div>
               </div>
-              <CardAction className="flex items-center gap-2">
-                <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
-                <AlertDialog open={aEliminar === jogo.id} onOpenChange={(v) => setAEliminar(v ? jogo.id : null)}>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Eliminar jogo"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setAEliminar(jogo.id)
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Eliminar este jogo?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Apaga todos os registos, fotos, anexos e relatórios associados. Não pode ser desfeito.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => eliminarJogo(jogo.id)}>Eliminar</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </CardAction>
             </CardHeader>
           </Card>
         ))}

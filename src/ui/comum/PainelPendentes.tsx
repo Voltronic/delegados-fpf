@@ -86,6 +86,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
   const totalBloqueante = pendentes.filter((p) => p.bloqueiaFecho).length
 
   const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; tipo: 'campos' | 'pontos-validar' | 'verificacoes' | 'so-texto' }[] = [
+    { chave: 'dependentes-confirmacao', rotulo: 'Dependentes de confirmação', itens: dependentes, tipo: 'so-texto' },
     { chave: 'pontos-validar', rotulo: 'Pontos a validar', itens: pontosValidar, tipo: 'pontos-validar' },
     { chave: 'verificacoes', rotulo: 'Verificações', itens: verificacoes, tipo: 'verificacoes' },
     ...(['pre', 'jogo', 'pos'] as const).map((momento) => ({
@@ -94,7 +95,6 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
       itens: porMomento[momento],
       tipo: 'campos' as const,
     })),
-    { chave: 'dependentes-confirmacao', rotulo: 'Dependentes de confirmação', itens: dependentes, tipo: 'so-texto' },
   ]
 
   function listaDeCampos(lista: ItemPendente[]) {

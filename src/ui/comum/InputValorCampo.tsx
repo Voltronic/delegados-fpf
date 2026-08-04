@@ -146,10 +146,10 @@ export function InputValorCampo({
             : (['Sim', 'Não'] as const)
       return (
         <div className="flex gap-2">
-          <Button type="button" size="sm" variant={valor === true ? 'default' : 'outline'} onClick={() => onAlterar(true)}>
+          <Button type="button" size="sm" className="flex-1" variant={valor === true ? 'default' : 'outline'} onClick={() => onAlterar(true)}>
             {rotulos[0]}
           </Button>
-          <Button type="button" size="sm" variant={valor === false ? 'default' : 'outline'} onClick={() => onAlterar(false)}>
+          <Button type="button" size="sm" className="flex-1" variant={valor === false ? 'default' : 'outline'} onClick={() => onAlterar(false)}>
             {rotulos[1]}
           </Button>
         </div>

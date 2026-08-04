@@ -109,7 +109,7 @@ export function ModoApresentacao({
             )}
 
             {atual.bullets.length > 0 && (
-              <ul className="flex flex-col gap-4 text-xl leading-snug">
+              <ol className="flex flex-col gap-4 list-decimal pl-7 text-xl leading-snug marker:text-muted-foreground">
                 {atual.bullets.map((bullet, index) => {
                   const nomes = bullet.condicao ? nomesDeCondicao(bullet.condicao.id) : []
                   return (
@@ -120,7 +120,7 @@ export function ModoApresentacao({
                     </li>
                   )
                 })}
-              </ul>
+              </ol>
             )}
           </div>
 

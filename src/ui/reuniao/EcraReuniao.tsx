@@ -107,7 +107,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                   </p>
                 )}
                 {bullets.length > 0 && (
-                  <ul className="flex flex-col gap-1.5 text-sm">
+                  <ol className="flex flex-col gap-1.5 list-decimal pl-5 text-sm marker:text-muted-foreground">
                     {bullets.map((bullet, index) => {
                       const nomes = bullet.condicao ? nomesDe(bullet.condicao.id) : []
                       return (
@@ -118,7 +118,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                         </li>
                       )
                     })}
-                  </ul>
+                  </ol>
                 )}
                 {bullets.length === 0 && campos.length === 0 && (
                   <p className="text-muted-foreground text-sm">Sem perguntas nem campos.</p>

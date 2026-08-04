@@ -26,7 +26,7 @@ const ROTULOS_MOMENTO: Record<MomentoCampo, string> = {
 }
 
 /** Tema do primeiro slide de todos os guiões (`seed/guiao-*.json`) — só uma alteração visual: destacado
- * do resto de "Campos do guião" para o seu próprio bloco, ao lado de "Campos da competição". */
+ * do resto de "Campos da Reunião" para o seu próprio bloco, ao lado de "Campos da competição". */
 const TEMA_DADOS_JOGO = 'Dados do jogo'
 
 export function PainelPendentes({ jogoId }: PainelPendentesProps) {
@@ -159,28 +159,29 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                       if (doGrupo.length === 0) return null
                       const daCompeticao = categoria === 'campos-competicao'
                       const daGuiao = categoria === 'campos-guiao'
+                      const dadosJogo = categoria === 'dados-jogo'
                       const rotuloGrupo = daCompeticao
                         ? 'Campos da competição'
-                        : categoria === 'dados-jogo'
+                        : dadosJogo
                           ? 'Dados do Jogo'
                           : daGuiao
-                            ? 'Campos do guião'
+                            ? 'Campos da Reunião'
                             : 'Procedimentos'
                       return (
                         <div
                           key={categoria}
-                          className={
-                            daCompeticao
-                              ? 'flex flex-col gap-3 rounded-md border-2 border-accent bg-accent/15 p-2.5'
-                              : 'bg-background/70 flex flex-col gap-3 rounded-md border p-2.5'
-                          }
+                          className={cn(
+                            'flex flex-col gap-3 rounded-md border p-2.5',
+                            daCompeticao && 'border-2 border-accent bg-accent/15',
+                            dadosJogo && 'border-2 border-secondary bg-secondary/15',
+                            !daCompeticao && !dadosJogo && 'bg-background/70',
+                          )}
                         >
                           <p
-                            className={
-                              daCompeticao
-                                ? 'text-accent-foreground text-base font-semibold tracking-wide uppercase'
-                                : 'text-foreground text-base font-semibold tracking-wide uppercase'
-                            }
+                            className={cn(
+                              'text-base font-semibold tracking-wide uppercase',
+                              daCompeticao ? 'text-accent-foreground' : dadosJogo ? 'text-secondary-foreground' : 'text-foreground',
+                            )}
                           >
                             {rotuloGrupo}
                           </p>

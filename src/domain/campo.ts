@@ -58,7 +58,7 @@ export interface Campo {
    * Quando `true`, o campo existe em todos os jogos, de qualquer competição ou desporto — não
    * precisa de ser referenciado por um guião nem por `Competicao.camposObrigatorios` (ex.:
    * Controlo Antidopagem, que não é específico de nenhuma competição). Aparece nos Pendentes na
-   * categoria "Procedimentos", separada de "Campos do guião"/"Campos da competição".
+   * categoria "Procedimentos", separada de "Campos da Reunião"/"Campos da competição".
    */
   universal?: boolean
 }

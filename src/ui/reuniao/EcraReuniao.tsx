@@ -88,7 +88,10 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
 
       <div className="flex flex-col gap-3">
         {resolvidos.map(({ slide, bullets, campos }) => (
-          <Card key={slide.id ?? slide.tema} className={cn(slide.tema === TEMA_DADOS_JOGO && 'bg-muted/40')}>
+          <Card
+            key={slide.id ?? slide.tema}
+            className={cn(slide.tema === TEMA_DADOS_JOGO && 'border-2 border-secondary bg-secondary/15')}
+          >
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base">{slide.tema || 'Slide sem tema'}</CardTitle>

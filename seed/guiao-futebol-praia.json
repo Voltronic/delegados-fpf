@@ -210,11 +210,14 @@
       },
       "bullets": [
         {
-          "texto": "Satisfeitos com as condições?"
+          "texto": "Satisfeitos com as condições?",
+          "condicao": {
+            "id": "emergencia-externa",
+            "quando": "sim"
+          }
         },
         {
-          "texto": "Localização do desfibrilhador (DAE) e quem manuseia?",
-          "descricao": "Única a questionar se a garantia médica for assegurada por elementos das equipas"
+          "texto": "Localização do desfibrilhador (DAE) e quem manuseia?"
         },
         {
           "texto": "Entidade? N.º de elementos? Localização? N.º de macas?",
@@ -233,7 +236,11 @@
           }
         },
         {
-          "texto": "Referir que só ao sinal convencional do Árbitro a equipa alocada à maca poderá entrar no retângulo de jogo"
+          "texto": "Referir que só ao sinal convencional do Árbitro a equipa alocada à maca poderá entrar no retângulo de jogo",
+          "condicao": {
+            "id": "emergencia-externa",
+            "quando": "sim"
+          }
         }
       ],
       "campos": [

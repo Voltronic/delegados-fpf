@@ -75,8 +75,8 @@
     },
     {
       "id": "limpeza-piso",
-      "etiqueta": "Limpeza do piso",
-      "tipo": "texto"
+      "etiqueta": "Piso estava limpo",
+      "tipo": "limpo-sujo"
     },
     {
       "id": "estado-piso-fpf",
@@ -134,12 +134,8 @@
     {
       "id": "transmissao",
       "etiqueta": "Transmissão",
-      "tipo": "sim-nao"
-    },
-    {
-      "id": "transmissao-tipo",
-      "etiqueta": "Tipo de transmissão",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-texto",
+      "descricao": "Tipo de transmissão"
     },
     {
       "id": "internet",
@@ -149,7 +145,7 @@
     {
       "id": "marcador-eletrico",
       "etiqueta": "Marcador elétrico",
-      "tipo": "sim-nao"
+      "tipo": "sim-nao-mal-usado"
     },
     {
       "id": "lotacao-esgotada",
@@ -178,29 +174,19 @@
       "tipo": "presenca"
     },
     {
-      "id": "arbitro",
-      "etiqueta": "Árbitro",
-      "tipo": "texto"
-    },
-    {
-      "id": "arbitro-associacao",
-      "etiqueta": "Associação do árbitro",
-      "tipo": "texto"
-    },
-    {
       "id": "quarto-arbitro",
-      "etiqueta": "4.º árbitro",
-      "tipo": "texto"
+      "etiqueta": "4.º árbitro / Associação",
+      "tipo": "presenca"
     },
     {
       "id": "aa1",
       "etiqueta": "AA1",
-      "tipo": "texto"
+      "tipo": "presenca"
     },
     {
       "id": "aa2",
       "etiqueta": "AA2",
-      "tipo": "texto"
+      "tipo": "presenca"
     },
     {
       "id": "var",
@@ -215,7 +201,7 @@
     {
       "id": "observador",
       "etiqueta": "Observador",
-      "tipo": "texto"
+      "tipo": "presenca"
     },
     {
       "id": "competicao",
@@ -244,26 +230,17 @@
     {
       "id": "curiosidade",
       "etiqueta": "Curiosidade",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-texto",
+      "descricao": "Descreve a curiosidade…"
     },
     {
       "id": "policiamento-obrigatorio",
       "etiqueta": "Policiamento obrigatório",
-      "tipo": "sim-nao"
-    },
-    {
-      "id": "forca-policial",
-      "etiqueta": "PSP / GNR",
-      "tipo": "selecao",
+      "tipo": "policiamento",
       "opcoes": [
         "PSP",
         "GNR"
       ]
-    },
-    {
-      "id": "num-efetivos",
-      "etiqueta": "N.º de efetivos",
-      "tipo": "numero"
     },
     {
       "id": "dae-localizacao",
@@ -308,47 +285,54 @@
     {
       "id": "apanha-bolas-min",
       "etiqueta": "N.º mínimo de apanha-bolas",
-      "tipo": "numero"
+      "tipo": "sim-nao-com-numero",
+      "descricao": "N.º mínimo"
     },
     {
       "id": "apanha-bolas",
       "etiqueta": "N.º de apanha-bolas",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-numero",
+      "descricao": "N.º"
     },
     {
       "id": "coletes-apanha-bolas",
       "etiqueta": "Cor dos coletes dos apanha-bolas",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-texto",
+      "descricao": "Cor"
     },
     {
       "id": "rega",
       "etiqueta": "Rega",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-texto"
     },
     {
       "id": "iluminacao",
       "etiqueta": "Iluminação",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-texto"
     },
     {
       "id": "placas-substituicao",
       "etiqueta": "Placas de substituições",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-texto",
+      "descricao": "Digital e/ou manual"
     },
     {
       "id": "num-ards",
       "etiqueta": "N.º de ARDs",
-      "tipo": "numero"
+      "tipo": "sim-nao-com-numero",
+      "descricao": "N.º"
     },
     {
       "id": "num-pcss",
       "etiqueta": "N.º de PCSs",
-      "tipo": "numero"
+      "tipo": "sim-nao-com-numero",
+      "descricao": "N.º"
     },
     {
       "id": "elementos-tecnicos-balneario",
       "etiqueta": "Elementos técnicos ao balneário",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-numero",
+      "descricao": "N.º"
     },
     {
       "id": "acoes-clube",
@@ -362,8 +346,8 @@
     },
     {
       "id": "flash-local",
-      "etiqueta": "Flash interview (e local)",
-      "tipo": "texto"
+      "etiqueta": "Media",
+      "tipo": "media-local"
     },
     {
       "id": "cor-coletes",
@@ -373,7 +357,7 @@
     {
       "id": "alteracao-maquete",
       "etiqueta": "Alteração em relação à maquete",
-      "tipo": "texto"
+      "tipo": "sim-nao-com-texto"
     },
     {
       "id": "local-aquecimento",
@@ -382,13 +366,15 @@
     },
     {
       "id": "countdown-identificacao",
-      "etiqueta": "Countdown — identificação",
-      "tipo": "texto"
+      "etiqueta": "Minutos para identificação",
+      "tipo": "sim-reuniao-com-numero",
+      "descricao": "N.º de minutos"
     },
     {
       "id": "countdown-formacao",
-      "etiqueta": "Countdown — formação para entrada",
-      "tipo": "texto"
+      "etiqueta": "Minutos para formação no túnel",
+      "tipo": "sim-reuniao-com-numero",
+      "descricao": "N.º de minutos"
     },
     {
       "id": "notas-adicionais",
@@ -398,32 +384,27 @@
     {
       "id": "arbitro-nome-associacao",
       "etiqueta": "Árbitro / Associação",
-      "tipo": "texto"
+      "tipo": "presenca"
     },
     {
       "id": "segundo-arbitro",
-      "etiqueta": "2.º árbitro",
-      "tipo": "texto"
+      "etiqueta": "2.º árbitro / Associação",
+      "tipo": "presenca"
     },
     {
       "id": "terceiro-arbitro",
-      "etiqueta": "3.º árbitro",
-      "tipo": "texto"
+      "etiqueta": "3.º árbitro / Associação",
+      "tipo": "presenca"
     },
     {
       "id": "cronometrista",
-      "etiqueta": "Cronometrista",
-      "tipo": "texto"
-    },
-    {
-      "id": "associacoes",
-      "etiqueta": "Associações",
-      "tipo": "texto"
+      "etiqueta": "Cronometrista / Associação",
+      "tipo": "presenca"
     },
     {
       "id": "tecnico-limpeza",
       "etiqueta": "Técnico de limpeza",
-      "tipo": "texto"
+      "tipo": "presenca"
     },
     {
       "id": "acoes-clube-antes",

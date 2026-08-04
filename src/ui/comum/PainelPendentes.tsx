@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { agruparCamposPorMomento, agruparPendentesPorCategoria, calcularPendentes, type ItemPendente } from '@/domain/pendentes'
+import { agruparCamposGuiaoPorSlide, agruparCamposPorMomento, agruparPendentesPorCategoria, calcularPendentes, type ItemPendente } from '@/domain/pendentes'
 import type { MomentoCampo } from '@/domain/campo'
+import { cn } from '@/lib/utils'
 import { CampoPendente } from './CampoPendente'
 import { ConfirmacaoAcoesPendente } from './ConfirmacaoAcoesPendente'
 import { PontoValidarPendente } from './PontoValidarPendente'
@@ -92,6 +93,29 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
     { chave: 'dependentes-confirmacao', rotulo: 'Dependentes de confirmação', itens: dependentes, tipo: 'so-texto' },
   ]
 
+  function listaDeCampos(lista: ItemPendente[]) {
+    return (
+      <ul className="flex flex-col gap-3 text-sm">
+        {lista.map((item) => (
+          <li key={item.id}>
+            {item.confirmacaoPos ? (
+              <ConfirmacaoAcoesPendente campo={item.campo!} jogoId={jogoId} valoresCampos={valoresCampos} />
+            ) : (
+              <CampoPendente
+                campo={item.campo!}
+                jogoId={jogoId}
+                valoresCampos={valoresCampos}
+                nomeEquipaVisitada={nomeEquipaVisitada}
+                nomeEquipaVisitante={nomeEquipaVisitante}
+                equipa={item.equipa}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
   return (
     <div className="bg-muted/50 rounded-lg border p-3">
       <div className="mb-2 flex items-center gap-2">
@@ -125,30 +149,29 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                           <p
                             className={
                               daCompeticao
-                                ? 'text-accent-foreground/80 text-xs font-semibold tracking-wide uppercase'
-                                : 'text-muted-foreground text-xs font-semibold tracking-wide uppercase'
+                                ? 'text-accent-foreground text-base font-semibold tracking-wide uppercase'
+                                : 'text-foreground text-base font-semibold tracking-wide uppercase'
                             }
                           >
                             {daCompeticao ? 'Campos da competição' : 'Campos do guião'}
                           </p>
-                          <ul className="flex flex-col gap-3 text-sm">
-                            {doGrupo.map((item) => (
-                              <li key={item.id}>
-                                {item.confirmacaoPos ? (
-                                  <ConfirmacaoAcoesPendente campo={item.campo!} jogoId={jogoId} valoresCampos={valoresCampos} />
-                                ) : (
-                                  <CampoPendente
-                                    campo={item.campo!}
-                                    jogoId={jogoId}
-                                    valoresCampos={valoresCampos}
-                                    nomeEquipaVisitada={nomeEquipaVisitada}
-                                    nomeEquipaVisitante={nomeEquipaVisitante}
-                                    equipa={item.equipa}
-                                  />
-                                )}
-                              </li>
-                            ))}
-                          </ul>
+                          {daCompeticao ? (
+                            listaDeCampos(doGrupo)
+                          ) : (
+                            <div className="flex flex-col gap-4">
+                              {agruparCamposGuiaoPorSlide(doGrupo).map(({ tema, itens: doSlide }, index) => (
+                                <div
+                                  key={tema ?? '—'}
+                                  className={cn('flex flex-col gap-2', index > 0 && 'border-border/70 border-t pt-4')}
+                                >
+                                  {tema && (
+                                    <p className="text-foreground text-sm font-semibold tracking-wide uppercase">{tema}</p>
+                                  )}
+                                  {listaDeCampos(doSlide)}
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )
                     })}

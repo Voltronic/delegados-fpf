@@ -2,6 +2,21 @@ import { db } from './db'
 import { definirEstadoCondicao } from './condicoesJogo'
 import type { EstadoConfirmacaoAcao, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 
+/**
+ * Um valor "diz sim/não" de duas formas: booleano puro (`sim-nao`, `presenca`), ou objeto composto
+ * com `estado: 'sim' | 'nao'` (`sim-nao-mal-usado`, `sim-nao-com-texto`, `policiamento`, ...) — os
+ * tipos compostos guardam o detalhe extra junto, mas continuam a ser, no fundo, uma resposta
+ * sim/não. `null` quando o valor não é nenhuma das duas formas (não desperta condição nenhuma).
+ */
+function estadoSimNao(valor: ValorCampo['valor']): 'sim' | 'nao' | null {
+  if (typeof valor === 'boolean') return valor ? 'sim' : 'nao'
+  if (valor && typeof valor === 'object' && !Array.isArray(valor) && 'estado' in valor) {
+    const estado = (valor as { estado: unknown }).estado
+    if (estado === 'sim' || estado === 'nao') return estado
+  }
+  return null
+}
+
 export async function definirValorCampo(
   jogoId: string,
   campoId: string,
@@ -18,10 +33,11 @@ export async function definirValorCampo(
     await db.valoresCampos.add({ id: crypto.randomUUID(), jogoId, campoId, equipa, valor, nome, estado })
   }
 
-  if (typeof valor === 'boolean') {
+  const estadoDerivado = estadoSimNao(valor)
+  if (estadoDerivado) {
     const condicoesDerivadas = (await db.condicoes.toArray()).filter((c) => c.campoOrigem === campoId)
     for (const condicao of condicoesDerivadas) {
-      await definirEstadoCondicao(jogoId, condicao.id, valor ? 'sim' : 'nao', equipa)
+      await definirEstadoCondicao(jogoId, condicao.id, estadoDerivado, equipa)
     }
   }
 }

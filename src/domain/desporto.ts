@@ -1,3 +1,5 @@
+import type { ReferenciaCondicao } from './condicao'
+
 export type OrigemCronometro = 'app' | 'marcador'
 
 export interface PeriodoTempo {
@@ -18,6 +20,8 @@ export interface TipoEvento {
 export interface ItemVerificacao {
   id: string
   etiqueta: string
+  /** Quando definida, o item só aparece nos Pendentes se a condição resolver (nunca esconde em "indeterminado" — regra 7). */
+  condicao?: ReferenciaCondicao
 }
 
 export interface Desporto {

@@ -35,13 +35,6 @@
           "obrigatorio": true
         },
         {
-          "campoRef": "transmissao-tipo",
-          "condicao": {
-            "id": "transmissao",
-            "quando": "sim"
-          }
-        },
-        {
           "campoRef": "internet"
         },
         {
@@ -135,9 +128,6 @@
           "campoRef": "cronometrista"
         },
         {
-          "campoRef": "associacoes"
-        },
-        {
           "campoRef": "observador"
         }
       ]
@@ -205,20 +195,6 @@
         {
           "campoRef": "policiamento-obrigatorio",
           "obrigatorio": true
-        },
-        {
-          "campoRef": "forca-policial",
-          "condicao": {
-            "id": "policiamento",
-            "quando": "sim"
-          }
-        },
-        {
-          "campoRef": "num-efetivos",
-          "condicao": {
-            "id": "policiamento",
-            "quando": "sim"
-          }
         }
       ]
     },
@@ -411,11 +387,7 @@
           "confirmacaoPos": true
         },
         {
-          "campoRef": "flash-local",
-          "condicao": {
-            "id": "flash",
-            "quando": "sim"
-          }
+          "campoRef": "flash-local"
         },
         {
           "campoRef": "elementos-comunicacao-social",
@@ -500,11 +472,7 @@
       ],
       "campos": [
         {
-          "campoRef": "countdown-identificacao",
-          "condicao": {
-            "id": "identificacao",
-            "quando": "sim"
-          }
+          "campoRef": "countdown-identificacao"
         },
         {
           "campoRef": "countdown-local-identificacao",
@@ -514,11 +482,7 @@
           }
         },
         {
-          "campoRef": "countdown-formacao",
-          "condicao": {
-            "id": "formacao-tunel",
-            "quando": "sim"
-          }
+          "campoRef": "countdown-formacao"
         },
         {
           "campoRef": "notas-adicionais"

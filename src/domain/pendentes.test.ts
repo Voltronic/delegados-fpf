@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { agruparCamposPorMomento, calcularPendentes, type ParametrosPendentes } from './pendentes'
-import type { Campo } from './campo'
+import { agruparCamposGuiaoPorSlide, agruparCamposPorMomento, calcularPendentes, type ParametrosPendentes } from './pendentes'
+import type { Campo, ValorCampo } from './campo'
 import type { Guiao } from './guiao'
 import type { Competicao } from './competicao'
 
@@ -301,6 +301,33 @@ describe('calcularPendentes', () => {
     expect(pendentes[0]!.itemVerificacao?.id).toBe('balizas')
   })
 
+  it('item do catálogo de verificações com condição: nunca esconde em indeterminado, esconde só em "não", aparece em "sim"', () => {
+    const guiao: Guiao = { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] }
+    const catalogoVerificacoes = [{ id: 'backdrop-flash', etiqueta: 'Backdrop da flash interview', condicao: { id: 'flash', quando: 'sim' as const } }]
+
+    const semCondicaoRespondida = calcularPendentes(baseParams({ guiao, catalogoVerificacoes }))
+    expect(semCondicaoRespondida).toHaveLength(1)
+
+    const comFlashNao = calcularPendentes(
+      baseParams({
+        guiao,
+        catalogoVerificacoes,
+        condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'flash', estado: 'nao' }],
+      }),
+    )
+    expect(comFlashNao).toHaveLength(0)
+
+    const comFlashSim = calcularPendentes(
+      baseParams({
+        guiao,
+        catalogoVerificacoes,
+        condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'flash', estado: 'sim' }],
+      }),
+    )
+    expect(comFlashSim).toHaveLength(1)
+    expect(comFlashSim[0]!.itemVerificacao?.id).toBe('backdrop-flash')
+  })
+
   it('campo obrigatório da competição resolve a etiqueta a partir da biblioteca', () => {
     const competicao: Competicao = {
       id: 'c1',
@@ -495,6 +522,161 @@ describe('calcularPendentes', () => {
     expect(completo).toHaveLength(0)
   })
 
+  it('sim-nao-mal-usado: sim/não resolvem sozinhos, mal-usado só com descrição', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'marcador-eletrico' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'marcador-eletrico', etiqueta: 'Marcador elétrico', tipo: 'sim-nao-mal-usado' }]
+
+    function pendentesCom(valor: ValorCampo['valor']) {
+      return calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'marcador-eletrico', valor, estado: 'preenchido' }],
+        }),
+      )
+    }
+
+    expect(pendentesCom({ estado: 'sim', descricao: null })).toHaveLength(0)
+    expect(pendentesCom({ estado: 'nao', descricao: null })).toHaveLength(0)
+    expect(pendentesCom({ estado: 'mal-usado', descricao: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'mal-usado', descricao: '' })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'mal-usado', descricao: 'Marcador avariado, não mostrava o tempo.' })).toHaveLength(0)
+  })
+
+  it('sim-nao-com-texto: não resolve sozinho, sim só com texto preenchido', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'transmissao' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao-com-texto' }]
+
+    function pendentesCom(valor: ValorCampo['valor']) {
+      return calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'transmissao', valor, estado: 'preenchido' }],
+        }),
+      )
+    }
+
+    expect(pendentesCom({ estado: 'nao', texto: null })).toHaveLength(0)
+    expect(pendentesCom({ estado: 'sim', texto: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', texto: '' })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', texto: 'Internet' })).toHaveLength(0)
+  })
+
+  it('sim-nao-com-numero: não resolve sozinho, sim só com número preenchido', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Diretor de Campo', bullets: [], campos: [{ campoRef: 'apanha-bolas-min' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [
+      { id: 'apanha-bolas-min', etiqueta: 'N.º mínimo de apanha-bolas', tipo: 'sim-nao-com-numero' },
+    ]
+
+    function pendentesCom(valor: ValorCampo['valor']) {
+      return calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'apanha-bolas-min', valor, estado: 'preenchido' }],
+        }),
+      )
+    }
+
+    expect(pendentesCom({ estado: 'nao', numero: null })).toHaveLength(0)
+    expect(pendentesCom({ estado: 'sim', numero: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', numero: 6 })).toHaveLength(0)
+  })
+
+  it('sim-reuniao-com-numero: reunião resolve sozinho, sim só com número preenchido', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Countdown e arbitragem', bullets: [], campos: [{ campoRef: 'countdown-identificacao' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [
+      { id: 'countdown-identificacao', etiqueta: 'Minutos para identificação', tipo: 'sim-reuniao-com-numero' },
+    ]
+
+    function pendentesCom(valor: ValorCampo['valor']) {
+      return calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'countdown-identificacao', valor, estado: 'preenchido' }],
+        }),
+      )
+    }
+
+    expect(pendentesCom({ estado: 'reuniao', numero: null })).toHaveLength(0)
+    expect(pendentesCom({ estado: 'sim', numero: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', numero: 15 })).toHaveLength(0)
+  })
+
+  it('policiamento: não resolve sozinho, sim só com força policial e efetivos preenchidos', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Segurança', bullets: [], campos: [{ campoRef: 'policiamento-obrigatorio' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [
+      { id: 'policiamento-obrigatorio', etiqueta: 'Policiamento obrigatório', tipo: 'policiamento', opcoes: ['PSP', 'GNR'] },
+    ]
+
+    function pendentesCom(valor: ValorCampo['valor']) {
+      return calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'policiamento-obrigatorio', valor, estado: 'preenchido' }],
+        }),
+      )
+    }
+
+    expect(pendentesCom({ estado: 'nao', forcaPolicial: null, numEfetivos: null })).toHaveLength(0)
+    expect(pendentesCom({ estado: 'sim', forcaPolicial: null, numEfetivos: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', forcaPolicial: 'PSP', numEfetivos: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', forcaPolicial: 'PSP', numEfetivos: 12 })).toHaveLength(0)
+  })
+
+  it('media-local: não resolve sozinho, sim só com media e local preenchidos', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [{ ordem: 1, tema: 'Diretor de Comunicação', bullets: [], campos: [{ campoRef: 'flash-local' }] }],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'flash-local', etiqueta: 'Media', tipo: 'media-local' }]
+
+    function pendentesCom(valor: ValorCampo['valor']) {
+      return calcularPendentes(
+        baseParams({
+          guiao,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'flash-local', valor, estado: 'preenchido' }],
+        }),
+      )
+    }
+
+    expect(pendentesCom({ estado: 'nao', media: null, local: null })).toHaveLength(0)
+    expect(pendentesCom({ estado: 'sim', media: null, local: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', media: 'Flash Interview', local: null })).toHaveLength(1)
+    expect(pendentesCom({ estado: 'sim', media: 'Flash Interview', local: 'Zona mista' })).toHaveLength(0)
+  })
+
   it('lista marcada como não aplicável resolve-se sem entradas', () => {
     const guiao: Guiao = {
       id: 'g1',
@@ -563,6 +745,44 @@ describe('calcularPendentes', () => {
     expect(porMomento.jogo.map((p) => p.campo!.id)).toEqual(['assistencia'])
     expect(porMomento.pre.map((p) => p.campo!.id)).toEqual(['local'])
     expect(porMomento.pos).toEqual([])
+  })
+
+  it('campos-guiao agrupam pelo slide de origem, competição fica de fora do agrupamento', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        { ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'local' }, { campoRef: 'assistencia' }] },
+        { ordem: 2, tema: 'Árbitro', bullets: [], campos: [{ campoRef: 'nome-arbitro' }] },
+      ],
+    }
+    const competicao: Competicao = {
+      id: 'c1',
+      nome: 'Competição',
+      epoca: '',
+      desportoId: 'futebol',
+      permiteEmpate: true,
+      permiteProlongamento: false,
+      permitePenaltis: false,
+      camposObrigatorios: [{ campoRef: 'diretor-comunicacao' }],
+    }
+    const bibliotecaCampos: Campo[] = [
+      { id: 'local', etiqueta: 'Local', tipo: 'texto' },
+      { id: 'assistencia', etiqueta: 'Assistência', tipo: 'numero' },
+      { id: 'nome-arbitro', etiqueta: 'Nome do árbitro', tipo: 'texto' },
+      { id: 'diretor-comunicacao', etiqueta: 'Diretor de Comunicação', tipo: 'texto' },
+    ]
+    const pendentes = calcularPendentes(baseParams({ guiao, competicao, bibliotecaCampos }))
+
+    const doGuiao = pendentes.filter((p) => p.categoria === 'campos-guiao')
+    const porSlide = agruparCamposGuiaoPorSlide(doGuiao)
+    expect(porSlide.map((g) => g.tema)).toEqual(['Dados do jogo', 'Árbitro'])
+    expect(porSlide[0]!.itens.map((i) => i.campo!.id)).toEqual(['local', 'assistencia'])
+    expect(porSlide[1]!.itens.map((i) => i.campo!.id)).toEqual(['nome-arbitro'])
+
+    const daCompeticao = pendentes.filter((p) => p.categoria === 'campos-competicao')
+    expect(daCompeticao.every((p) => p.slideTema === undefined)).toBe(true)
   })
 
   describe('confirmacaoPos', () => {

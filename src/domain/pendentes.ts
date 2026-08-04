@@ -1,6 +1,18 @@
 import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo } from './campo'
-import type { Campo, MomentoCampo, ValorAssistencia, ValorCampo, ValorMvp } from './campo'
+import type {
+  Campo,
+  MomentoCampo,
+  ValorAssistencia,
+  ValorCampo,
+  ValorMediaLocal,
+  ValorMvp,
+  ValorPoliciamento,
+  ValorSimNaoComNumero,
+  ValorSimNaoComTexto,
+  ValorSimNaoMalUsado,
+  ValorSimReuniaoComNumero,
+} from './campo'
 import type { Competicao } from './competicao'
 import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
@@ -25,6 +37,8 @@ export interface ItemPendente {
   pontoValidar?: PontoValidar
   /** Só definido para `categoria: 'verificacoes'` — permite marcar OK/Anomalia/N/A diretamente a partir do painel de pendentes. */
   itemVerificacao?: ItemVerificacao
+  /** Só definido para `categoria: 'campos-guiao'` — tema do slide de onde o campo veio, para subdividir a lista no painel de pendentes. */
+  slideTema?: string
 }
 
 export interface ParametrosPendentes {
@@ -70,6 +84,42 @@ function valorTemConteudo(campo: Campo, v: ValorCampo | undefined): boolean {
       valor.cerimoniaConforme !== null
     )
   }
+  if (campo.tipo === 'sim-nao-mal-usado') {
+    const valor = v.valor as ValorSimNaoMalUsado | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'mal-usado') return !!valor.descricao?.trim()
+    return valor.estado === 'sim' || valor.estado === 'nao'
+  }
+  if (campo.tipo === 'sim-nao-com-texto') {
+    const valor = v.valor as ValorSimNaoComTexto | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'sim') return !!valor.texto?.trim()
+    return valor.estado === 'nao'
+  }
+  if (campo.tipo === 'sim-nao-com-numero') {
+    const valor = v.valor as ValorSimNaoComNumero | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'sim') return valor.numero !== null
+    return valor.estado === 'nao'
+  }
+  if (campo.tipo === 'sim-reuniao-com-numero') {
+    const valor = v.valor as ValorSimReuniaoComNumero | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'sim') return valor.numero !== null
+    return valor.estado === 'reuniao'
+  }
+  if (campo.tipo === 'policiamento') {
+    const valor = v.valor as ValorPoliciamento | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'sim') return !!valor.forcaPolicial && valor.numEfetivos !== null
+    return valor.estado === 'nao'
+  }
+  if (campo.tipo === 'media-local') {
+    const valor = v.valor as ValorMediaLocal | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'sim') return !!valor.media?.trim() && !!valor.local?.trim()
+    return valor.estado === 'nao'
+  }
   return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }
 
@@ -99,7 +149,7 @@ export function campoPreenchido(campo: Campo, valores: ValorCampo[], verificacoe
  * equipas de um campo só quando ambas estavam preenchidas — a equipa já respondida ficava presa
  * na lista à espera da outra.
  */
-function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes): ItemPendente[] {
+function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes, slideTema?: string): ItemPendente[] {
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
   if (estadoCondicao === 'nao') return []
 
@@ -110,6 +160,7 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
     bloqueiaFecho: categoria !== 'dependentes-confirmacao',
     campo,
     momento: campo.momento ?? 'pre',
+    slideTema,
   }
 
   if (campo.ambito === 'por-equipa' && !campo.herdaDeVerificacao) {
@@ -131,7 +182,7 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
  * depois de haver algo declarado (nada para confirmar antes disso) e desaparece quando todas as
  * entradas já têm confirmação.
  */
-function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes): ItemPendente[] {
+function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes, slideTema?: string): ItemPendente[] {
   if (!campo.confirmacaoPos) return []
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
   if (estadoCondicao === 'nao') return []
@@ -154,6 +205,7 @@ function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: strin
       campo,
       momento: 'pos',
       confirmacaoPos: true,
+      slideTema,
     },
   ]
 }
@@ -171,8 +223,8 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
       const campo = resolverCampo(ref, p.bibliotecaCampos)
       if (!campo) continue
       const etiqueta = `${slide.tema} — ${campo.etiqueta}`
-      pendentes.push(...pendenteCampo('guiao', campo, etiqueta, p))
-      pendentes.push(...pendenteConfirmacaoPos('guiao', campo, etiqueta, p))
+      pendentes.push(...pendenteCampo('guiao', campo, etiqueta, p, slide.tema))
+      pendentes.push(...pendenteConfirmacaoPos('guiao', campo, etiqueta, p, slide.tema))
     }
   }
 
@@ -197,6 +249,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   }
 
   for (const item of p.catalogoVerificacoes) {
+    if (avaliarCondicao(item.condicao, p.condicoesJogo) === 'nao') continue
     if (p.verificacoes.some((v) => v.item === item.id)) continue
     pendentes.push({
       id: `verificacao:${item.id}`,
@@ -208,6 +261,23 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   }
 
   return pendentes
+}
+
+/**
+ * Só para `categoria: 'campos-guiao'` — agrupa pelo slide de origem (`slideTema`), preservando a
+ * ordem de primeira aparição (a mesma ordem dos slides no guião, já que `calcularPendentes`
+ * percorre `guiao.slides` por ordem). Um item sem `slideTema` (não deveria acontecer, mas sem
+ * garantia estrutural) cai num grupo `null` à parte, para nunca desaparecer da lista.
+ */
+export function agruparCamposGuiaoPorSlide(itens: ItemPendente[]): { tema: string | null; itens: ItemPendente[] }[] {
+  const grupos = new Map<string | null, ItemPendente[]>()
+  for (const item of itens) {
+    const chave = item.slideTema ?? null
+    const grupo = grupos.get(chave)
+    if (grupo) grupo.push(item)
+    else grupos.set(chave, [item])
+  }
+  return [...grupos.entries()].map(([tema, itens]) => ({ tema, itens }))
 }
 
 export function agruparPendentesPorCategoria(pendentes: ItemPendente[]): Record<CategoriaPendente, ItemPendente[]> {

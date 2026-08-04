@@ -5,7 +5,12 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'texto', etiqueta: 'Texto' },
   { valor: 'numero', etiqueta: 'Número' },
   { valor: 'sim-nao', etiqueta: 'Sim / Não' },
+  { valor: 'limpo-sujo', etiqueta: 'Limpo / Sujo' },
   { valor: 'sim-nao-naoutilizado', etiqueta: 'Sim / Não / Não utilizado' },
+  { valor: 'sim-nao-mal-usado', etiqueta: 'Sim / Não / Mal usado' },
+  { valor: 'sim-nao-com-texto', etiqueta: 'Sim / Não com detalhe' },
+  { valor: 'sim-nao-com-numero', etiqueta: 'Sim / Não com número' },
+  { valor: 'sim-reuniao-com-numero', etiqueta: 'Sim / Reunião com número' },
   { valor: 'selecao', etiqueta: 'Seleção' },
   { valor: 'presenca', etiqueta: 'Presença' },
   { valor: 'escala-qualitativa', etiqueta: 'Escala qualitativa' },
@@ -13,6 +18,8 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'lista-numerica-com-soma', etiqueta: 'Lista numérica com soma' },
   { valor: 'assistencia', etiqueta: 'Assistência (total + visitantes)' },
   { valor: 'mvp', etiqueta: 'MVP (jogador + cerimónia)' },
+  { valor: 'policiamento', etiqueta: 'Policiamento (força + efetivos)' },
+  { valor: 'media-local', etiqueta: 'Media (tipo + local)' },
 ]
 
 const ROTULOS_FASE: Record<Fase, string> = {

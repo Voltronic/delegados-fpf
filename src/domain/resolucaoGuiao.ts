@@ -76,7 +76,9 @@ export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[], bibl
     return {
       slide,
       bullets: bulletsPorSlide.get(slide) ?? [],
-      campos: slide.campos.flatMap((ref) => resolverCampo(ref, bibliotecaCampos) ?? []),
+      campos: slide.campos
+        .flatMap((ref) => resolverCampo(ref, bibliotecaCampos) ?? [])
+        .filter((campo) => avaliarCondicao(campo.condicao, condicoesJogo) !== 'nao'),
       ordemFinal: usaAlternativa ? slide.ordemAlternativa!.ordem : slide.ordem,
     }
   })

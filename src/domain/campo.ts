@@ -6,7 +6,17 @@ export type TipoCampo =
   | 'texto'
   | 'numero'
   | 'sim-nao'
+  /** Como `sim-nao`, mas os rótulos são "Limpo"/"Sujo" em vez de "Sim"/"Não" (ex.: estado do piso) — mesmo valor booleano por trás. */
+  | 'limpo-sujo'
   | 'sim-nao-naoutilizado'
+  /** Sim/Não/Mal usado — "Mal usado" exige uma descrição da situação, as outras duas respostas não. */
+  | 'sim-nao-mal-usado'
+  /** Sim/Não com um detalhe de texto exigido só quando "Sim" (ex.: Transmissão → Tipo de transmissão) — um único campo, não dois ligados por condição, para o detalhe aparecer logo ao clicar "Sim", sem depender de "Guardar" primeiro. */
+  | 'sim-nao-com-texto'
+  /** Como `sim-nao-com-texto`, mas o detalhe é numérico (ex.: N.º mínimo de apanha-bolas) — teclado numérico em vez de texto livre. */
+  | 'sim-nao-com-numero'
+  /** Como `sim-nao-com-numero`, mas em vez de "Não" a segunda opção é "Reunião" — decide-se na reunião preparatória, não há número a registar agora (ex.: minutos de countdown). */
+  | 'sim-reuniao-com-numero'
   | 'selecao'
   /** Presente/Ausente exige sempre o nome da pessoa associado — nunca basta o estado sozinho, para as duas respostas. */
   | 'presenca'
@@ -17,6 +27,10 @@ export type TipoCampo =
   | 'assistencia'
   /** Jogador (número, nome, equipa), minuto do SMS, a quem foi entregue o troféu, e se a cerimónia correu conforme o esperado. */
   | 'mvp'
+  /** Policiamento obrigatório: Sim/Não com força policial (`campo.opcoes`) e n.º de efetivos, revelados juntos quando Sim. */
+  | 'policiamento'
+  /** Sim/Não com tipo de media e local, revelados juntos quando Sim (ex.: Flash interview/Super Flash/Pré-Jogo + onde). */
+  | 'media-local'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -90,6 +104,46 @@ export interface ValorAssistencia {
   visitantes: number | null
 }
 
+export type EstadoSimNaoMalUsado = 'sim' | 'nao' | 'mal-usado'
+
+/** Valor de um campo `tipo: 'sim-nao-mal-usado'` — `descricao` só faz sentido (e só é exigida) com `estado: 'mal-usado'`. */
+export interface ValorSimNaoMalUsado {
+  estado: EstadoSimNaoMalUsado
+  descricao: string | null
+}
+
+/** Valor de um campo `tipo: 'sim-nao-com-texto'` — `texto` só faz sentido (e só é exigido) com `estado: 'sim'`. */
+export interface ValorSimNaoComTexto {
+  estado: 'sim' | 'nao'
+  texto: string | null
+}
+
+/** Valor de um campo `tipo: 'sim-nao-com-numero'` — `numero` só faz sentido (e só é exigido) com `estado: 'sim'`. */
+export interface ValorSimNaoComNumero {
+  estado: 'sim' | 'nao'
+  numero: number | null
+}
+
+/** Valor de um campo `tipo: 'sim-reuniao-com-numero'` — `numero` só faz sentido (e só é exigido) com `estado: 'sim'`; `'reuniao'` fica decidido na reunião preparatória, sem número a registar agora. */
+export interface ValorSimReuniaoComNumero {
+  estado: 'sim' | 'reuniao'
+  numero: number | null
+}
+
+/** Valor de um campo `tipo: 'policiamento'` — `forcaPolicial`/`numEfetivos` só fazem sentido (e só são exigidos) com `estado: 'sim'`. */
+export interface ValorPoliciamento {
+  estado: 'sim' | 'nao'
+  forcaPolicial: string | null
+  numEfetivos: number | null
+}
+
+/** Valor de um campo `tipo: 'media-local'` — `media`/`local` só fazem sentido (e só são exigidos) com `estado: 'sim'`. */
+export interface ValorMediaLocal {
+  estado: 'sim' | 'nao'
+  media: string | null
+  local: string | null
+}
+
 /** Valor de um campo `tipo: 'mvp'`. */
 export interface ValorMvp {
   numeroJogador: string | null
@@ -114,7 +168,20 @@ export interface ValorCampo {
   jogoId: string
   campoId: string
   equipa?: 'visitada' | 'visitante'
-  valor: string | number | boolean | string[] | ValorAssistencia | ValorMvp | null
+  valor:
+    | string
+    | number
+    | boolean
+    | string[]
+    | ValorAssistencia
+    | ValorMvp
+    | ValorSimNaoMalUsado
+    | ValorSimNaoComTexto
+    | ValorSimNaoComNumero
+    | ValorSimReuniaoComNumero
+    | ValorPoliciamento
+    | ValorMediaLocal
+    | null
   nome?: string
   estado: EstadoValorCampo
   /**
@@ -157,6 +224,37 @@ export function valorVazio(campo: Campo, valor: ValorCampo['valor'] | undefined)
     )
   }
   return false
+}
+
+/**
+ * Aplica um novo `estado` sim/não ao valor de um campo, preservando o resto (detalhe de texto,
+ * força policial, efetivos…) quando já existir — usado quando uma condição com `campoOrigem` e
+ * `mostrarNaReuniao` é respondida a partir do card "Condições desta reunião" (não do próprio
+ * campo), para os dois lados ficarem espelhados sem perder o que já estava preenchido.
+ */
+export function valorComEstado(campo: Campo, valorAtual: ValorCampo['valor'] | undefined, estado: 'sim' | 'nao'): ValorCampo['valor'] {
+  if (campo.tipo === 'sim-nao' || campo.tipo === 'presenca') return estado === 'sim'
+  if (campo.tipo === 'policiamento') {
+    const atual = (valorAtual as ValorPoliciamento | null) ?? { estado: 'nao', forcaPolicial: null, numEfetivos: null }
+    return { ...atual, estado }
+  }
+  if (campo.tipo === 'sim-nao-mal-usado') {
+    const atual = (valorAtual as ValorSimNaoMalUsado | null) ?? { estado: 'nao', descricao: null }
+    return { ...atual, estado }
+  }
+  if (campo.tipo === 'sim-nao-com-texto') {
+    const atual = (valorAtual as ValorSimNaoComTexto | null) ?? { estado: 'nao', texto: null }
+    return { ...atual, estado }
+  }
+  if (campo.tipo === 'sim-nao-com-numero') {
+    const atual = (valorAtual as ValorSimNaoComNumero | null) ?? { estado: 'nao', numero: null }
+    return { ...atual, estado }
+  }
+  if (campo.tipo === 'media-local') {
+    const atual = (valorAtual as ValorMediaLocal | null) ?? { estado: 'nao', media: null, local: null }
+    return { ...atual, estado }
+  }
+  return estado === 'sim'
 }
 
 /**

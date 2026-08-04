@@ -1,8 +1,21 @@
-import type { Campo, ValorAssistencia, ValorCampo, ValorMvp } from '@/domain/campo'
+import type {
+  Campo,
+  EstadoSimNaoMalUsado,
+  ValorAssistencia,
+  ValorCampo,
+  ValorMediaLocal,
+  ValorMvp,
+  ValorPoliciamento,
+  ValorSimNaoComNumero,
+  ValorSimNaoComTexto,
+  ValorSimNaoMalUsado,
+  ValorSimReuniaoComNumero,
+} from '@/domain/campo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import { Plus, Trash2 } from 'lucide-react'
 
 interface InputValorCampoProps {
@@ -122,8 +135,14 @@ export function InputValorCampo({
       )
 
     case 'sim-nao':
-    case 'presenca': {
-      const rotulos = campo.tipo === 'presenca' ? (['Presente', 'Ausente'] as const) : (['Sim', 'Não'] as const)
+    case 'presenca':
+    case 'limpo-sujo': {
+      const rotulos =
+        campo.tipo === 'presenca'
+          ? (['Presente', 'Ausente'] as const)
+          : campo.tipo === 'limpo-sujo'
+            ? (['Limpo', 'Sujo'] as const)
+            : (['Sim', 'Não'] as const)
       return (
         <div className="flex gap-2">
           <Button type="button" size="sm" variant={valor === true ? 'default' : 'outline'} onClick={() => onAlterar(true)}>
@@ -155,6 +174,223 @@ export function InputValorCampo({
           </Button>
         </div>
       )
+
+    case 'sim-nao-mal-usado': {
+      const vazio: { estado: EstadoSimNaoMalUsado | null; descricao: string | null } = { estado: null, descricao: null }
+      const atual = (valor as ValorSimNaoMalUsado | undefined) ?? vazio
+      function alterarEstado(estado: EstadoSimNaoMalUsado) {
+        onAlterar({ estado, descricao: estado === 'mal-usado' ? atual.descricao : null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={atual.estado === 'mal-usado' ? 'default' : 'outline'}
+              onClick={() => alterarEstado('mal-usado')}
+            >
+              Mal usado
+            </Button>
+          </div>
+          {atual.estado === 'mal-usado' && (
+            <Textarea
+              placeholder="Descreve a situação…"
+              value={atual.descricao ?? ''}
+              onChange={(e) => onAlterar({ estado: 'mal-usado', descricao: e.target.value })}
+              className="text-sm"
+            />
+          )}
+        </div>
+      )
+    }
+
+    case 'sim-nao-com-texto': {
+      const vazio: { estado: 'sim' | 'nao' | null; texto: string | null } = { estado: null, texto: null }
+      const atual = (valor as ValorSimNaoComTexto | undefined) ?? vazio
+      function alterarEstado(estado: 'sim' | 'nao') {
+        onAlterar({ estado, texto: estado === 'sim' ? atual.texto : null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+          </div>
+          {atual.estado === 'sim' && (
+            <Input
+              placeholder={campo.descricao || 'Detalhe…'}
+              value={atual.texto ?? ''}
+              onChange={(e) => onAlterar({ estado: 'sim', texto: e.target.value })}
+            />
+          )}
+        </div>
+      )
+    }
+
+    case 'sim-nao-com-numero': {
+      const vazio: { estado: 'sim' | 'nao' | null; numero: number | null } = { estado: null, numero: null }
+      const atual = (valor as ValorSimNaoComNumero | undefined) ?? vazio
+      function alterarEstado(estado: 'sim' | 'nao') {
+        onAlterar({ estado, numero: estado === 'sim' ? atual.numero : null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+          </div>
+          {atual.estado === 'sim' && (
+            <Input
+              type="number"
+              placeholder={campo.descricao || 'Detalhe…'}
+              value={atual.numero === null ? '' : atual.numero}
+              onChange={(e) => onAlterar({ estado: 'sim', numero: e.target.value === '' ? null : Number(e.target.value) })}
+            />
+          )}
+        </div>
+      )
+    }
+
+    case 'sim-reuniao-com-numero': {
+      const vazio: { estado: 'sim' | 'reuniao' | null; numero: number | null } = { estado: null, numero: null }
+      const atual = (valor as ValorSimReuniaoComNumero | undefined) ?? vazio
+      function alterarEstado(estado: 'sim' | 'reuniao') {
+        onAlterar({ estado, numero: estado === 'sim' ? atual.numero : null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'reuniao' ? 'default' : 'outline'} onClick={() => alterarEstado('reuniao')}>
+              Reunião
+            </Button>
+          </div>
+          {atual.estado === 'sim' && (
+            <Input
+              type="number"
+              placeholder={campo.descricao || 'Detalhe…'}
+              value={atual.numero === null ? '' : atual.numero}
+              onChange={(e) => onAlterar({ estado: 'sim', numero: e.target.value === '' ? null : Number(e.target.value) })}
+            />
+          )}
+        </div>
+      )
+    }
+
+    case 'policiamento': {
+      const vazio: { estado: 'sim' | 'nao' | null; forcaPolicial: string | null; numEfetivos: number | null } = {
+        estado: null,
+        forcaPolicial: null,
+        numEfetivos: null,
+      }
+      const atual = (valor as ValorPoliciamento | undefined) ?? vazio
+      function alterarEstado(estado: 'sim' | 'nao') {
+        onAlterar(estado === 'sim' ? { estado, forcaPolicial: atual.forcaPolicial, numEfetivos: atual.numEfetivos } : { estado, forcaPolicial: null, numEfetivos: null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+          </div>
+          {atual.estado === 'sim' && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">PSP / GNR</span>
+                <Select
+                  value={atual.forcaPolicial ?? ''}
+                  onValueChange={(v) => onAlterar({ estado: 'sim', forcaPolicial: v, numEfetivos: atual.numEfetivos })}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Escolher…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(campo.opcoes ?? []).map((opcao) => (
+                      <SelectItem key={opcao} value={opcao}>
+                        {opcao}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">N.º de efetivos</span>
+                <Input
+                  type="number"
+                  value={atual.numEfetivos === null ? '' : atual.numEfetivos}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'sim',
+                      forcaPolicial: atual.forcaPolicial,
+                      numEfetivos: e.target.value === '' ? null : Number(e.target.value),
+                    })
+                  }
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    case 'media-local': {
+      const vazio: { estado: 'sim' | 'nao' | null; media: string | null; local: string | null } = {
+        estado: null,
+        media: null,
+        local: null,
+      }
+      const atual = (valor as ValorMediaLocal | undefined) ?? vazio
+      function alterarEstado(estado: 'sim' | 'nao') {
+        onAlterar(estado === 'sim' ? { estado, media: atual.media, local: atual.local } : { estado, media: null, local: null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+          </div>
+          {atual.estado === 'sim' && (
+            <div className="flex flex-col gap-2">
+              <Input
+                placeholder="Media (Flash Interview? Super Flash? Pré-Jogo?…)"
+                value={atual.media ?? ''}
+                onChange={(e) => onAlterar({ estado: 'sim', media: e.target.value, local: atual.local })}
+              />
+              <Input
+                placeholder="Local"
+                value={atual.local ?? ''}
+                onChange={(e) => onAlterar({ estado: 'sim', media: atual.media, local: e.target.value })}
+              />
+            </div>
+          )}
+        </div>
+      )
+    }
 
     case 'selecao':
     case 'escala-qualitativa':

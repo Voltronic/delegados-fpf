@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { condicoesReferenciadas, resolverSlides } from './resolucaoGuiao'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo } from './jogo'
+import type { Campo } from './campo'
 
 function condicaoJogo(condicaoId: string, estado: CondicaoJogo['estado']): CondicaoJogo {
   return { id: `cj-${condicaoId}`, jogoId: 'j1', condicaoId, estado }
@@ -103,5 +104,37 @@ describe('resolverSlides', () => {
     const resolvidos = resolverSlides(guiaoComBulletCondicional, [condicaoJogo('var', 'nao')], [])
     expect(resolvidos).toHaveLength(1)
     expect(resolvidos[0]!.bullets.map((b) => b.texto)).toEqual(['Pergunta normal'])
+  })
+
+  it('um campo com condição própria a "não" é descartado, sem esconder os restantes campos do slide', () => {
+    const biblioteca: Campo[] = [
+      { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao' },
+      { id: 'transmissao-tipo', etiqueta: 'Tipo de transmissão', tipo: 'texto' },
+    ]
+    const guiaoComCampoCondicional: Guiao = {
+      id: 'g3',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Dados do jogo',
+          bullets: [],
+          campos: [
+            { campoRef: 'transmissao' },
+            { campoRef: 'transmissao-tipo', condicao: { id: 'transmissao', quando: 'sim' } },
+          ],
+        },
+      ],
+    }
+
+    const comSim = resolverSlides(guiaoComCampoCondicional, [condicaoJogo('transmissao', 'sim')], biblioteca)
+    expect(comSim[0]!.campos.map((c) => c.id)).toEqual(['transmissao', 'transmissao-tipo'])
+
+    const comNao = resolverSlides(guiaoComCampoCondicional, [condicaoJogo('transmissao', 'nao')], biblioteca)
+    expect(comNao[0]!.campos.map((c) => c.id)).toEqual(['transmissao'])
+
+    const comIndeterminado = resolverSlides(guiaoComCampoCondicional, [], biblioteca)
+    expect(comIndeterminado[0]!.campos.map((c) => c.id)).toEqual(['transmissao', 'transmissao-tipo'])
   })
 })

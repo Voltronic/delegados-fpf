@@ -113,11 +113,15 @@ function LinhaPendente({
 
 /**
  * Como `CampoComNome`, mas nada grava ao tocar — todos os tipos (incluindo Sim/Não,
- * Presente/Ausente, seleção) ficam em rascunho local até "Guardar". Sem isto, um clique
- * único já bastava para a linha desaparecer do painel antes de o delegado poder preencher
- * o campo seguinte que essa escolha desbloqueia (ex.: Tipo de transmissão depois de
- * Transmissão = Sim), ou para reconsiderar a escolha. Decisão consciente só para este ecrã:
- * as vistas de slide (`EcraReuniao.tsx`, `ModoApresentacao.tsx`) continuam a gravar na hora.
+ * Presente/Ausente, seleção) ficam em rascunho local até "Guardar", sempre um só botão por
+ * campo mesmo quando há mais do que uma parte (ex.: `presenca` = booleano + nome). Sem isto,
+ * um clique único já bastava para a linha desaparecer do painel antes de o delegado poder
+ * preencher o resto (ex.: o nome depois de "Presente", ou reconsiderar a escolha). Isto
+ * significa que um campo que desperta a condição de outro (ex.: Tipo de transmissão depois
+ * de Transmissão = Sim) só o revela depois de "Guardar" — aceite conscientemente: prioridade
+ * é nunca perder a hipótese de o delegado reconsiderar antes de gravar. Decisão consciente só
+ * para este ecrã: as vistas de slide (`EcraReuniao.tsx`, `ModoApresentacao.tsx`) continuam a
+ * gravar na hora.
  */
 export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada, nomeEquipaVisitante, equipa }: CampoPendenteProps) {
   function valorDe(eq?: 'visitada' | 'visitante') {

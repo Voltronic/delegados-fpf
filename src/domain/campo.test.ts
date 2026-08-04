@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { resolverCampo, nomesCapturados, valoresIniciaisDoJogo, rotuloNaoAplicavel, valorVazio, type Campo, type ReferenciaCampo, type ValorCampo, type ValorMvp } from './campo'
+import {
+  resolverCampo,
+  nomesCapturados,
+  valoresIniciaisDoJogo,
+  rotuloNaoAplicavel,
+  valorComEstado,
+  valorVazio,
+  type Campo,
+  type ReferenciaCampo,
+  type ValorCampo,
+  type ValorMvp,
+} from './campo'
 import type { Guiao } from './guiao'
 
 const biblioteca: Campo[] = [
@@ -205,5 +216,44 @@ describe('rotuloNaoAplicavel', () => {
 
   it('lista-repetivel (e qualquer outro tipo): "Não"', () => {
     expect(rotuloNaoAplicavel({ id: 'acoes', etiqueta: 'Ações do clube', tipo: 'lista-repetivel' })).toBe('Não')
+  })
+})
+
+describe('valorComEstado', () => {
+  it('sim-nao e presenca: vira booleano puro', () => {
+    const campo: Campo = { id: 'diretor-imprensa', etiqueta: 'Diretor de Comunicação', tipo: 'presenca' }
+    expect(valorComEstado(campo, undefined, 'sim')).toBe(true)
+    expect(valorComEstado(campo, true, 'nao')).toBe(false)
+  })
+
+  it('policiamento: preserva força policial e efetivos já preenchidos', () => {
+    const campo: Campo = { id: 'policiamento-obrigatorio', etiqueta: 'Policiamento obrigatório', tipo: 'policiamento' }
+    expect(valorComEstado(campo, undefined, 'sim')).toEqual({ estado: 'sim', forcaPolicial: null, numEfetivos: null })
+    expect(valorComEstado(campo, { estado: 'sim', forcaPolicial: 'PSP', numEfetivos: 12 }, 'nao')).toEqual({
+      estado: 'nao',
+      forcaPolicial: 'PSP',
+      numEfetivos: 12,
+    })
+  })
+
+  it('sim-nao-com-texto: preserva o texto já escrito', () => {
+    const campo: Campo = { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao-com-texto' }
+    expect(valorComEstado(campo, { estado: 'sim', texto: 'Internet' }, 'nao')).toEqual({ estado: 'nao', texto: 'Internet' })
+  })
+
+  it('sim-nao-com-numero: preserva o número já escrito', () => {
+    const campo: Campo = { id: 'apanha-bolas-min', etiqueta: 'N.º mínimo de apanha-bolas', tipo: 'sim-nao-com-numero' }
+    expect(valorComEstado(campo, undefined, 'sim')).toEqual({ estado: 'sim', numero: null })
+    expect(valorComEstado(campo, { estado: 'sim', numero: 6 }, 'nao')).toEqual({ estado: 'nao', numero: 6 })
+  })
+
+  it('media-local: preserva media e local já escritos', () => {
+    const campo: Campo = { id: 'flash-local', etiqueta: 'Media', tipo: 'media-local' }
+    expect(valorComEstado(campo, undefined, 'sim')).toEqual({ estado: 'sim', media: null, local: null })
+    expect(valorComEstado(campo, { estado: 'sim', media: 'Super Flash', local: 'Sala de imprensa' }, 'nao')).toEqual({
+      estado: 'nao',
+      media: 'Super Flash',
+      local: 'Sala de imprensa',
+    })
   })
 })

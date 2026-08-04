@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirEstadoVerificacao, definirNotaVerificacao, definirFotosVerificacao } from '@/adapters/storage/verificacoes'
+import { avaliarCondicao } from '@/domain/condicaoJogo'
 import type { EstadoVerificacao } from '@/domain/jogo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -22,8 +23,9 @@ const ESTADOS: { valor: EstadoVerificacao; etiqueta: string }[] = [
 export function ChecklistVerificacoes({ jogoId, desportoId }: ChecklistVerificacoesProps) {
   const desporto = useLiveQuery(() => db.desportos.get(desportoId), [desportoId])
   const verificacoes = useLiveQuery(() => db.verificacoes.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
 
-  if (!desporto) return null
+  if (!desporto || !condicoesJogo) return null
 
   return (
     <Card>
@@ -31,21 +33,23 @@ export function ChecklistVerificacoes({ jogoId, desportoId }: ChecklistVerificac
         <CardTitle>Verificações</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {desporto.catalogoVerificacoes.map((item) => {
-          const registo = verificacoes?.find((v) => v.item === item.id)
-          return (
-            <LinhaVerificacao
-              key={item.id}
-              jogoId={jogoId}
-              itemId={item.id}
-              etiqueta={item.etiqueta}
-              estado={registo?.estado}
-              nota={registo?.nota}
-              fotos={registo?.fotos ?? []}
-              verificacaoId={registo?.id}
-            />
-          )
-        })}
+        {desporto.catalogoVerificacoes
+          .filter((item) => avaliarCondicao(item.condicao, condicoesJogo) !== 'nao')
+          .map((item) => {
+            const registo = verificacoes?.find((v) => v.item === item.id)
+            return (
+              <LinhaVerificacao
+                key={item.id}
+                jogoId={jogoId}
+                itemId={item.id}
+                etiqueta={item.etiqueta}
+                estado={registo?.estado}
+                nota={registo?.nota}
+                fotos={registo?.fotos ?? []}
+                verificacaoId={registo?.id}
+              />
+            )
+          })}
       </CardContent>
     </Card>
   )

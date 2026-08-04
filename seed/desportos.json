@@ -27,7 +27,8 @@
         { "id": "relvado", "etiqueta": "Relvado" },
         { "id": "balizas", "etiqueta": "Balizas" },
         { "id": "publicidade-1a-linha", "etiqueta": "1.ª linha de publicidade" },
-        { "id": "ruido-visual", "etiqueta": "Ruído visual" }
+        { "id": "ruido-visual", "etiqueta": "Ruído visual" },
+        { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } }
       ]
     },
     {
@@ -44,7 +45,8 @@
       "tiposEvento": [],
       "catalogoVerificacoes": [
         { "id": "pavimento", "etiqueta": "Pavimento" },
-        { "id": "pavilhao", "etiqueta": "Pavilhão" }
+        { "id": "pavilhao", "etiqueta": "Pavilhão" },
+        { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } }
       ]
     },
     {
@@ -62,7 +64,8 @@
       "tiposEvento": [],
       "catalogoVerificacoes": [
         { "id": "areia", "etiqueta": "Areia" },
-        { "id": "delimitacoes", "etiqueta": "Delimitações" }
+        { "id": "delimitacoes", "etiqueta": "Delimitações" },
+        { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } }
       ]
     }
   ]

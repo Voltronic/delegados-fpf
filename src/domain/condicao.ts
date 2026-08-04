@@ -5,8 +5,16 @@ export interface Condicao {
   nome: string
   ambito?: AmbitoCondicao
   capturaNomes?: boolean
-  /** Id de um `Campo` de presença cujo valor determina esta condição — quando definido, deixa de ser respondível manualmente em "Condições desta reunião". */
+  /** Id de um `Campo` cujo valor determina esta condição — quando definido, deixa de ser respondível manualmente em "Condições desta reunião", a não ser que `mostrarNaReuniao` diga o contrário. */
   campoOrigem?: string
+  /**
+   * Só faz sentido com `campoOrigem` definido — mantém a condição visível (e respondível) em
+   * "Condições desta reunião" mesmo tendo campo de origem. Para condições que também decidem a
+   * ordem dos slides (`ordemAlternativa`) — aí o card do topo serve para decidir a ordem cedo,
+   * antes sequer de chegar ao slide onde o campo de origem vive; responder em qualquer um dos
+   * dois lados atualiza o outro.
+   */
+  mostrarNaReuniao?: boolean
 }
 
 export type EstadoCondicao = 'sim' | 'nao' | 'indeterminado'

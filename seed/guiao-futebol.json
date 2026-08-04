@@ -452,7 +452,19 @@
         },
         {
           "texto": "Existência de ações promocionais",
-          "descricao": "Se existirem, não atrasar o início do jogo. Só questionar se não existirem Diretores de Comunicação"
+          "descricao": "Não atrasar o início de jogo",
+          "condicao": {
+            "id": "acoes-promocionais",
+            "quando": "sim"
+          }
+        },
+        {
+          "texto": "Não vão existir ações promocionais",
+          "descricao": "Validar com Diretores de Comunicação",
+          "condicao": {
+            "id": "acoes-promocionais",
+            "quando": "nao"
+          }
         },
         {
           "texto": "Relembrar procedimento relativo ao MVP",

@@ -32,12 +32,17 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
   )
   const clubes = useLiveQuery(() => db.clubes.toArray())
   const equipas = useLiveQuery(() => db.equipas.toArray())
+  const competicoes = useLiveQuery(() => db.competicoes.toArray())
   const [aEliminar, setAEliminar] = useState<string | null>(null)
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
     const clube = equipa && clubes?.find((c) => c.id === equipa.clubeId)
     return clube?.nome ?? '—'
+  }
+
+  function nomeCompeticao(competicaoId: string): string {
+    return competicoes?.find((c) => c.id === competicaoId)?.nome ?? '—'
   }
 
   async function abrirJogo(jogoId: string) {
@@ -80,7 +85,9 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
                 {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
               </CardTitle>
               <CardDescription>
-                {jogo.numero ? `Nº ${jogo.numero} · ` : ''}
+                {nomeCompeticao(jogo.competicaoId)}
+                {jogo.numero ? ` · Nº ${jogo.numero}` : ''}
+                {' · '}
                 {formatarDataHora(jogo.dataHora)}
                 {jogo.estadio ? ` · ${jogo.estadio}` : ''}
                 {jogo.jornada ? ` · Jornada ${jogo.jornada}` : ''}

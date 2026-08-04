@@ -1,6 +1,6 @@
 {
   "notas": {
-    "ambito": "Cinco competições configuradas. Todas as restantes ficam sem campos específicos — fluxo normal de verificações, anomalias, informações e ocorrências.",
+    "ambito": "Seis competições configuradas. Todas as restantes ficam sem campos específicos — fluxo normal de verificações, anomalias, informações e ocorrências.",
     "origem": "Slides de Particularidades da 4.ª Ação de Formação de Delegados.",
     "momentos": "pre = antes do jogo | jogo = durante (ex.: contagem de adeptos, fornecida ao intervalo) | pos = após o jogo.",
     "confirmacaoPos": "Itens declarados no pré-jogo (quais são, origem, se vão ocorrer) e confirmados no pós-jogo (se ocorreram e como correram).",
@@ -232,6 +232,15 @@
           "momento": "jogo"
         }
       ]
+    },
+    {
+      "id": "campeonato-elite",
+      "nome": "Campeonato de Elite (Futebol Praia)",
+      "desporto": "futebol-praia",
+      "permiteEmpate": false,
+      "permiteProlongamento": true,
+      "permitePenaltis": true,
+      "campos": []
     }
   ]
 }

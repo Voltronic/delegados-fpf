@@ -427,11 +427,6 @@
       "tipo": "sim-nao"
     },
     {
-      "id": "apanha-bolas-praia",
-      "etiqueta": "Apanha-bolas (n.º)",
-      "tipo": "numero"
-    },
-    {
       "id": "countdown-local-identificacao",
       "etiqueta": "Local da identificação",
       "tipo": "texto"

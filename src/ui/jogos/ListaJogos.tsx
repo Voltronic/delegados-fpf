@@ -7,7 +7,7 @@ import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { NovoJogoDialog } from './NovoJogoDialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Settings, Trash2 } from 'lucide-react'
+import { CalendarClock, MapPin, Settings, Trash2 } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
@@ -79,19 +79,30 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
 
       <div className="flex flex-col gap-3">
         {jogos?.map((jogo) => (
-          <Card key={jogo.id} className="cursor-pointer transition-colors hover:bg-accent/50">
+          <Card key={jogo.id} className="cursor-pointer rounded-lg transition-colors hover:bg-accent/50">
             <CardHeader onClick={() => abrirJogo(jogo.id)}>
-              <CardTitle className="text-base">
-                {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
-              </CardTitle>
-              <CardDescription>
-                {nomeCompeticao(jogo.competicaoId)}
-                {jogo.numero ? ` · Nº ${jogo.numero}` : ''}
-                {' · '}
-                {formatarDataHora(jogo.dataHora)}
-                {jogo.estadio ? ` · ${jogo.estadio}` : ''}
-                {jogo.jornada ? ` · Jornada ${jogo.jornada}` : ''}
-              </CardDescription>
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="outline">{nomeCompeticao(jogo.competicaoId)}</Badge>
+                  {jogo.numero && <Badge variant="outline">Nº {jogo.numero}</Badge>}
+                  {jogo.jornada && <Badge variant="outline">Jornada {jogo.jornada}</Badge>}
+                </div>
+                <CardTitle className="text-base">
+                  {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
+                </CardTitle>
+                <div className="text-muted-foreground flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-1.5">
+                    <CalendarClock className="size-3.5 shrink-0" />
+                    {formatarDataHora(jogo.dataHora)}
+                  </span>
+                  {jogo.estadio && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="size-3.5 shrink-0" />
+                      {jogo.estadio}
+                    </span>
+                  )}
+                </div>
+              </div>
               <CardAction className="flex items-center gap-2">
                 <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
                 <AlertDialog open={aEliminar === jogo.id} onOpenChange={(v) => setAEliminar(v ? jogo.id : null)}>

@@ -25,7 +25,7 @@ interface BarraNavegacaoModosProps {
 export function BarraNavegacaoModos({ ativo, onMudar }: BarraNavegacaoModosProps) {
   return (
     <nav
-      className="bg-card border-border shadow-elevation-2 flex shrink-0 items-stretch border-t"
+      className="bg-card border-border shadow-elevation-2 fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       {MODOS.map((modo) => (

@@ -38,7 +38,7 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
   }
 
   return (
-    <div className="flex h-svh flex-col">
+    <div className="flex min-h-svh flex-col" style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom))' }}>
       <header
         className="border-border flex shrink-0 flex-col gap-3 border-b p-4"
         style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
@@ -61,7 +61,7 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
         <PainelPendentes jogoId={jogoId} />
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto p-4">
+      <main className="flex-1 p-4">
         {jogo.fase === 'preparar' ? (
           <EcraPreparar jogoId={jogoId} />
         ) : jogo.fase === 'pre' ? (

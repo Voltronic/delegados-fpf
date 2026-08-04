@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { definirConfirmacaoAcao } from '@/adapters/storage/valoresCampos'
+import { definirConfirmacaoAcao, definirConfirmacaoComposta } from '@/adapters/storage/valoresCampos'
 import type { Campo, ConfirmacaoAcao, EstadoConfirmacaoAcao, ValorCampo } from '@/domain/campo'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -85,6 +85,65 @@ export function ConfirmacaoAcoesPendente({ campo, jogoId, valoresCampos }: Confi
       {entradas.map((entrada) => (
         <LinhaConfirmacaoAcao key={entrada} jogoId={jogoId} campoId={campo.id} entrada={entrada} confirmacaoPersistida={confirmacoes[entrada]} />
       ))}
+    </div>
+  )
+}
+
+interface ConfirmacaoComposicaoPendenteProps {
+  campo: Campo
+  jogoId: string
+  valoresCampos: ValorCampo[]
+}
+
+/**
+ * Como `ConfirmacaoAcoesPendente`, mas para campos compostos (não listas) `confirmacaoPos: true`
+ * — uma só confirmação, não uma por entrada (ex.: Controlo Antidopagem: uma declaração, um
+ * "como correu"). Mesmo rascunho-até-Guardar de `LinhaConfirmacaoAcao`, para não perder a
+ * hipótese de reconsiderar antes de gravar.
+ */
+export function ConfirmacaoComposicaoPendente({ campo, jogoId, valoresCampos }: ConfirmacaoComposicaoPendenteProps) {
+  const registo = valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)
+  const confirmacaoPersistida = registo?.confirmacaoComposta
+
+  const [estado, setEstado] = useState<EstadoConfirmacaoAcao | undefined>(confirmacaoPersistida?.estado)
+  const [nota, setNota] = useState(confirmacaoPersistida?.nota ?? '')
+
+  useEffect(() => setEstado(confirmacaoPersistida?.estado), [confirmacaoPersistida?.estado])
+  useEffect(() => setNota(confirmacaoPersistida?.nota ?? ''), [confirmacaoPersistida?.nota])
+
+  const sujo = estado !== confirmacaoPersistida?.estado || nota !== (confirmacaoPersistida?.nota ?? '')
+
+  function guardar() {
+    if (!estado) return
+    definirConfirmacaoComposta(jogoId, campo.id, estado, estado === 'problema' ? nota : undefined)
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label>{campo.etiqueta} — como correu</Label>
+      <div className="flex flex-wrap gap-2">
+        {ESTADOS.map((e) => (
+          <Button
+            key={e.valor}
+            type="button"
+            size="sm"
+            variant={estado === e.valor ? 'default' : 'outline'}
+            className={cn(estado === e.valor && e.valor === 'problema' && 'bg-destructive text-destructive-foreground')}
+            onClick={() => setEstado(e.valor)}
+          >
+            {e.etiqueta}
+          </Button>
+        ))}
+      </div>
+      {estado === 'problema' && (
+        <Textarea placeholder="Descreve o problema…" value={nota} onChange={(e) => setNota(e.target.value)} className="text-sm" />
+      )}
+      {sujo && (
+        <Button type="button" size="sm" variant="secondary" className="gap-1 self-start" onClick={guardar}>
+          <Save className="size-4" />
+          Guardar
+        </Button>
+      )}
     </div>
   )
 }

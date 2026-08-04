@@ -8,6 +8,7 @@ import type {
   ValorMediaLocal,
   ValorMvp,
   ValorPoliciamento,
+  ValorSimNaoComJogadores,
   ValorSimNaoComNumero,
   ValorSimNaoComTexto,
   ValorSimNaoMalUsado,
@@ -18,7 +19,7 @@ import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo, PontoValidar, Verificacao } from './jogo'
 
-export type CategoriaPendente = 'campos-guiao' | 'campos-competicao' | 'pontos-validar' | 'verificacoes' | 'dependentes-confirmacao'
+export type CategoriaPendente = 'campos-guiao' | 'campos-competicao' | 'procedimentos' | 'pontos-validar' | 'verificacoes' | 'dependentes-confirmacao'
 
 export interface ItemPendente {
   id: string
@@ -120,6 +121,19 @@ function valorTemConteudo(campo: Campo, v: ValorCampo | undefined): boolean {
     if (valor.estado === 'sim') return !!valor.media?.trim() && !!valor.local?.trim()
     return valor.estado === 'nao'
   }
+  if (campo.tipo === 'sim-nao-com-jogadores') {
+    const valor = v.valor as ValorSimNaoComJogadores | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'sim') {
+      return (
+        !!valor.jogadorVisitada1?.trim() &&
+        !!valor.jogadorVisitada2?.trim() &&
+        !!valor.jogadorVisitante1?.trim() &&
+        !!valor.jogadorVisitante2?.trim()
+      )
+    }
+    return valor.estado === 'nao'
+  }
   return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }
 
@@ -153,7 +167,8 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
   if (estadoCondicao === 'nao') return []
 
-  const categoria: CategoriaPendente = estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : 'campos-guiao'
+  const categoria: CategoriaPendente =
+    estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : campo.universal ? 'procedimentos' : 'campos-guiao'
   const base = {
     categoria,
     descricao: etiqueta,
@@ -176,11 +191,13 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
 }
 
 /**
- * Campos `confirmacaoPos: true` (ex.: "Ações do clube", "Ação de promoção de jogo") declaram-se
- * num momento (normalmente pré-jogo) mas confirmam-se — cada entrada, uma a uma, se correu
- * conforme, teve problema ou não chegou a ocorrer — sempre no pós-jogo, nunca antes. Só aparece
- * depois de haver algo declarado (nada para confirmar antes disso) e desaparece quando todas as
- * entradas já têm confirmação.
+ * Campos `confirmacaoPos: true` declaram-se num momento (pré-jogo, ou durante o jogo — ex.:
+ * Controlo Antidopagem, só se sabe a meio do jogo) mas confirmam-se sempre no pós-jogo, nunca
+ * antes. Duas formas: `lista-repetivel` ("Ações do clube", "Ação de promoção de jogo") confirma
+ * cada entrada uma a uma (conforme/problema/não ocorreu); qualquer outro tipo composto com
+ * `estado: 'sim' | 'nao'` (ex.: `sim-nao-com-jogadores`) confirma uma vez só, como um todo — sem
+ * sentido perguntar "como correu" quando a resposta foi "não" (nada aconteceu para confirmar).
+ * Só aparece depois de haver algo declarado e desaparece assim que confirmado.
  */
 function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes, slideTema?: string): ItemPendente[] {
   if (!campo.confirmacaoPos) return []
@@ -188,14 +205,24 @@ function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: strin
   if (estadoCondicao === 'nao') return []
 
   const valor = p.valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)
-  if (!valor || valor.estado !== 'preenchido' || !Array.isArray(valor.valor)) return []
-  const entradas = valor.valor.filter((item) => item.trim() !== '')
-  if (entradas.length === 0) return []
+  if (!valor || valor.estado !== 'preenchido') return []
 
-  const confirmacoes = valor.confirmacoesAcoes ?? {}
-  if (entradas.every((entrada) => confirmacoes[entrada])) return []
+  if (Array.isArray(valor.valor)) {
+    const entradas = valor.valor.filter((item) => item.trim() !== '')
+    if (entradas.length === 0) return []
+    const confirmacoes = valor.confirmacoesAcoes ?? {}
+    if (entradas.every((entrada) => confirmacoes[entrada])) return []
+  } else if (valor.valor && typeof valor.valor === 'object' && 'estado' in valor.valor) {
+    const estadoComposto = (valor.valor as { estado: unknown }).estado
+    if (estadoComposto === 'nao') return []
+    if (!valorTemConteudo(campo, valor)) return []
+    if (valor.confirmacaoComposta) return []
+  } else {
+    return []
+  }
 
-  const categoria: CategoriaPendente = estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : 'campos-guiao'
+  const categoria: CategoriaPendente =
+    estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : campo.universal ? 'procedimentos' : 'campos-guiao'
   return [
     {
       id: `${idPrefixo}:${campo.id}:confirmacao-pos`,
@@ -235,6 +262,14 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
     for (const item of [...pendenteCampo('competicao', campo, campo.etiqueta, p), ...pendenteConfirmacaoPos('competicao', campo, campo.etiqueta, p)]) {
       pendentes.push({ ...item, categoria: item.categoria === 'campos-guiao' ? 'campos-competicao' : item.categoria })
     }
+  }
+
+  // Campos `universal: true` (ex.: Controlo Antidopagem) não vêm de um guião nem de uma
+  // competição — existem em todos os jogos, sempre, sem precisar de ser referenciados em lado
+  // nenhum. Vivem na categoria "Procedimentos", à parte de "Campos do guião"/"Campos da competição".
+  for (const campo of p.bibliotecaCampos.filter((c) => c.universal)) {
+    pendentes.push(...pendenteCampo('universal', campo, campo.etiqueta, p))
+    pendentes.push(...pendenteConfirmacaoPos('universal', campo, campo.etiqueta, p))
   }
 
   for (const ponto of p.pontosValidar) {
@@ -284,15 +319,18 @@ export function agruparPendentesPorCategoria(pendentes: ItemPendente[]): Record<
   return {
     'campos-guiao': pendentes.filter((p) => p.categoria === 'campos-guiao'),
     'campos-competicao': pendentes.filter((p) => p.categoria === 'campos-competicao'),
+    procedimentos: pendentes.filter((p) => p.categoria === 'procedimentos'),
     'pontos-validar': pendentes.filter((p) => p.categoria === 'pontos-validar'),
     verificacoes: pendentes.filter((p) => p.categoria === 'verificacoes'),
     'dependentes-confirmacao': pendentes.filter((p) => p.categoria === 'dependentes-confirmacao'),
   }
 }
 
-/** Só os campos preenchíveis agora (`campos-guiao`/`campos-competicao`), agrupados por quando se preenchem. */
+/** Só os campos preenchíveis agora (`campos-guiao`/`campos-competicao`/`procedimentos`), agrupados por quando se preenchem. */
 export function agruparCamposPorMomento(pendentes: ItemPendente[]): Record<MomentoCampo, ItemPendente[]> {
-  const campos = pendentes.filter((p) => p.categoria === 'campos-guiao' || p.categoria === 'campos-competicao')
+  const campos = pendentes.filter(
+    (p) => p.categoria === 'campos-guiao' || p.categoria === 'campos-competicao' || p.categoria === 'procedimentos',
+  )
   return {
     pre: campos.filter((p) => p.momento === 'pre'),
     jogo: campos.filter((p) => p.momento === 'jogo'),

@@ -4,7 +4,7 @@ import { agruparCamposGuiaoPorSlide, agruparCamposPorMomento, agruparPendentesPo
 import type { MomentoCampo } from '@/domain/campo'
 import { cn } from '@/lib/utils'
 import { CampoPendente } from './CampoPendente'
-import { ConfirmacaoAcoesPendente } from './ConfirmacaoAcoesPendente'
+import { ConfirmacaoAcoesPendente, ConfirmacaoComposicaoPendente } from './ConfirmacaoAcoesPendente'
 import { PontoValidarPendente } from './PontoValidarPendente'
 import { VerificacaoPendente } from './VerificacaoPendente'
 import { Badge } from '@/components/ui/badge'
@@ -96,22 +96,31 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
   function listaDeCampos(lista: ItemPendente[]) {
     return (
       <ul className="flex flex-col gap-3 text-sm">
-        {lista.map((item) => (
-          <li key={item.id}>
-            {item.confirmacaoPos ? (
-              <ConfirmacaoAcoesPendente campo={item.campo!} jogoId={jogoId} valoresCampos={valoresCampos} />
-            ) : (
-              <CampoPendente
-                campo={item.campo!}
-                jogoId={jogoId}
-                valoresCampos={valoresCampos}
-                nomeEquipaVisitada={nomeEquipaVisitada}
-                nomeEquipaVisitante={nomeEquipaVisitante}
-                equipa={item.equipa}
-              />
-            )}
-          </li>
-        ))}
+        {lista.map((item) => {
+          const registo = item.confirmacaoPos
+            ? valoresCampos.find((v) => v.campoId === item.campo!.id && v.equipa === undefined)
+            : undefined
+          return (
+            <li key={item.id}>
+              {item.confirmacaoPos ? (
+                Array.isArray(registo?.valor) ? (
+                  <ConfirmacaoAcoesPendente campo={item.campo!} jogoId={jogoId} valoresCampos={valoresCampos} />
+                ) : (
+                  <ConfirmacaoComposicaoPendente campo={item.campo!} jogoId={jogoId} valoresCampos={valoresCampos} />
+                )
+              ) : (
+                <CampoPendente
+                  campo={item.campo!}
+                  jogoId={jogoId}
+                  valoresCampos={valoresCampos}
+                  nomeEquipaVisitada={nomeEquipaVisitada}
+                  nomeEquipaVisitante={nomeEquipaVisitante}
+                  equipa={item.equipa}
+                />
+              )}
+            </li>
+          )
+        })}
       </ul>
     )
   }
@@ -133,10 +142,12 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
               <AccordionContent>
                 {tipo === 'campos' && (
                   <div className="flex flex-col gap-3">
-                    {(['campos-competicao', 'campos-guiao'] as const).map((categoria) => {
+                    {(['campos-competicao', 'procedimentos', 'campos-guiao'] as const).map((categoria) => {
                       const doGrupo = itens.filter((item) => item.categoria === categoria && item.campo)
                       if (doGrupo.length === 0) return null
                       const daCompeticao = categoria === 'campos-competicao'
+                      const daGuiao = categoria === 'campos-guiao'
+                      const rotuloGrupo = daCompeticao ? 'Campos da competição' : daGuiao ? 'Campos do guião' : 'Procedimentos'
                       return (
                         <div
                           key={categoria}
@@ -153,11 +164,9 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                                 : 'text-foreground text-base font-semibold tracking-wide uppercase'
                             }
                           >
-                            {daCompeticao ? 'Campos da competição' : 'Campos do guião'}
+                            {rotuloGrupo}
                           </p>
-                          {daCompeticao ? (
-                            listaDeCampos(doGrupo)
-                          ) : (
+                          {daGuiao ? (
                             <div className="flex flex-col gap-4">
                               {agruparCamposGuiaoPorSlide(doGrupo).map(({ tema, itens: doSlide }, index) => (
                                 <div
@@ -171,6 +180,8 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                                 </div>
                               ))}
                             </div>
+                          ) : (
+                            listaDeCampos(doGrupo)
                           )}
                         </div>
                       )

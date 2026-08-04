@@ -865,4 +865,99 @@ describe('calcularPendentes', () => {
       expect(pendentes.filter((p) => p.confirmacaoPos)).toHaveLength(0)
     })
   })
+
+  describe('campo universal (procedimentos)', () => {
+    const guiaoVazio: Guiao = { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] }
+    const competicaoSemCampos: Competicao = {
+      id: 'c1',
+      nome: 'Competição',
+      epoca: '',
+      desportoId: 'futebol',
+      permiteEmpate: true,
+      permiteProlongamento: false,
+      permitePenaltis: false,
+      camposObrigatorios: [],
+    }
+    const bibliotecaCampos: Campo[] = [
+      {
+        id: 'controlo-antidopagem',
+        etiqueta: 'Controlo Antidopagem',
+        tipo: 'sim-nao-com-jogadores',
+        momento: 'jogo',
+        confirmacaoPos: true,
+        universal: true,
+      },
+    ]
+
+    it('aparece sozinho, sem estar referenciado por nenhum guião nem competição', () => {
+      const pendentes = calcularPendentes(
+        baseParams({ guiao: guiaoVazio, competicao: competicaoSemCampos, bibliotecaCampos }),
+      )
+      expect(pendentes).toHaveLength(1)
+      expect(pendentes[0]).toMatchObject({ categoria: 'procedimentos', momento: 'jogo', bloqueiaFecho: true })
+    })
+
+    function pendentesCom(valor: ValorCampo['valor'], extra: Partial<ValorCampo> = {}) {
+      return calcularPendentes(
+        baseParams({
+          guiao: guiaoVazio,
+          competicao: competicaoSemCampos,
+          bibliotecaCampos,
+          valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'controlo-antidopagem', valor, estado: 'preenchido', ...extra }],
+        }),
+      )
+    }
+
+    it('estado "não": resolve sozinho, sem pendente de confirmação pós-jogo', () => {
+      const pendentes = pendentesCom({
+        estado: 'nao',
+        jogadorVisitada1: null,
+        jogadorVisitada2: null,
+        jogadorVisitante1: null,
+        jogadorVisitante2: null,
+      })
+      expect(pendentes.filter((p) => !p.confirmacaoPos)).toHaveLength(0)
+      expect(pendentes.filter((p) => p.confirmacaoPos)).toHaveLength(0)
+    })
+
+    it('estado "sim" sem os 4 nomes: continua pendente para declarar, ainda sem pendente de confirmação', () => {
+      const pendentes = pendentesCom({
+        estado: 'sim',
+        jogadorVisitada1: 'Jogador A',
+        jogadorVisitada2: null,
+        jogadorVisitante1: null,
+        jogadorVisitante2: null,
+      })
+      expect(pendentes.filter((p) => !p.confirmacaoPos)).toHaveLength(1)
+      expect(pendentes.filter((p) => p.confirmacaoPos)).toHaveLength(0)
+    })
+
+    it('estado "sim" com os 4 nomes: pendente de declarar desaparece, surge o de confirmar como correu (pós-jogo)', () => {
+      const pendentes = pendentesCom({
+        estado: 'sim',
+        jogadorVisitada1: 'Jogador A',
+        jogadorVisitada2: 'Jogador B',
+        jogadorVisitante1: 'Jogador C',
+        jogadorVisitante2: 'Jogador D',
+      })
+      expect(pendentes.filter((p) => !p.confirmacaoPos)).toHaveLength(0)
+      const confirmacoes = pendentes.filter((p) => p.confirmacaoPos)
+      expect(confirmacoes).toHaveLength(1)
+      expect(confirmacoes[0]).toMatchObject({ categoria: 'procedimentos', momento: 'pos' })
+    })
+
+    it('já confirmado como correu: pendente de confirmação desaparece também', () => {
+      const pendentes = pendentesCom(
+        {
+          estado: 'sim',
+          jogadorVisitada1: 'Jogador A',
+          jogadorVisitada2: 'Jogador B',
+          jogadorVisitante1: 'Jogador C',
+          jogadorVisitante2: 'Jogador D',
+        },
+        { confirmacaoComposta: { estado: 'conforme' } },
+      )
+      expect(pendentes).toHaveLength(0)
+    })
+  })
 })

@@ -31,6 +31,8 @@ export type TipoCampo =
   | 'policiamento'
   /** Sim/Não com tipo de media e local, revelados juntos quando Sim (ex.: Flash interview/Super Flash/Pré-Jogo + onde). */
   | 'media-local'
+  /** Sim/Não com 2 jogadores da equipa visitada e 2 da equipa visitante, revelados juntos quando Sim (ex.: Controlo Antidopagem). */
+  | 'sim-nao-com-jogadores'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -52,6 +54,13 @@ export interface Campo {
   opcoesDeCampo?: string
   /** Quando definido, o valor inicial vem de um campo do `Jogo` (preenchido ao criar o jogo, não em runtime). */
   preenchimentoAutomatico?: 'numero' | 'dataHora' | 'estadio' | 'competicao' | 'jornada' | 'equipaVisitada' | 'equipaVisitante'
+  /**
+   * Quando `true`, o campo existe em todos os jogos, de qualquer competição ou desporto — não
+   * precisa de ser referenciado por um guião nem por `Competicao.camposObrigatorios` (ex.:
+   * Controlo Antidopagem, que não é específico de nenhuma competição). Aparece nos Pendentes na
+   * categoria "Procedimentos", separada de "Campos do guião"/"Campos da competição".
+   */
+  universal?: boolean
 }
 
 /**
@@ -144,6 +153,15 @@ export interface ValorMediaLocal {
   local: string | null
 }
 
+/** Valor de um campo `tipo: 'sim-nao-com-jogadores'` — os 4 nomes só fazem sentido (e só são exigidos) com `estado: 'sim'`. */
+export interface ValorSimNaoComJogadores {
+  estado: 'sim' | 'nao'
+  jogadorVisitada1: string | null
+  jogadorVisitada2: string | null
+  jogadorVisitante1: string | null
+  jogadorVisitante2: string | null
+}
+
 /** Valor de um campo `tipo: 'mvp'`. */
 export interface ValorMvp {
   numeroJogador: string | null
@@ -181,16 +199,23 @@ export interface ValorCampo {
     | ValorSimReuniaoComNumero
     | ValorPoliciamento
     | ValorMediaLocal
+    | ValorSimNaoComJogadores
     | null
   nome?: string
   estado: EstadoValorCampo
   /**
-   * Só usado em campos `confirmacaoPos: true` (sempre `lista-repetivel`) — uma `ConfirmacaoAcao`
+   * Só usado em campos `confirmacaoPos: true` de tipo `lista-repetivel` — uma `ConfirmacaoAcao`
    * por cada entrada de `valor`, chaveada pelo texto exato da entrada. Declarar a ação (`valor`)
    * acontece no momento do campo (normalmente pré-jogo); confirmar como correu acontece sempre
    * no pós-jogo, independentemente desse momento — por isso vive à parte, não sobrepõe `valor`.
    */
   confirmacoesAcoes?: Record<string, ConfirmacaoAcao>
+  /**
+   * Como `confirmacoesAcoes`, mas para campos `confirmacaoPos: true` compostos (não listas) —
+   * um só registo, não há "uma entrada por vez" a confirmar (ex.: Controlo Antidopagem: uma
+   * declaração, uma confirmação de como correu, não várias).
+   */
+  confirmacaoComposta?: ConfirmacaoAcao
 }
 
 /** Tipos onde marcar "Não" (estado `'nao-aplicavel'`) faz sentido — só quando ainda não há nada escrito, para nunca apagar dados em silêncio. */

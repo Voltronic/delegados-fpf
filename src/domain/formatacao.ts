@@ -20,6 +20,7 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'mvp', etiqueta: 'MVP (jogador + cerimónia)' },
   { valor: 'policiamento', etiqueta: 'Policiamento (força + efetivos)' },
   { valor: 'media-local', etiqueta: 'Media (tipo + local)' },
+  { valor: 'sim-nao-com-jogadores', etiqueta: 'Sim / Não com jogadores (2+2)' },
 ]
 
 const ROTULOS_FASE: Record<Fase, string> = {

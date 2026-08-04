@@ -57,3 +57,16 @@ export async function definirConfirmacaoAcao(
     confirmacoesAcoes: { ...existente.confirmacoesAcoes, [entrada]: { estado, nota } },
   })
 }
+
+/** Como `definirConfirmacaoAcao`, mas para campos compostos `confirmacaoPos: true` (não listas) — uma só confirmação, não uma por entrada. */
+export async function definirConfirmacaoComposta(
+  jogoId: string,
+  campoId: string,
+  estado: EstadoConfirmacaoAcao,
+  nota?: string,
+): Promise<void> {
+  const candidatos = await db.valoresCampos.where('[jogoId+campoId]').equals([jogoId, campoId]).toArray()
+  const existente = candidatos.find((v) => v.equipa === undefined)
+  if (!existente) return
+  await db.valoresCampos.update(existente.id, { confirmacaoComposta: { estado, nota } })
+}

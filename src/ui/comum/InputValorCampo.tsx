@@ -6,6 +6,7 @@ import type {
   ValorMediaLocal,
   ValorMvp,
   ValorPoliciamento,
+  ValorSimNaoComJogadores,
   ValorSimNaoComNumero,
   ValorSimNaoComTexto,
   ValorSimNaoMalUsado,
@@ -386,6 +387,112 @@ export function InputValorCampo({
                 value={atual.local ?? ''}
                 onChange={(e) => onAlterar({ estado: 'sim', media: atual.media, local: e.target.value })}
               />
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    case 'sim-nao-com-jogadores': {
+      const vazio: {
+        estado: 'sim' | 'nao' | null
+        jogadorVisitada1: string | null
+        jogadorVisitada2: string | null
+        jogadorVisitante1: string | null
+        jogadorVisitante2: string | null
+      } = {
+        estado: null,
+        jogadorVisitada1: null,
+        jogadorVisitada2: null,
+        jogadorVisitante1: null,
+        jogadorVisitante2: null,
+      }
+      const atual = (valor as ValorSimNaoComJogadores | undefined) ?? vazio
+      function alterarEstado(estado: 'sim' | 'nao') {
+        onAlterar(
+          estado === 'sim'
+            ? {
+                estado,
+                jogadorVisitada1: atual.jogadorVisitada1,
+                jogadorVisitada2: atual.jogadorVisitada2,
+                jogadorVisitante1: atual.jogadorVisitante1,
+                jogadorVisitante2: atual.jogadorVisitante2,
+              }
+            : { estado, jogadorVisitada1: null, jogadorVisitada2: null, jogadorVisitante1: null, jogadorVisitante2: null },
+        )
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+          </div>
+          {atual.estado === 'sim' && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitada} — jogador 1</span>
+                <Input
+                  value={atual.jogadorVisitada1 ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'sim',
+                      jogadorVisitada1: e.target.value,
+                      jogadorVisitada2: atual.jogadorVisitada2,
+                      jogadorVisitante1: atual.jogadorVisitante1,
+                      jogadorVisitante2: atual.jogadorVisitante2,
+                    })
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitada} — jogador 2</span>
+                <Input
+                  value={atual.jogadorVisitada2 ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'sim',
+                      jogadorVisitada1: atual.jogadorVisitada1,
+                      jogadorVisitada2: e.target.value,
+                      jogadorVisitante1: atual.jogadorVisitante1,
+                      jogadorVisitante2: atual.jogadorVisitante2,
+                    })
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitante} — jogador 1</span>
+                <Input
+                  value={atual.jogadorVisitante1 ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'sim',
+                      jogadorVisitada1: atual.jogadorVisitada1,
+                      jogadorVisitada2: atual.jogadorVisitada2,
+                      jogadorVisitante1: e.target.value,
+                      jogadorVisitante2: atual.jogadorVisitante2,
+                    })
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitante} — jogador 2</span>
+                <Input
+                  value={atual.jogadorVisitante2 ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'sim',
+                      jogadorVisitada1: atual.jogadorVisitada1,
+                      jogadorVisitada2: atual.jogadorVisitada2,
+                      jogadorVisitante1: atual.jogadorVisitante1,
+                      jogadorVisitante2: e.target.value,
+                    })
+                  }
+                />
+              </div>
             </div>
           )}
         </div>

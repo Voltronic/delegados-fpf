@@ -430,6 +430,14 @@
       "id": "countdown-local-identificacao",
       "etiqueta": "Local da identificação",
       "tipo": "texto"
+    },
+    {
+      "id": "controlo-antidopagem",
+      "etiqueta": "Controlo Antidopagem",
+      "tipo": "sim-nao-com-jogadores",
+      "momento": "jogo",
+      "confirmacaoPos": true,
+      "universal": true
     }
   ]
 }

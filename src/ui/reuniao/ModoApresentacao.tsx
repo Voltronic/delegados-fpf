@@ -126,6 +126,7 @@ export function ModoApresentacao({
                   pendente={pendente(campo)}
                   nomeEquipaVisitada={nomeEquipaVisitada}
                   nomeEquipaVisitante={nomeEquipaVisitante}
+                  colapsavelSeCompleto
                 />
               ))}
             </div>

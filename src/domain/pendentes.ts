@@ -1,19 +1,6 @@
 import { avaliarCondicao } from './condicaoJogo'
-import { resolverCampo } from './campo'
-import type {
-  Campo,
-  MomentoCampo,
-  ValorAssistencia,
-  ValorCampo,
-  ValorMediaLocal,
-  ValorMvp,
-  ValorPoliciamento,
-  ValorSimNaoComJogadores,
-  ValorSimNaoComNumero,
-  ValorSimNaoComTexto,
-  ValorSimNaoMalUsado,
-  ValorSimReuniaoComNumero,
-} from './campo'
+import { resolverCampo, valorTemConteudo } from './campo'
+import type { Campo, MomentoCampo, ValorCampo } from './campo'
 import type { Competicao } from './competicao'
 import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
@@ -51,91 +38,6 @@ export interface ParametrosPendentes {
   catalogoVerificacoes: ItemVerificacao[]
   pontosValidar: PontoValidar[]
   condicoesJogo: CondicaoJogo[]
-}
-
-/**
- * Não basta `estado === 'preenchido'` — `definirValorCampo` grava esse estado em qualquer escrita,
- * mesmo incompleta (ex.: marcar "Presente" antes de escrever o nome, ou "+ Adicionar" numa lista
- * antes de escrever a entrada). Verifica também o conteúdo real, por tipo de campo.
- */
-function valorTemConteudo(campo: Campo, v: ValorCampo | undefined): boolean {
-  if (!v) return false
-  if (v.estado === 'nao-aplicavel') return true
-  if (v.estado !== 'preenchido') return false
-
-  if (campo.tipo === 'lista-repetivel' || campo.tipo === 'lista-numerica-com-soma') {
-    return Array.isArray(v.valor) && v.valor.some((item) => item.trim() !== '')
-  }
-  if (campo.tipo === 'presenca') {
-    if (v.valor === false) return true
-    return v.valor === true && !!v.nome && v.nome.trim() !== ''
-  }
-  if (campo.tipo === 'assistencia') {
-    const valor = v.valor as ValorAssistencia | null
-    return valor !== null && typeof valor === 'object' && valor.total !== null
-  }
-  if (campo.tipo === 'mvp') {
-    const valor = v.valor as ValorMvp | null
-    if (!valor || typeof valor !== 'object') return false
-    return (
-      !!valor.numeroJogador?.trim() &&
-      !!valor.nomeJogador?.trim() &&
-      valor.equipaJogador !== null &&
-      !!valor.minutoSms?.trim() &&
-      !!valor.entregueA?.trim() &&
-      valor.cerimoniaConforme !== null
-    )
-  }
-  if (campo.tipo === 'sim-nao-mal-usado') {
-    const valor = v.valor as ValorSimNaoMalUsado | null
-    if (!valor || typeof valor !== 'object') return false
-    if (valor.estado === 'mal-usado') return !!valor.descricao?.trim()
-    return valor.estado === 'sim' || valor.estado === 'nao'
-  }
-  if (campo.tipo === 'sim-nao-com-texto') {
-    const valor = v.valor as ValorSimNaoComTexto | null
-    if (!valor || typeof valor !== 'object') return false
-    if (valor.estado === 'sim') return !!valor.texto?.trim()
-    return valor.estado === 'nao'
-  }
-  if (campo.tipo === 'sim-nao-com-numero') {
-    const valor = v.valor as ValorSimNaoComNumero | null
-    if (!valor || typeof valor !== 'object') return false
-    if (valor.estado === 'sim') return valor.numero !== null
-    return valor.estado === 'nao'
-  }
-  if (campo.tipo === 'sim-reuniao-com-numero') {
-    const valor = v.valor as ValorSimReuniaoComNumero | null
-    if (!valor || typeof valor !== 'object') return false
-    if (valor.estado === 'sim') return valor.numero !== null
-    return valor.estado === 'reuniao'
-  }
-  if (campo.tipo === 'policiamento') {
-    const valor = v.valor as ValorPoliciamento | null
-    if (!valor || typeof valor !== 'object') return false
-    if (valor.estado === 'sim') return !!valor.forcaPolicial && valor.numEfetivos !== null
-    return valor.estado === 'nao'
-  }
-  if (campo.tipo === 'media-local') {
-    const valor = v.valor as ValorMediaLocal | null
-    if (!valor || typeof valor !== 'object') return false
-    if (valor.estado === 'sim') return !!valor.media?.trim() && !!valor.local?.trim()
-    return valor.estado === 'nao'
-  }
-  if (campo.tipo === 'sim-nao-com-jogadores') {
-    const valor = v.valor as ValorSimNaoComJogadores | null
-    if (!valor || typeof valor !== 'object') return false
-    if (valor.estado === 'sim') {
-      return (
-        !!valor.jogadorVisitada1?.trim() &&
-        !!valor.jogadorVisitada2?.trim() &&
-        !!valor.jogadorVisitante1?.trim() &&
-        !!valor.jogadorVisitante2?.trim()
-      )
-    }
-    return valor.estado === 'nao'
-  }
-  return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }
 
 /**

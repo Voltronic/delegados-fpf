@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
-import { TIPOS_COM_NAO_APLICAVEL, rotuloNaoAplicavel, valorVazio } from '@/domain/campo'
+import { TIPOS_COM_BOTOES, TIPOS_COM_NAO_APLICAVEL, resumoValorCampo, rotuloNaoAplicavel, valorTemConteudo, valorVazio } from '@/domain/campo'
 import type { Campo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
 import { Button } from '@/components/ui/button'
@@ -15,9 +16,22 @@ interface CampoComNomeProps {
   nomeEquipaVisitante: string
   /** Destaque a vermelho (usado na apresentação fullscreen e no painel de pendentes). */
   pendente?: boolean
+  /**
+   * Só no modo apresentação, para poupar espaço: campos já respondidos (dos `TIPOS_COM_BOTOES`)
+   * colapsam a uma linha de texto em vez dos botões/input. Toca na linha para reabrir a edição.
+   */
+  colapsavelSeCompleto?: boolean
 }
 
-export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada, nomeEquipaVisitante, pendente }: CampoComNomeProps) {
+export function CampoComNome({
+  campo,
+  jogoId,
+  valoresCampos,
+  nomeEquipaVisitada,
+  nomeEquipaVisitante,
+  pendente,
+  colapsavelSeCompleto,
+}: CampoComNomeProps) {
   function valorDe(equipa?: 'visitada' | 'visitante') {
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.valor
   }
@@ -30,16 +44,61 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.estado
   }
 
+  function completo(equipa?: 'visitada' | 'visitante') {
+    return (
+      !!colapsavelSeCompleto &&
+      TIPOS_COM_BOTOES.includes(campo.tipo) &&
+      valorTemConteudo(campo, { valor: valorDe(equipa), nome: nomeDe(equipa), estado: estadoDe(equipa) })
+    )
+  }
+
+  /**
+   * Abre por omissão qualquer campo ainda por preencher no momento em que este slide é montado.
+   * Fica aberto enquanto se escreve (só colapsa ao perder o foco, nunca a meio — colapsar logo ao
+   * primeiro dígito de um número não deixava escrever o resto) e ao tocar para reabrir um já colapsado.
+   */
+  const [abertos, setAbertos] = useState<Set<'visitada' | 'visitante' | 'unica'>>(() => {
+    const chaves: ('visitada' | 'visitante' | 'unica')[] = campo.ambito === 'por-equipa' ? ['visitada', 'visitante'] : ['unica']
+    return new Set(chaves.filter((chave) => !completo(chave === 'unica' ? undefined : chave)))
+  })
+
+  function aoPerderFoco(e: React.FocusEvent<HTMLDivElement>, equipa: 'visitada' | 'visitante' | undefined, chave: 'visitada' | 'visitante' | 'unica') {
+    if (!colapsavelSeCompleto) return
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+    if (!completo(equipa)) return
+    setAbertos((atual) => {
+      const novo = new Set(atual)
+      novo.delete(chave)
+      return novo
+    })
+  }
+
   const opcoesDeCampo = campo.opcoesDeCampo
     ? ((valoresCampos.find((v) => v.campoId === campo.opcoesDeCampo && v.equipa === undefined)?.valor as string[] | undefined) ?? [])
     : undefined
 
   function campoUnitario(equipa?: 'visitada' | 'visitante') {
     const valor = valorDe(equipa)
-    const naoAplicavel = estadoDe(equipa) === 'nao-aplicavel'
+    const nome = nomeDe(equipa)
+    const estado = estadoDe(equipa)
+    const naoAplicavel = estado === 'nao-aplicavel'
     const podeMarcarNaoAplicavel = TIPOS_COM_NAO_APLICAVEL.includes(campo.tipo) && valorVazio(campo, valor)
+
+    const chave = equipa ?? 'unica'
+    if (completo(equipa) && !abertos.has(chave)) {
+      return (
+        <button
+          type="button"
+          onClick={() => setAbertos((atual) => new Set(atual).add(chave))}
+          className="bg-muted hover:bg-muted/70 rounded-md px-3 py-2 text-left text-sm"
+        >
+          {resumoValorCampo(campo, valor, nome)}
+        </button>
+      )
+    }
+
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2" onBlur={(e) => aoPerderFoco(e, equipa, chave)}>
         <InputValorCampo
           campo={campo}
           valor={valor}

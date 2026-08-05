@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   resolverCampo,
   nomesCapturados,
+  resumoValorCampo,
   valoresIniciaisDoJogo,
   rotuloNaoAplicavel,
   valorComEstado,
+  valorTemConteudo,
   valorVazio,
   type Campo,
   type ReferenciaCampo,
@@ -202,6 +204,82 @@ describe('valorVazio', () => {
 
   it('outros tipos nunca contam como vazios para este efeito (não têm botão "Não")', () => {
     expect(valorVazio({ id: 'x', etiqueta: 'Texto', tipo: 'texto' }, null)).toBe(false)
+  })
+})
+
+describe('valorTemConteudo', () => {
+  it('presenca: ausente conta como respondido mesmo sem nome; presente exige nome', () => {
+    const campo: Campo = { id: 'observador', etiqueta: 'Observador', tipo: 'presenca' }
+    expect(valorTemConteudo(campo, { valor: false, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: true, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: true, nome: 'João', estado: 'preenchido' })).toBe(true)
+  })
+
+  it('sem valor nenhum, nunca tem conteúdo', () => {
+    const campo: Campo = { id: 'x', etiqueta: 'Sim/Não', tipo: 'sim-nao' }
+    expect(valorTemConteudo(campo, undefined)).toBe(false)
+    expect(valorTemConteudo(campo, { estado: 'preenchido' })).toBe(false)
+  })
+
+  it('sim-nao-com-texto: sim exige texto, não não exige nada', () => {
+    const campo: Campo = { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao-com-texto' }
+    expect(valorTemConteudo(campo, { valor: { estado: 'sim', texto: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'sim', texto: 'Internet' }, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao', texto: null }, estado: 'preenchido' })).toBe(true)
+  })
+})
+
+describe('resumoValorCampo', () => {
+  it('sim-nao: "Sim" ou "Não"', () => {
+    const campo: Campo = { id: 'x', etiqueta: 'Sim/Não', tipo: 'sim-nao' }
+    expect(resumoValorCampo(campo, true)).toBe('Sim')
+    expect(resumoValorCampo(campo, false)).toBe('Não')
+  })
+
+  it('limpo-sujo: "Limpo" ou "Sujo"', () => {
+    const campo: Campo = { id: 'piso', etiqueta: 'Piso', tipo: 'limpo-sujo' }
+    expect(resumoValorCampo(campo, true)).toBe('Limpo')
+    expect(resumoValorCampo(campo, false)).toBe('Sujo')
+  })
+
+  it('presenca: "Presente — <nome>" ou "Ausente"', () => {
+    const campo: Campo = { id: 'observador', etiqueta: 'Observador', tipo: 'presenca' }
+    expect(resumoValorCampo(campo, true, 'João Silva')).toBe('Presente — João Silva')
+    expect(resumoValorCampo(campo, false)).toBe('Ausente')
+  })
+
+  it('sim-nao-com-texto: "Sim — <texto>" ou "Não"', () => {
+    const campo: Campo = { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao-com-texto' }
+    expect(resumoValorCampo(campo, { estado: 'sim', texto: 'Internet' })).toBe('Sim — Internet')
+    expect(resumoValorCampo(campo, { estado: 'nao', texto: null })).toBe('Não')
+  })
+
+  it('policiamento: "Sim — <força>, <n> efetivos" ou "Não"', () => {
+    const campo: Campo = { id: 'policiamento-obrigatorio', etiqueta: 'Policiamento', tipo: 'policiamento' }
+    expect(resumoValorCampo(campo, { estado: 'sim', forcaPolicial: 'PSP', numEfetivos: 12 })).toBe('Sim — PSP, 12 efetivos')
+    expect(resumoValorCampo(campo, { estado: 'nao', forcaPolicial: null, numEfetivos: null })).toBe('Não')
+  })
+
+  it('sim-nao-com-jogadores: "Sim — <4 nomes>" ou "Não"', () => {
+    const campo: Campo = { id: 'visitas-balneario', etiqueta: 'Visitas ao balneário', tipo: 'sim-nao-com-jogadores' }
+    expect(
+      resumoValorCampo(campo, {
+        estado: 'sim',
+        jogadorVisitada1: 'A',
+        jogadorVisitada2: 'B',
+        jogadorVisitante1: 'C',
+        jogadorVisitante2: 'D',
+      }),
+    ).toBe('Sim — A, B, C, D')
+    expect(
+      resumoValorCampo(campo, {
+        estado: 'nao',
+        jogadorVisitada1: null,
+        jogadorVisitada2: null,
+        jogadorVisitante1: null,
+        jogadorVisitante2: null,
+      }),
+    ).toBe('Não')
   })
 })
 

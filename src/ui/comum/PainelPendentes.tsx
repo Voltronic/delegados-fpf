@@ -74,7 +74,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
       return condicoesJogo.find((c) => c.condicaoId === condicaoId && c.equipa === equipa)?.estado ?? 'indeterminado'
     }
 
-    const condicoesPorConfirmar = condicoesReferenciadas(jogo.guiaoCongelado)
+    const condicoesPorConfirmar = condicoesReferenciadas(jogo.guiaoCongelado, desporto.catalogoVerificacoes)
       .filter((id) => {
         const condicao = bibliotecaCondicoes.find((c) => c.id === id)
         return !condicao?.campoOrigem || condicao.mostrarNaReuniao
@@ -157,7 +157,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
       <Accordion type="single" collapsible>
         {condicoesPorConfirmar.length > 0 && (
           <AccordionItem value="condicoes-por-confirmar">
-            <AccordionTrigger className="text-sm">Condições da Reunião por confirmar ({condicoesPorConfirmar.length})</AccordionTrigger>
+            <AccordionTrigger className="text-sm">Condições do Jogo por confirmar ({condicoesPorConfirmar.length})</AccordionTrigger>
             <AccordionContent>
               <div className="flex flex-col gap-3 text-sm">
                 {condicoesPorConfirmar.map((condicao) => (

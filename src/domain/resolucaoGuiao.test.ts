@@ -3,6 +3,7 @@ import { condicoesReferenciadas, resolverSlides } from './resolucaoGuiao'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo } from './jogo'
 import type { Campo } from './campo'
+import type { ItemVerificacao } from './desporto'
 
 function condicaoJogo(condicaoId: string, estado: CondicaoJogo['estado']): CondicaoJogo {
   return { id: `cj-${condicaoId}`, jogoId: 'j1', condicaoId, estado }
@@ -48,6 +49,22 @@ const guiao: Guiao = {
 describe('condicoesReferenciadas', () => {
   it('lista os ids únicos de condições usadas em slides e bullets', () => {
     expect(condicoesReferenciadas(guiao)).toEqual(['policiamento'])
+  })
+
+  it('inclui também condições usadas em campos (não só slides/bullets)', () => {
+    const guiaoComCampo: Guiao = {
+      ...guiao,
+      slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'observador', condicao: { id: 'existe-observador', quando: 'sim' } }] }],
+    }
+    expect(condicoesReferenciadas(guiaoComCampo)).toEqual(['existe-observador'])
+  })
+
+  it('inclui condições do catálogo de verificações, mesmo sem aparecerem no guião', () => {
+    const guiaoSemCondicoes: Guiao = { ...guiao, slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [] }] }
+    const catalogoVerificacoes: ItemVerificacao[] = [
+      { id: 'lugar-carro-observador', etiqueta: 'Lugar para carro do observador', condicao: { id: 'existe-observador', quando: 'sim' } },
+    ]
+    expect(condicoesReferenciadas(guiaoSemCondicoes, catalogoVerificacoes)).toEqual(['existe-observador'])
   })
 })
 

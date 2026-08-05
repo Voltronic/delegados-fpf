@@ -1,6 +1,7 @@
 import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo } from './campo'
 import type { Campo } from './campo'
+import type { ItemVerificacao } from './desporto'
 import type { Bullet, Guiao, Slide } from './guiao'
 import type { CondicaoJogo } from './jogo'
 
@@ -12,8 +13,12 @@ export interface SlideResolvido {
   ordemFinal: number
 }
 
-/** Ids únicos de todas as condições referenciadas em qualquer slide ou bullet do guião. */
-export function condicoesReferenciadas(guiao: Guiao): string[] {
+/**
+ * Ids únicos de todas as condições referenciadas em qualquer slide, bullet ou campo do guião —
+ * e, quando fornecido, também no catálogo de verificações do desporto (ex.: "Existe Observador",
+ * que só condiciona uma verificação, não aparece em slide/bullet nenhum do guião).
+ */
+export function condicoesReferenciadas(guiao: Guiao, catalogoVerificacoes: ItemVerificacao[] = []): string[] {
   const ids = new Set<string>()
   for (const slide of guiao.slides) {
     if (slide.condicao) ids.add(slide.condicao.id)
@@ -22,6 +27,12 @@ export function condicoesReferenciadas(guiao: Guiao): string[] {
       if (bullet.condicao) ids.add(bullet.condicao.id)
       if (bullet.slideAlternativo) ids.add(bullet.slideAlternativo.condicao.id)
     }
+    for (const campo of slide.campos) {
+      if (campo.condicao) ids.add(campo.condicao.id)
+    }
+  }
+  for (const item of catalogoVerificacoes) {
+    if (item.condicao) ids.add(item.condicao.id)
   }
   return [...ids]
 }

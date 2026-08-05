@@ -87,7 +87,7 @@ function LinhaPendente({
         nomeEquipaVisitada={nomeEquipaVisitada}
         nomeEquipaVisitante={nomeEquipaVisitante}
       />
-      {campo.tipo === 'presenca' && typeof valor === 'boolean' && (
+      {campo.tipo === 'presenca' && valor === true && (
         <Input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
       )}
       {podeMarcarNaoAplicavel && (

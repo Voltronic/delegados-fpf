@@ -17,6 +17,8 @@ export function CondicoesReuniao({ jogoId }: CondicoesReuniaoProps) {
   const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
+  const competicao = useLiveQuery(() => (jogo ? db.competicoes.get(jogo.competicaoId) : undefined), [jogo?.competicaoId])
+  const desporto = useLiveQuery(() => (competicao ? db.desportos.get(competicao.desportoId) : undefined), [competicao?.desportoId])
 
   if (!jogo || !condicoesJogo || !valoresCampos) return null
 
@@ -26,7 +28,7 @@ export function CondicoesReuniao({ jogoId }: CondicoesReuniaoProps) {
     return clube?.nome ?? '—'
   }
 
-  const idsReferenciados = condicoesReferenciadas(jogo.guiaoCongelado).filter((id) => {
+  const idsReferenciados = condicoesReferenciadas(jogo.guiaoCongelado, desporto?.catalogoVerificacoes ?? []).filter((id) => {
     const condicao = bibliotecaCondicoes?.find((c) => c.id === id)
     return !condicao?.campoOrigem || condicao.mostrarNaReuniao
   })
@@ -36,7 +38,7 @@ export function CondicoesReuniao({ jogoId }: CondicoesReuniaoProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Condições da Reunião</CardTitle>
+        <CardTitle>Condições do Jogo</CardTitle>
         <CardDescription>Mudar aqui atualiza logo a ordem e as perguntas dos slides da Reunião.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

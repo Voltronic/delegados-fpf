@@ -222,7 +222,8 @@
       "pessoa": {
         "etiqueta": "Nome / responsável",
         "descricao": "Pode ser garantido pelas equipas",
-        "campoOrigem": "responsavel-emergencia-medica"
+        "campoOrigem": "responsavel-emergencia-medica",
+        "textoQuandoNao": "Garantido pelas equipas médicas dos clubes"
       },
       "bullets": [
         {

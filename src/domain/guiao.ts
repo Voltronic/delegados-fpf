@@ -1,7 +1,9 @@
-import type { Campo, ReferenciaCampo } from './campo'
-import { resolverCampo } from './campo'
+import type { Campo, ReferenciaCampo, ValorCampo } from './campo'
+import { nomesCapturados, resolverCampo } from './campo'
+import { avaliarCondicao } from './condicaoJogo'
 import type { ReferenciaCondicao } from './condicao'
 import { slugificar } from './formatacao'
+import type { CondicaoJogo } from './jogo'
 
 /** Procura um `Campo` pelo id (campoRef) em todos os slides do guião, resolvido contra a biblioteca partilhada. */
 export function encontrarCampoPorId(guiao: Guiao, campoId: string, biblioteca: readonly Campo[]): Campo | undefined {
@@ -40,6 +42,13 @@ export interface PessoaSlide {
   multiplo?: boolean
   /** Id de um `Campo` de presença (algures no guião) cujo(s) nome(s) capturado(s) substituem o texto estático. */
   campoOrigem?: string
+  /**
+   * Texto a mostrar em vez do nome quando a condição do campo de origem resolve a "não" (ex.:
+   * "Garantido pelas equipas médicas dos clubes") — evita mostrar um nome já capturado antes de a
+   * condição ter sido respondida "não", que deixou de fazer sentido. Só relevante com `campoOrigem`
+   * cujo `Campo` tenha `condicao`; sem `textoQuandoNao`, cai na etiqueta por omissão como sempre.
+   */
+  textoQuandoNao?: string
 }
 
 export interface Slide {
@@ -81,4 +90,32 @@ export function atribuirIdsSlides(slides: Slide[]): Slide[] {
     idsUsados.add(id)
     return { ...slide, id }
   })
+}
+
+/**
+ * Texto a mostrar por baixo do tema de um slide com `pessoa` — nome(s) já capturado(s) no campo de
+ * origem, ou a etiqueta por omissão enquanto não há nome nenhum. Quando o campo de origem tem
+ * `condicao` e esta resolve a "não", ignora qualquer nome já capturado (deixou de se aplicar) e usa
+ * `pessoa.textoQuandoNao` em vez disso, se definido.
+ */
+export function textoPessoa(
+  guiao: Guiao,
+  slide: Slide,
+  bibliotecaCampos: readonly Campo[],
+  valoresCampos: readonly ValorCampo[],
+  condicoesJogo: CondicaoJogo[],
+  nomeEquipaVisitada: string,
+  nomeEquipaVisitante: string,
+): string {
+  const pessoa = slide.pessoa!
+  const campoOrigem = pessoa.campoOrigem ? encontrarCampoPorId(guiao, pessoa.campoOrigem, bibliotecaCampos) : undefined
+  const condicaoNao = !!campoOrigem && avaliarCondicao(campoOrigem.condicao, condicoesJogo) === 'nao'
+  const nomes = campoOrigem && !condicaoNao ? nomesCapturados(campoOrigem, valoresCampos) : []
+  if (nomes.length > 0) {
+    return nomes
+      .map((n) => (n.equipa ? `${n.equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}: ${n.nome}` : n.nome))
+      .join(' · ')
+  }
+  if (condicaoNao && pessoa.textoQuandoNao) return pessoa.textoQuandoNao
+  return `${pessoa.etiqueta}${pessoa.multiplo ? ' (várias pessoas)' : ''}${pessoa.obrigatorio ? ' · obrigatório' : ''}`
 }

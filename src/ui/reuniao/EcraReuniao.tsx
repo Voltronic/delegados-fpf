@@ -3,9 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { avaliarCondicao } from '@/domain/condicaoJogo'
 import { resolverSlides } from '@/domain/resolucaoGuiao'
-import { encontrarCampoPorId } from '@/domain/guiao'
+import { textoPessoa } from '@/domain/guiao'
 import type { Slide } from '@/domain/guiao'
-import { nomesCapturados } from '@/domain/campo'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { ModoApresentacao } from './ModoApresentacao'
 import { Button } from '@/components/ui/button'
@@ -51,18 +50,6 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
     return condicoesJogo?.find((c) => c.condicaoId === condicaoId)?.nomes ?? []
   }
 
-  function textoPessoa(slide: Slide): string {
-    const pessoa = slide.pessoa!
-    const campoOrigem = pessoa.campoOrigem && encontrarCampoPorId(guiao, pessoa.campoOrigem, bibliotecaCampos!)
-    const nomes = campoOrigem ? nomesCapturados(campoOrigem, valoresCampos!) : []
-    if (nomes.length > 0) {
-      return nomes
-        .map((n) => (n.equipa ? `${nomeEquipa(n.equipa === 'visitada' ? jogo!.equipaVisitadaId : jogo!.equipaVisitanteId)}: ${n.nome}` : n.nome))
-        .join(' · ')
-    }
-    return `${pessoa.etiqueta}${pessoa.multiplo ? ' (várias pessoas)' : ''}${pessoa.obrigatorio ? ' · obrigatório' : ''}`
-  }
-
   return (
     <div className="flex flex-col gap-4 pb-20">
       {aApresentar && (
@@ -97,7 +84,19 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                 <CardTitle className="text-base">{slide.tema || 'Slide sem tema'}</CardTitle>
                 {posicaoIncerta(slide, condicoesJogo) && <Badge variant="secondary">Posição pode mudar</Badge>}
               </div>
-              {slide.pessoa && <CardDescription>{textoPessoa(slide)}</CardDescription>}
+              {slide.pessoa && (
+                <CardDescription>
+                  {textoPessoa(
+                    guiao,
+                    slide,
+                    bibliotecaCampos,
+                    valoresCampos,
+                    condicoesJogo,
+                    nomeEquipa(jogo.equipaVisitadaId),
+                    nomeEquipa(jogo.equipaVisitanteId),
+                  )}
+                </CardDescription>
+              )}
             </CardHeader>
             <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start">
               <div className="flex min-w-0 flex-1 flex-col gap-3">

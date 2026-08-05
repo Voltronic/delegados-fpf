@@ -3,9 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { campoPreenchido } from '@/domain/pendentes'
 import type { SlideResolvido } from '@/domain/resolucaoGuiao'
-import { encontrarCampoPorId } from '@/domain/guiao'
-import type { Guiao, Slide } from '@/domain/guiao'
-import { nomesCapturados } from '@/domain/campo'
+import { textoPessoa } from '@/domain/guiao'
+import type { Guiao } from '@/domain/guiao'
 import type { Campo } from '@/domain/campo'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { Button } from '@/components/ui/button'
@@ -61,18 +60,6 @@ export function ModoApresentacao({
     return condicoesJogo!.find((c) => c.condicaoId === condicaoId)?.nomes ?? []
   }
 
-  function textoPessoa(slide: Slide): string {
-    const pessoa = slide.pessoa!
-    const campoOrigem = pessoa.campoOrigem && encontrarCampoPorId(guiao, pessoa.campoOrigem, bibliotecaCampos)
-    const nomes = campoOrigem ? nomesCapturados(campoOrigem, valoresCampos!) : []
-    if (nomes.length > 0) {
-      return nomes
-        .map((n) => (n.equipa ? `${n.equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}: ${n.nome}` : n.nome))
-        .join(' · ')
-    }
-    return `${pessoa.etiqueta}${pessoa.multiplo ? ' (várias pessoas)' : ''}${pessoa.obrigatorio ? ' · obrigatório' : ''}`
-  }
-
   function pendente(campo: Campo): boolean {
     return !campoPreenchido(campo, valoresCampos!, verificacoes!)
   }
@@ -100,7 +87,11 @@ export function ModoApresentacao({
           <div className="min-w-0 flex-1">
             <h1 className="mb-4 text-3xl font-bold tracking-tight text-balance">{atual.slide.tema || 'Slide sem tema'}</h1>
 
-            {atual.slide.pessoa && <p className="text-muted-foreground mb-4 text-lg">{textoPessoa(atual.slide)}</p>}
+            {atual.slide.pessoa && (
+              <p className="text-muted-foreground mb-4 text-lg">
+                {textoPessoa(guiao, atual.slide, bibliotecaCampos, valoresCampos, condicoesJogo, nomeEquipaVisitada, nomeEquipaVisitante)}
+              </p>
+            )}
 
             {atual.slide.avisoDestacado && (
               <p className="mb-6 rounded-lg bg-amber-500/15 p-4 text-lg font-medium text-amber-700 dark:text-amber-400">

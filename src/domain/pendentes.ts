@@ -165,15 +165,17 @@ export function campoPreenchido(campo: Campo, valores: ValorCampo[], verificacoe
  */
 function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes, slideTema?: string): ItemPendente[] {
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
-  // Indeterminado não aparece como pendente do campo — a condição por responder já aparece,
-  // diretamente e de forma acionável, na secção "Condições da Reunião" do painel de Pendentes.
-  if (estadoCondicao === 'nao' || estadoCondicao === 'indeterminado') return []
+  if (estadoCondicao === 'nao') return []
 
+  // Indeterminado: a condição em si já aparece, acionável, na secção "Condições da Reunião" do
+  // painel de Pendentes — mas o campo continua visível e preenchível na Reunião (regra 7, nunca
+  // esconde em silêncio), por isso continua a aparecer também aqui, só sem bloquear o fecho
+  // enquanto a condição não é mesmo confirmada a "sim".
   const categoria: CategoriaPendente = campo.universal ? 'procedimentos' : 'campos-guiao'
   const base = {
     categoria,
     descricao: etiqueta,
-    bloqueiaFecho: true,
+    bloqueiaFecho: estadoCondicao !== 'indeterminado',
     campo,
     momento: campo.momento ?? 'pre',
     slideTema,
@@ -203,7 +205,7 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
 function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes, slideTema?: string): ItemPendente[] {
   if (!campo.confirmacaoPos) return []
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
-  if (estadoCondicao === 'nao' || estadoCondicao === 'indeterminado') return []
+  if (estadoCondicao === 'nao') return []
 
   const valor = p.valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)
   if (!valor || valor.estado !== 'preenchido') return []
@@ -228,7 +230,7 @@ function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: strin
       id: `${idPrefixo}:${campo.id}:confirmacao-pos`,
       categoria,
       descricao: `${etiqueta} — confirmar como correu`,
-      bloqueiaFecho: true,
+      bloqueiaFecho: estadoCondicao !== 'indeterminado',
       campo,
       momento: 'pos',
       confirmacaoPos: true,

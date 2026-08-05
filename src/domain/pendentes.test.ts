@@ -118,7 +118,7 @@ describe('calcularPendentes', () => {
     expect(comValor).toHaveLength(0)
   })
 
-  it('campo condicionado a "sim" só entra nos pendentes quando a condição está a sim', () => {
+  it('campo condicionado a "sim": aparece sem bloquear o fecho enquanto indeterminado, desaparece em "não", bloqueia em "sim"', () => {
     const guiao: Guiao = {
       id: 'g1',
       nome: 'Guião',
@@ -135,7 +135,8 @@ describe('calcularPendentes', () => {
     const bibliotecaCampos: Campo[] = [{ id: 'var-nome', etiqueta: 'VAR', tipo: 'texto' }]
 
     const semCondicao = calcularPendentes(baseParams({ guiao, bibliotecaCampos, condicoesJogo: [] }))
-    expect(semCondicao).toHaveLength(0)
+    expect(semCondicao).toHaveLength(1)
+    expect(semCondicao[0]).toMatchObject({ categoria: 'campos-guiao', bloqueiaFecho: false })
 
     const condicaoNao = calcularPendentes(
       baseParams({ guiao, bibliotecaCampos, condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'var', estado: 'nao' }] }),

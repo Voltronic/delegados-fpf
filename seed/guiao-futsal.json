@@ -55,6 +55,13 @@
         {
           "campoRef": "gestor-seguranca",
           "ambito": "por-equipa"
+        },
+        {
+          "campoRef": "comandante-forca-policial",
+          "condicao": {
+            "id": "policiamento",
+            "quando": "sim"
+          }
         }
       ]
     },

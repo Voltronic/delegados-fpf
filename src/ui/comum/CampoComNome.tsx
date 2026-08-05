@@ -48,7 +48,7 @@ export function CampoComNome({ campo, jogoId, valoresCampos, nomeEquipaVisitada,
           nomeEquipaVisitada={nomeEquipaVisitada}
           nomeEquipaVisitante={nomeEquipaVisitante}
         />
-        {campo.tipo === 'presenca' && typeof valor === 'boolean' && (
+        {campo.tipo === 'presenca' && valor === true && (
           <Input
             placeholder="Nome"
             value={nomeDe(equipa) ?? ''}

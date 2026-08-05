@@ -18,7 +18,7 @@ export type TipoCampo =
   /** Como `sim-nao-com-numero`, mas em vez de "Não" a segunda opção é "Reunião" — decide-se na reunião preparatória, não há número a registar agora (ex.: minutos de countdown). */
   | 'sim-reuniao-com-numero'
   | 'selecao'
-  /** Presente/Ausente exige sempre o nome da pessoa associado — nunca basta o estado sozinho, para as duas respostas. */
+  /** Presente exige o nome da pessoa associado; Ausente basta por si só, sem nome nenhum a pedir. */
   | 'presenca'
   | 'escala-qualitativa'
   | 'lista-repetivel'

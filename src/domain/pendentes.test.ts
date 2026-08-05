@@ -371,7 +371,7 @@ describe('calcularPendentes', () => {
     expect(pendentes).toHaveLength(0)
   })
 
-  it('presença sem nome continua pendente, esteja presente ou ausente', () => {
+  it('presença: Presente sem nome continua pendente, Ausente basta por si só (sem nome nenhum a pedir)', () => {
     const guiao: Guiao = {
       id: 'g1',
       nome: 'Guião',
@@ -403,16 +403,7 @@ describe('calcularPendentes', () => {
         valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-imprensa', valor: false, estado: 'preenchido' }],
       }),
     )
-    expect(ausenteSemNome).toHaveLength(1)
-
-    const ausenteComNome = calcularPendentes(
-      baseParams({
-        guiao,
-        bibliotecaCampos,
-        valoresCampos: [{ id: 'v1', jogoId: 'j1', campoId: 'diretor-imprensa', valor: false, nome: 'João', estado: 'preenchido' }],
-      }),
-    )
-    expect(ausenteComNome).toHaveLength(0)
+    expect(ausenteSemNome).toHaveLength(0)
 
     const presenteComNome = calcularPendentes(
       baseParams({

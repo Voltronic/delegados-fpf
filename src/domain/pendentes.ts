@@ -67,7 +67,8 @@ function valorTemConteudo(campo: Campo, v: ValorCampo | undefined): boolean {
     return Array.isArray(v.valor) && v.valor.some((item) => item.trim() !== '')
   }
   if (campo.tipo === 'presenca') {
-    return typeof v.valor === 'boolean' && !!v.nome && v.nome.trim() !== ''
+    if (v.valor === false) return true
+    return v.valor === true && !!v.nome && v.nome.trim() !== ''
   }
   if (campo.tipo === 'assistencia') {
     const valor = v.valor as ValorAssistencia | null

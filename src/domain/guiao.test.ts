@@ -92,4 +92,39 @@ describe('textoPessoa', () => {
     ]
     expect(textoPessoa(g, s, [campoPorEquipa], valores, [], 'Porto', 'Braga')).toBe('Porto: Ana')
   })
+
+  describe('camposOrigem (vários campos combinados)', () => {
+    const campoArbitro: Campo = { id: 'arbitro', etiqueta: 'Árbitro / Associação', tipo: 'presenca' }
+    const campoQuartoArbitro: Campo = { id: 'quarto-arbitro', etiqueta: '4.º árbitro', tipo: 'presenca' }
+    const s = slide({
+      campos: [{ campoRef: 'arbitro' }, { campoRef: 'quarto-arbitro' }],
+      pessoa: { etiqueta: 'Nome do árbitro', camposOrigem: ['arbitro', 'quarto-arbitro'] },
+    })
+    const g: Guiao = { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [s] }
+
+    it('sem nenhum presente, cai na etiqueta por omissão', () => {
+      expect(textoPessoa(g, s, [campoArbitro, campoQuartoArbitro], [], [], 'Visitada', 'Visitante')).toBe('Nome do árbitro')
+    })
+
+    it('só o árbitro presente, mostra só o nome dele', () => {
+      const valores: ValorCampo[] = [{ id: 'v1', jogoId: 'j1', campoId: 'arbitro', valor: true, nome: 'Carlos Silva', estado: 'preenchido' }]
+      expect(textoPessoa(g, s, [campoArbitro, campoQuartoArbitro], valores, [], 'Visitada', 'Visitante')).toBe('Carlos Silva')
+    })
+
+    it('árbitro e 4.º árbitro presentes, junta os dois nomes', () => {
+      const valores: ValorCampo[] = [
+        { id: 'v1', jogoId: 'j1', campoId: 'arbitro', valor: true, nome: 'Carlos Silva', estado: 'preenchido' },
+        { id: 'v2', jogoId: 'j1', campoId: 'quarto-arbitro', valor: true, nome: 'Rui Costa', estado: 'preenchido' },
+      ]
+      expect(textoPessoa(g, s, [campoArbitro, campoQuartoArbitro], valores, [], 'Visitada', 'Visitante')).toBe('Carlos Silva · Rui Costa')
+    })
+
+    it('4.º árbitro marcado Ausente não entra, mesmo com nome já escrito antes', () => {
+      const valores: ValorCampo[] = [
+        { id: 'v1', jogoId: 'j1', campoId: 'arbitro', valor: true, nome: 'Carlos Silva', estado: 'preenchido' },
+        { id: 'v2', jogoId: 'j1', campoId: 'quarto-arbitro', valor: false, nome: 'Rui Costa', estado: 'preenchido' },
+      ]
+      expect(textoPessoa(g, s, [campoArbitro, campoQuartoArbitro], valores, [], 'Visitada', 'Visitante')).toBe('Carlos Silva')
+    })
+  })
 })

@@ -43,6 +43,12 @@ export interface PessoaSlide {
   /** Id de um `Campo` de presença (algures no guião) cujo(s) nome(s) capturado(s) substituem o texto estático. */
   campoOrigem?: string
   /**
+   * Como `campoOrigem`, mas combinando os nomes de vários campos de presença numa só linha (ex.:
+   * árbitro principal + 4.º árbitro) — cada um só entra se estiver marcado Presente com nome, tal
+   * como já acontece com `campoOrigem`. Usar em vez de `campoOrigem`, não junto.
+   */
+  camposOrigem?: string[]
+  /**
    * Texto a mostrar em vez do nome quando a condição do campo de origem resolve a "não" (ex.:
    * "Garantido pelas equipas médicas dos clubes") — evita mostrar um nome já capturado antes de a
    * condição ter sido respondida "não", que deixou de fazer sentido. Só relevante com `campoOrigem`
@@ -92,11 +98,21 @@ export function atribuirIdsSlides(slides: Slide[]): Slide[] {
   })
 }
 
+function formatarNomes(
+  nomes: { equipa?: 'visitada' | 'visitante'; nome: string }[],
+  nomeEquipaVisitada: string,
+  nomeEquipaVisitante: string,
+): string {
+  return nomes
+    .map((n) => (n.equipa ? `${n.equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}: ${n.nome}` : n.nome))
+    .join(' · ')
+}
+
 /**
- * Texto a mostrar por baixo do tema de um slide com `pessoa` — nome(s) já capturado(s) no campo de
- * origem, ou a etiqueta por omissão enquanto não há nome nenhum. Quando o campo de origem tem
+ * Texto a mostrar por baixo do tema de um slide com `pessoa` — nome(s) já capturado(s) no(s) campo(s)
+ * de origem, ou a etiqueta por omissão enquanto não há nome nenhum. Quando o campo de origem tem
  * `condicao` e esta resolve a "não", ignora qualquer nome já capturado (deixou de se aplicar) e usa
- * `pessoa.textoQuandoNao` em vez disso, se definido.
+ * `pessoa.textoQuandoNao` em vez disso, se definido — só se aplica com `campoOrigem` (singular).
  */
 export function textoPessoa(
   guiao: Guiao,
@@ -108,14 +124,20 @@ export function textoPessoa(
   nomeEquipaVisitante: string,
 ): string {
   const pessoa = slide.pessoa!
+
+  if (pessoa.camposOrigem) {
+    const nomes = pessoa.camposOrigem
+      .map((id) => encontrarCampoPorId(guiao, id, bibliotecaCampos))
+      .filter((c): c is Campo => !!c)
+      .flatMap((campo) => nomesCapturados(campo, valoresCampos))
+    if (nomes.length > 0) return formatarNomes(nomes, nomeEquipaVisitada, nomeEquipaVisitante)
+    return `${pessoa.etiqueta}${pessoa.multiplo ? ' (várias pessoas)' : ''}${pessoa.obrigatorio ? ' · obrigatório' : ''}`
+  }
+
   const campoOrigem = pessoa.campoOrigem ? encontrarCampoPorId(guiao, pessoa.campoOrigem, bibliotecaCampos) : undefined
   const condicaoNao = !!campoOrigem && avaliarCondicao(campoOrigem.condicao, condicoesJogo) === 'nao'
   const nomes = campoOrigem && !condicaoNao ? nomesCapturados(campoOrigem, valoresCampos) : []
-  if (nomes.length > 0) {
-    return nomes
-      .map((n) => (n.equipa ? `${n.equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}: ${n.nome}` : n.nome))
-      .join(' · ')
-  }
+  if (nomes.length > 0) return formatarNomes(nomes, nomeEquipaVisitada, nomeEquipaVisitante)
   if (condicaoNao && pessoa.textoQuandoNao) return pessoa.textoQuandoNao
   return `${pessoa.etiqueta}${pessoa.multiplo ? ' (várias pessoas)' : ''}${pessoa.obrigatorio ? ' · obrigatório' : ''}`
 }

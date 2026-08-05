@@ -483,7 +483,8 @@
       "ordem": 8,
       "tema": "Countdown e arbitragem",
       "pessoa": {
-        "etiqueta": "Nome do árbitro"
+        "etiqueta": "Nome do árbitro",
+        "campoOrigem": "arbitro-nome-associacao"
       },
       "bullets": [
         {

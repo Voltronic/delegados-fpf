@@ -13,6 +13,7 @@
     { "id": "minuto-silencio", "nome": "Minuto de silêncio ou outra ativação" },
     { "id": "presenca-relevante", "nome": "Presença relevante a referir (coordenador, avaliador, presidente)", "capturaNomes": true },
     { "id": "acoes-promocionais", "nome": "Existem ações promocionais (do clube ou da FPF)" },
-    { "id": "piso-fpf", "nome": "Jogo com Piso FPF e Linha LED" }
+    { "id": "piso-fpf", "nome": "Jogo com Piso FPF e Linha LED" },
+    { "id": "existe-observador", "nome": "Existe Observador", "campoOrigem": "observador" }
   ]
 }

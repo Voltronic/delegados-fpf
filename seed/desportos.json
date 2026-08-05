@@ -24,11 +24,29 @@
         { "id": "substituicao", "etiqueta": "Substituição" }
       ],
       "catalogoVerificacoes": [
-        { "id": "relvado", "etiqueta": "Relvado" },
-        { "id": "balizas", "etiqueta": "Balizas" },
+        { "id": "zona-estacionamento", "etiqueta": "Zona de estacionamento" },
+        { "id": "lugar-carro-observador", "etiqueta": "Lugar para carro do observador", "condicao": { "id": "existe-observador", "quando": "sim" } },
+        { "id": "sala-delegado-observador", "etiqueta": "Sala do Delegado/Observador" },
+        { "id": "balnearios", "etiqueta": "Balneários" },
+        { "id": "sala-controlo-antidopagem", "etiqueta": "Sala Controlo Anti-Doping" },
+        { "id": "posto-medico", "etiqueta": "Posto Médico com material", "condicao": { "id": "emergencia-externa", "quando": "nao" } },
+        { "id": "desfibrilhador", "etiqueta": "Existência de desfibrilhador", "condicao": { "id": "emergencia-externa", "quando": "nao" } },
+        { "id": "backdrop-flash", "etiqueta": "Existência de backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } },
+        { "id": "relvado", "etiqueta": "Relvado e marcações" },
+        { "id": "redes-balizas", "etiqueta": "Redes das balizas" },
         { "id": "publicidade-1a-linha", "etiqueta": "1.ª linha de publicidade" },
+        { "id": "bancos-principal-suplementar", "etiqueta": "Bancos (principal e suplementar)" },
+        { "id": "cabine-4-arbitro-cronometrista", "etiqueta": "Cabine do 4.º árbitro/mesa do cronometrista/comando do placard" },
         { "id": "ruido-visual", "etiqueta": "Ruído visual" },
-        { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } }
+        { "id": "placa-substituicao", "etiqueta": "Placa de substituição" },
+        { "id": "verificacao-var", "etiqueta": "VAR", "condicao": { "id": "var", "quando": "sim" } },
+        { "id": "procedimentos-seguranca", "etiqueta": "Procedimentos de segurança (controlo de ingressos e segregação de adeptos)" },
+        { "id": "venda-bebidas-alcoolicas", "etiqueta": "Venda de bebidas alcoólicas" },
+        { "id": "ambulancia", "etiqueta": "Requisitos médicos mínimos (Ambulância)", "condicao": { "id": "emergencia-externa", "quando": "sim" } },
+        { "id": "apanha-bolas", "etiqueta": "Equipa de apanha-bolas presente e com coletes" },
+        { "id": "presenca-forcas-seguranca", "etiqueta": "Presença das forças de segurança", "condicao": { "id": "policiamento", "quando": "sim" } },
+        { "id": "fotografos-reporteres-tv", "etiqueta": "Fotógrafos/Repórteres/Operadores de TV credenciados, com coletes e bem posicionados" },
+        { "id": "portoes-emergencia", "etiqueta": "Portões de emergência desobstruídos" }
       ]
     },
     {
@@ -44,9 +62,28 @@
       "registaEventos": false,
       "tiposEvento": [],
       "catalogoVerificacoes": [
-        { "id": "pavimento", "etiqueta": "Pavimento" },
-        { "id": "pavilhao", "etiqueta": "Pavilhão" },
-        { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } }
+        { "id": "zona-estacionamento", "etiqueta": "Zona de estacionamento" },
+        { "id": "lugar-carro-observador", "etiqueta": "Lugar para carro do observador", "condicao": { "id": "existe-observador", "quando": "sim" } },
+        { "id": "sala-delegado-observador", "etiqueta": "Sala do Delegado/Observador" },
+        { "id": "balnearios", "etiqueta": "Balneários" },
+        { "id": "sala-controlo-antidopagem", "etiqueta": "Sala Controlo Anti-Doping" },
+        { "id": "posto-medico", "etiqueta": "Posto Médico com material", "condicao": { "id": "emergencia-externa", "quando": "nao" } },
+        { "id": "desfibrilhador", "etiqueta": "Existência de desfibrilhador", "condicao": { "id": "emergencia-externa", "quando": "nao" } },
+        { "id": "backdrop-flash", "etiqueta": "Existência de backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } },
+        { "id": "pavimento", "etiqueta": "Pavimento e marcações" },
+        { "id": "redes-balizas", "etiqueta": "Redes das balizas" },
+        { "id": "zona-aquecimento", "etiqueta": "Zona de aquecimento demarcada" },
+        { "id": "publicidade-1a-linha", "etiqueta": "1.ª linha de publicidade" },
+        { "id": "bancos-principal-suplementar", "etiqueta": "Bancos (principal e suplementar)" },
+        { "id": "cabine-4-arbitro-cronometrista", "etiqueta": "Cabine do 4.º árbitro/mesa do cronometrista/comando do placard" },
+        { "id": "ruido-visual", "etiqueta": "Ruído visual" },
+        { "id": "procedimentos-seguranca", "etiqueta": "Procedimentos de segurança (controlo de ingressos e segregação de adeptos)" },
+        { "id": "venda-bebidas-alcoolicas", "etiqueta": "Venda de bebidas alcoólicas" },
+        { "id": "ambulancia", "etiqueta": "Requisitos médicos mínimos (Ambulância)", "condicao": { "id": "emergencia-externa", "quando": "sim" } },
+        { "id": "apanha-bolas", "etiqueta": "Equipa de apanha-bolas presente e com coletes" },
+        { "id": "presenca-forcas-seguranca", "etiqueta": "Presença das forças de segurança", "condicao": { "id": "policiamento", "quando": "sim" } },
+        { "id": "fotografos-reporteres-tv", "etiqueta": "Fotógrafos/Repórteres/Operadores de TV credenciados, com coletes e bem posicionados" },
+        { "id": "portoes-emergencia", "etiqueta": "Portões de emergência desobstruídos" }
       ]
     },
     {
@@ -63,9 +100,28 @@
       "registaEventos": false,
       "tiposEvento": [],
       "catalogoVerificacoes": [
-        { "id": "areia", "etiqueta": "Areia" },
-        { "id": "delimitacoes", "etiqueta": "Delimitações" },
-        { "id": "backdrop-flash", "etiqueta": "Backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } }
+        { "id": "zona-estacionamento", "etiqueta": "Zona de estacionamento" },
+        { "id": "lugar-carro-observador", "etiqueta": "Lugar para carro do observador", "condicao": { "id": "existe-observador", "quando": "sim" } },
+        { "id": "sala-delegado-observador", "etiqueta": "Sala do Delegado/Observador" },
+        { "id": "balnearios", "etiqueta": "Balneários" },
+        { "id": "sala-controlo-antidopagem", "etiqueta": "Sala Controlo Anti-Doping" },
+        { "id": "posto-medico", "etiqueta": "Posto Médico com material", "condicao": { "id": "emergencia-externa", "quando": "nao" } },
+        { "id": "desfibrilhador", "etiqueta": "Existência de desfibrilhador", "condicao": { "id": "emergencia-externa", "quando": "nao" } },
+        { "id": "backdrop-flash", "etiqueta": "Existência de backdrop da flash interview", "condicao": { "id": "flash", "quando": "sim" } },
+        { "id": "areia", "etiqueta": "Areia e marcações" },
+        { "id": "redes-balizas", "etiqueta": "Redes das balizas" },
+        { "id": "zona-aquecimento", "etiqueta": "Zona de aquecimento demarcada" },
+        { "id": "publicidade-1a-linha", "etiqueta": "1.ª linha de publicidade" },
+        { "id": "bancos-principal-suplementar", "etiqueta": "Bancos (principal e suplementar)" },
+        { "id": "cabine-4-arbitro-cronometrista", "etiqueta": "Cabine do 4.º árbitro/mesa do cronometrista/comando do placard" },
+        { "id": "ruido-visual", "etiqueta": "Ruído visual" },
+        { "id": "procedimentos-seguranca", "etiqueta": "Procedimentos de segurança (controlo de ingressos e segregação de adeptos)" },
+        { "id": "venda-bebidas-alcoolicas", "etiqueta": "Venda de bebidas alcoólicas" },
+        { "id": "ambulancia", "etiqueta": "Requisitos médicos mínimos (Ambulância)", "condicao": { "id": "emergencia-externa", "quando": "sim" } },
+        { "id": "apanha-bolas", "etiqueta": "Equipa de apanha-bolas presente e com coletes" },
+        { "id": "presenca-forcas-seguranca", "etiqueta": "Presença das forças de segurança", "condicao": { "id": "policiamento", "quando": "sim" } },
+        { "id": "fotografos-reporteres-tv", "etiqueta": "Fotógrafos/Repórteres/Operadores de TV credenciados, com coletes e bem posicionados" },
+        { "id": "portoes-emergencia", "etiqueta": "Portões de emergência desobstruídos" }
       ]
     }
   ]

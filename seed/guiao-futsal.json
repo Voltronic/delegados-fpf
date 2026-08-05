@@ -354,6 +354,13 @@
         {
           "texto": "Quem será o técnico de limpeza",
           "descricao": "Escovinha"
+        },
+        {
+          "texto": "Estão reunidas todas as condições para o funcionamento integral do VR?",
+          "condicao": {
+            "id": "vr",
+            "quando": "sim"
+          }
         }
       ],
       "campos": [

@@ -77,6 +77,7 @@
         { "id": "bancos-principal-suplementar", "etiqueta": "Bancos (principal e suplementar)" },
         { "id": "cabine-4-arbitro-cronometrista", "etiqueta": "Cabine do 4.º árbitro/mesa do cronometrista/comando do placard" },
         { "id": "ruido-visual", "etiqueta": "Ruído visual" },
+        { "id": "verificacao-vr", "etiqueta": "VR", "condicao": { "id": "vr", "quando": "sim" } },
         { "id": "procedimentos-seguranca", "etiqueta": "Procedimentos de segurança (controlo de ingressos e segregação de adeptos)" },
         { "id": "venda-bebidas-alcoolicas", "etiqueta": "Venda de bebidas alcoólicas" },
         { "id": "ambulancia", "etiqueta": "Requisitos médicos mínimos (Ambulância)", "condicao": { "id": "emergencia-externa", "quando": "sim" } },

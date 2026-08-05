@@ -353,7 +353,6 @@
       "tema": "Diretor de Campo",
       "pessoa": {
         "etiqueta": "Nome",
-        "obrigatorio": true,
         "campoOrigem": "diretor-campo"
       },
       "bullets": [

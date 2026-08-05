@@ -5,6 +5,7 @@ import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
 import logoFpf from '@/assets/fpf-logo.png'
 import { correspondePesquisa, formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { NovoJogoDialog } from './NovoJogoDialog'
+import { RegulamentoOverlay } from '@/ui/regulamentos/RegulamentoOverlay'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,7 +21,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CalendarClock, MapPin, Search, Settings, Trash2, X } from 'lucide-react'
+import { CalendarClock, FileText, MapPin, Search, Settings, Trash2, X } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
@@ -34,8 +35,12 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
   const clubes = useLiveQuery(() => db.clubes.toArray())
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const competicoes = useLiveQuery(() => db.competicoes.toArray())
+  const regulamentos = useLiveQuery(() => db.regulamentos.toArray())
   const [aEliminar, setAEliminar] = useState<string | null>(null)
   const [pesquisa, setPesquisa] = useState('')
+  const [aVerRegulamentoDe, setAVerRegulamentoDe] = useState<string | null>(null)
+
+  const competicoesComRegulamento = new Set(regulamentos?.map((r) => r.competicaoId))
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
@@ -140,6 +145,19 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
                   </CardTitle>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
+                    {competicoesComRegulamento.has(jogo.competicaoId) && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Ver regulamento"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setAVerRegulamentoDe(jogo.competicaoId)
+                        }}
+                      >
+                        <FileText className="size-3.5" />
+                      </Button>
+                    )}
                     <AlertDialog open={aEliminar === jogo.id} onOpenChange={(v) => setAEliminar(v ? jogo.id : null)}>
                       <AlertDialogTrigger asChild>
                         <Button
@@ -186,6 +204,8 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
           </Card>
         ))}
       </div>
+
+      {aVerRegulamentoDe && <RegulamentoOverlay competicaoId={aVerRegulamentoDe} onFechar={() => setAVerRegulamentoDe(null)} />}
     </div>
   )
 }

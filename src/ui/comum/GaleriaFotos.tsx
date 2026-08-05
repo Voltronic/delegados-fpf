@@ -4,6 +4,7 @@ import { db } from '@/adapters/storage/db'
 import { guardarFoto, eliminarFoto } from '@/adapters/storage/fotos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { nomeFoto } from '@/domain/formatacao'
+import { PreviewImagem } from './PreviewImagem'
 import { Button } from '@/components/ui/button'
 import { Camera, ImagePlus, X } from 'lucide-react'
 
@@ -58,6 +59,7 @@ export function GaleriaFotos({ jogoId, fotoIds, onAlterar }: GaleriaFotosProps) 
 
 function MiniaturaFoto({ blob, numero, onRemover }: { blob: Blob; numero: number; onRemover: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
+  const [aVerGrande, setAVerGrande] = useState(false)
 
   useEffect(() => {
     const objectUrl = URL.createObjectURL(blob)
@@ -67,7 +69,11 @@ function MiniaturaFoto({ blob, numero, onRemover }: { blob: Blob; numero: number
 
   return (
     <div className="group relative size-16 overflow-hidden rounded-md border">
-      {url && <img src={url} alt={nomeFoto(numero)} className="size-full object-cover" />}
+      {url && (
+        <button type="button" onClick={() => setAVerGrande(true)} aria-label={`Ver ${nomeFoto(numero)} em grande`} className="block size-full">
+          <img src={url} alt={nomeFoto(numero)} className="size-full object-cover" />
+        </button>
+      )}
       <span className="bg-background/80 absolute bottom-0 left-0 px-1 text-[10px] font-medium">
         {nomeFoto(numero)}
       </span>
@@ -79,6 +85,7 @@ function MiniaturaFoto({ blob, numero, onRemover }: { blob: Blob; numero: number
       >
         <X className="size-3" />
       </button>
+      {aVerGrande && url && <PreviewImagem url={url} etiqueta={nomeFoto(numero)} onFechar={() => setAVerGrande(false)} />}
     </div>
   )
 }

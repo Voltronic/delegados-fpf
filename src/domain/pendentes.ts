@@ -19,7 +19,7 @@ import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo, PontoValidar, Verificacao } from './jogo'
 
-export type CategoriaPendente = 'campos-guiao' | 'campos-competicao' | 'procedimentos' | 'pontos-validar' | 'verificacoes' | 'dependentes-confirmacao'
+export type CategoriaPendente = 'campos-guiao' | 'campos-competicao' | 'procedimentos' | 'pontos-validar' | 'verificacoes'
 
 export interface ItemPendente {
   id: string
@@ -165,14 +165,15 @@ export function campoPreenchido(campo: Campo, valores: ValorCampo[], verificacoe
  */
 function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes, slideTema?: string): ItemPendente[] {
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
-  if (estadoCondicao === 'nao') return []
+  // Indeterminado não aparece como pendente do campo — a condição por responder já aparece,
+  // diretamente e de forma acionável, na secção "Condições da Reunião" do painel de Pendentes.
+  if (estadoCondicao === 'nao' || estadoCondicao === 'indeterminado') return []
 
-  const categoria: CategoriaPendente =
-    estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : campo.universal ? 'procedimentos' : 'campos-guiao'
+  const categoria: CategoriaPendente = campo.universal ? 'procedimentos' : 'campos-guiao'
   const base = {
     categoria,
     descricao: etiqueta,
-    bloqueiaFecho: categoria !== 'dependentes-confirmacao',
+    bloqueiaFecho: true,
     campo,
     momento: campo.momento ?? 'pre',
     slideTema,
@@ -202,7 +203,7 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
 function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: string, p: ParametrosPendentes, slideTema?: string): ItemPendente[] {
   if (!campo.confirmacaoPos) return []
   const estadoCondicao = avaliarCondicao(campo.condicao, p.condicoesJogo)
-  if (estadoCondicao === 'nao') return []
+  if (estadoCondicao === 'nao' || estadoCondicao === 'indeterminado') return []
 
   const valor = p.valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)
   if (!valor || valor.estado !== 'preenchido') return []
@@ -221,14 +222,13 @@ function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: strin
     return []
   }
 
-  const categoria: CategoriaPendente =
-    estadoCondicao === 'indeterminado' ? 'dependentes-confirmacao' : campo.universal ? 'procedimentos' : 'campos-guiao'
+  const categoria: CategoriaPendente = campo.universal ? 'procedimentos' : 'campos-guiao'
   return [
     {
       id: `${idPrefixo}:${campo.id}:confirmacao-pos`,
       categoria,
       descricao: `${etiqueta} — confirmar como correu`,
-      bloqueiaFecho: categoria !== 'dependentes-confirmacao',
+      bloqueiaFecho: true,
       campo,
       momento: 'pos',
       confirmacaoPos: true,
@@ -322,7 +322,6 @@ export function agruparPendentesPorCategoria(pendentes: ItemPendente[]): Record<
     procedimentos: pendentes.filter((p) => p.categoria === 'procedimentos'),
     'pontos-validar': pendentes.filter((p) => p.categoria === 'pontos-validar'),
     verificacoes: pendentes.filter((p) => p.categoria === 'verificacoes'),
-    'dependentes-confirmacao': pendentes.filter((p) => p.categoria === 'dependentes-confirmacao'),
   }
 }
 

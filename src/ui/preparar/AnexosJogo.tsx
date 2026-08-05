@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
 import { escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
+import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -65,6 +66,7 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
 
 function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
+  const [aVerGrande, setAVerGrande] = useState(false)
 
   useEffect(() => {
     const objectUrl = URL.createObjectURL(anexo.ficheiro)
@@ -74,7 +76,11 @@ function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () =>
 
   return (
     <div className="group relative w-28 overflow-hidden rounded-md border">
-      {url && <img src={url} alt={anexo.etiqueta} className="h-28 w-28 object-cover" />}
+      {url && (
+        <button type="button" onClick={() => setAVerGrande(true)} aria-label={`Ver ${anexo.etiqueta} em grande`} className="block">
+          <img src={url} alt={anexo.etiqueta} className="h-28 w-28 object-cover" />
+        </button>
+      )}
       <p className="truncate p-1 text-xs">{anexo.etiqueta}</p>
       <button
         type="button"
@@ -84,6 +90,7 @@ function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () =>
       >
         <Trash2 className="size-3" />
       </button>
+      {aVerGrande && url && <PreviewImagem url={url} etiqueta={anexo.etiqueta} onFechar={() => setAVerGrande(false)} />}
     </div>
   )
 }

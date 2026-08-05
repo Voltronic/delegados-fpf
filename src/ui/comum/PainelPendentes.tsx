@@ -1,9 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { agruparCamposGuiaoPorSlide, agruparCamposPorMomento, agruparPendentesPorCategoria, calcularPendentes, type ItemPendente } from '@/domain/pendentes'
+import { condicoesReferenciadas } from '@/domain/resolucaoGuiao'
 import type { MomentoCampo } from '@/domain/campo'
+import type { Condicao } from '@/domain/condicao'
 import { cn } from '@/lib/utils'
 import { CampoPendente } from './CampoPendente'
+import { CondicaoPendente } from './CondicaoPendente'
 import { ConfirmacaoAcoesPendente, ConfirmacaoComposicaoPendente } from './ConfirmacaoAcoesPendente'
 import { PontoValidarPendente } from './PontoValidarPendente'
 import { VerificacaoPendente } from './VerificacaoPendente'
@@ -39,12 +42,13 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
     const desporto = await db.desportos.get(competicao.desportoId)
     if (!desporto) return null
 
-    const [valoresCampos, verificacoes, pontosValidar, condicoesJogo, bibliotecaCampos, equipas, clubes] = await Promise.all([
+    const [valoresCampos, verificacoes, pontosValidar, condicoesJogo, bibliotecaCampos, bibliotecaCondicoes, equipas, clubes] = await Promise.all([
       db.valoresCampos.where('jogoId').equals(jogoId).toArray(),
       db.verificacoes.where('jogoId').equals(jogoId).toArray(),
       db.pontosValidar.where('jogoId').equals(jogoId).toArray(),
       db.condicoesJogo.where('jogoId').equals(jogoId).toArray(),
       db.campos.toArray(),
+      db.condicoes.toArray(),
       db.equipas.toArray(),
       db.clubes.toArray(),
     ])
@@ -66,27 +70,42 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
       condicoesJogo,
     })
 
+    function estadoDe(condicaoId: string, equipa?: 'visitada' | 'visitante') {
+      return condicoesJogo.find((c) => c.condicaoId === condicaoId && c.equipa === equipa)?.estado ?? 'indeterminado'
+    }
+
+    const condicoesPorConfirmar = condicoesReferenciadas(jogo.guiaoCongelado)
+      .filter((id) => {
+        const condicao = bibliotecaCondicoes.find((c) => c.id === id)
+        return !condicao?.campoOrigem || condicao.mostrarNaReuniao
+      })
+      .map((id) => bibliotecaCondicoes.find((c) => c.id === id))
+      .filter((c): c is Condicao => !!c)
+      .filter((condicao) =>
+        condicao.ambito === 'por-equipa'
+          ? estadoDe(condicao.id, 'visitada') === 'indeterminado' || estadoDe(condicao.id, 'visitante') === 'indeterminado'
+          : estadoDe(condicao.id) === 'indeterminado',
+      )
+
     return {
       pendentes,
       valoresCampos,
+      condicoesJogo,
+      bibliotecaCampos,
+      condicoesPorConfirmar,
       nomeEquipaVisitada: nomeEquipa(jogo.equipaVisitadaId),
       nomeEquipaVisitante: nomeEquipa(jogo.equipaVisitanteId),
     }
   }, [jogoId])
 
-  if (!dados || dados.pendentes.length === 0) return null
+  if (!dados || (dados.pendentes.length === 0 && dados.condicoesPorConfirmar.length === 0)) return null
 
-  const { pendentes, valoresCampos, nomeEquipaVisitada, nomeEquipaVisitante } = dados
+  const { pendentes, valoresCampos, condicoesJogo, bibliotecaCampos, condicoesPorConfirmar, nomeEquipaVisitada, nomeEquipaVisitante } = dados
   const porMomento = agruparCamposPorMomento(pendentes)
-  const {
-    'pontos-validar': pontosValidar,
-    verificacoes,
-    'dependentes-confirmacao': dependentes,
-  } = agruparPendentesPorCategoria(pendentes)
+  const { 'pontos-validar': pontosValidar, verificacoes } = agruparPendentesPorCategoria(pendentes)
   const totalBloqueante = pendentes.filter((p) => p.bloqueiaFecho).length
 
-  const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; tipo: 'campos' | 'pontos-validar' | 'verificacoes' | 'so-texto' }[] = [
-    { chave: 'dependentes-confirmacao', rotulo: 'Dependentes de confirmação', itens: dependentes, tipo: 'so-texto' },
+  const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; tipo: 'campos' | 'pontos-validar' | 'verificacoes' }[] = [
     { chave: 'pontos-validar', rotulo: 'Pontos a validar', itens: pontosValidar, tipo: 'pontos-validar' },
     { chave: 'verificacoes', rotulo: 'Verificações', itens: verificacoes, tipo: 'verificacoes' },
     ...(['pre', 'jogo', 'pos'] as const).map((momento) => ({
@@ -136,6 +155,27 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
         <Badge variant={totalBloqueante > 0 ? 'destructive' : 'secondary'}>{totalBloqueante} por obter</Badge>
       </div>
       <Accordion type="single" collapsible>
+        {condicoesPorConfirmar.length > 0 && (
+          <AccordionItem value="condicoes-por-confirmar">
+            <AccordionTrigger className="text-sm">Condições da Reunião por confirmar ({condicoesPorConfirmar.length})</AccordionTrigger>
+            <AccordionContent>
+              <div className="flex flex-col gap-3 text-sm">
+                {condicoesPorConfirmar.map((condicao) => (
+                  <CondicaoPendente
+                    key={condicao.id}
+                    jogoId={jogoId}
+                    condicao={condicao}
+                    condicoesJogo={condicoesJogo}
+                    valoresCampos={valoresCampos}
+                    bibliotecaCampos={bibliotecaCampos}
+                    nomeEquipaVisitada={nomeEquipaVisitada}
+                    nomeEquipaVisitante={nomeEquipaVisitante}
+                  />
+                ))}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
         {secoes.map(({ chave, rotulo, itens, tipo }) => {
           if (itens.length === 0) return null
           return (
@@ -221,15 +261,6 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                     {itens.map((item) => (
                       <li key={item.id}>
                         <VerificacaoPendente jogoId={jogoId} itemId={item.itemVerificacao!.id} etiqueta={item.itemVerificacao!.etiqueta} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {tipo === 'so-texto' && (
-                  <ul className="flex flex-col gap-3 text-sm">
-                    {itens.map((item) => (
-                      <li key={item.id} className="text-muted-foreground">
-                        {item.descricao}
                       </li>
                     ))}
                   </ul>

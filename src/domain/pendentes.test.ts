@@ -135,8 +135,7 @@ describe('calcularPendentes', () => {
     const bibliotecaCampos: Campo[] = [{ id: 'var-nome', etiqueta: 'VAR', tipo: 'texto' }]
 
     const semCondicao = calcularPendentes(baseParams({ guiao, bibliotecaCampos, condicoesJogo: [] }))
-    expect(semCondicao[0]!.categoria).toBe('dependentes-confirmacao')
-    expect(semCondicao[0]!.bloqueiaFecho).toBe(false)
+    expect(semCondicao).toHaveLength(0)
 
     const condicaoNao = calcularPendentes(
       baseParams({ guiao, bibliotecaCampos, condicoesJogo: [{ id: 'cj1', jogoId: 'j1', condicaoId: 'var', estado: 'nao' }] }),

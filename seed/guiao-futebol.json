@@ -159,7 +159,8 @@
         "quando": "sim"
       },
       "pessoa": {
-        "etiqueta": "Nome do comandante"
+        "etiqueta": "Nome do comandante",
+        "campoOrigem": "comandante-forca-policial"
       },
       "bullets": [
         {

@@ -68,22 +68,20 @@ interface LinhaVerificacaoProps {
 function LinhaVerificacao({ jogoId, itemId, etiqueta, estado, nota, fotos, verificacaoId }: LinhaVerificacaoProps) {
   return (
     <div className="flex flex-col gap-2 border-b pb-3 last:border-b-0 last:pb-0">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">{etiqueta}</span>
-        <div className="flex gap-1">
-          {ESTADOS.map((e) => (
-            <Button
-              key={e.valor}
-              type="button"
-              size="sm"
-              variant={estado === e.valor ? 'default' : 'outline'}
-              className={cn(estado === e.valor && e.valor === 'anomalia' && 'bg-destructive text-destructive-foreground')}
-              onClick={() => definirEstadoVerificacao(jogoId, itemId, e.valor)}
-            >
-              {e.etiqueta}
-            </Button>
-          ))}
-        </div>
+      <span className="text-sm font-medium">{etiqueta}</span>
+      <div className="flex flex-wrap gap-1">
+        {ESTADOS.map((e) => (
+          <Button
+            key={e.valor}
+            type="button"
+            size="sm"
+            variant={estado === e.valor ? 'default' : 'outline'}
+            className={cn(estado === e.valor && e.valor === 'anomalia' && 'bg-destructive text-destructive-foreground')}
+            onClick={() => definirEstadoVerificacao(jogoId, itemId, e.valor)}
+          >
+            {e.etiqueta}
+          </Button>
+        ))}
       </div>
 
       {estado === 'anomalia' && (

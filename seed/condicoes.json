@@ -7,7 +7,7 @@
     { "id": "mvp", "nome": "Jogo com MVP" },
     { "id": "flash", "nome": "Media (Flash Interview, Super Flash, Pré-Jogo,...)", "campoOrigem": "flash-local", "mostrarNaReuniao": true },
     { "id": "diretor-imprensa", "nome": "Existe Diretor de Comunicação", "ambito": "por-equipa", "campoOrigem": "diretor-imprensa" },
-    { "id": "policiamento", "nome": "Policiamento obrigatório", "campoOrigem": "policiamento-obrigatorio", "mostrarNaReuniao": true },
+    { "id": "policiamento", "nome": "Policiamento", "campoOrigem": "policiamento-obrigatorio", "mostrarNaReuniao": true },
     { "id": "emergencia-externa", "nome": "Emergência médica por entidade externa (não pelas equipas)" },
     { "id": "identificacao", "nome": "Momento de identificação" },
     { "id": "minuto-silencio", "nome": "Minuto de silêncio ou outra ativação" },

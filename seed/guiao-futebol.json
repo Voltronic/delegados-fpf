@@ -60,6 +60,13 @@
             "id": "policiamento",
             "quando": "sim"
           }
+        },
+        {
+          "campoRef": "responsavel-emergencia-medica",
+          "condicao": {
+            "id": "emergencia-externa",
+            "quando": "sim"
+          }
         }
       ]
     },
@@ -225,7 +232,8 @@
       "tema": "Emergência Médica",
       "pessoa": {
         "etiqueta": "Nome / responsável",
-        "descricao": "Pode ser garantido pelas equipas"
+        "descricao": "Pode ser garantido pelas equipas",
+        "campoOrigem": "responsavel-emergencia-medica"
       },
       "bullets": [
         {

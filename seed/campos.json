@@ -179,6 +179,11 @@
       "tipo": "presenca"
     },
     {
+      "id": "responsavel-emergencia-medica",
+      "etiqueta": "Responsável da Emergência Médica",
+      "tipo": "presenca"
+    },
+    {
       "id": "quarto-arbitro",
       "etiqueta": "4.º árbitro / Associação",
       "tipo": "presenca"
@@ -240,7 +245,7 @@
     },
     {
       "id": "policiamento-obrigatorio",
-      "etiqueta": "Policiamento obrigatório",
+      "etiqueta": "Policiamento",
       "tipo": "policiamento",
       "opcoes": [
         "PSP",

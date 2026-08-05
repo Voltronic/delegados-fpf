@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarNumeroJogoInput } from './formatacao'
+import { correspondePesquisa, formatarNumeroJogoInput } from './formatacao'
 
 describe('formatarNumeroJogoInput', () => {
   it('insere os pontos nas posições certas (3-2-3-1) à medida que se escreve', () => {
@@ -22,5 +22,34 @@ describe('formatarNumeroJogoInput', () => {
 
   it('string vazia dá string vazia', () => {
     expect(formatarNumeroJogoInput('')).toBe('')
+  })
+})
+
+describe('correspondePesquisa', () => {
+  const campos = ['Liga BPI', 'Nº 2', 'Jornada 4', 'Porto', 'Braga', '03/08/2026, 19:00', 'Estádio do Dragão', 'Reunião']
+
+  it('termo vazio corresponde sempre', () => {
+    expect(correspondePesquisa('', campos)).toBe(true)
+    expect(correspondePesquisa('   ', campos)).toBe(true)
+  })
+
+  it('encontra por qualquer campo, não só o primeiro', () => {
+    expect(correspondePesquisa('Braga', campos)).toBe(true)
+    expect(correspondePesquisa('Dragão', campos)).toBe(true)
+    expect(correspondePesquisa('Reunião', campos)).toBe(true)
+  })
+
+  it('ignora maiúsculas/minúsculas e acentos', () => {
+    expect(correspondePesquisa('braga', campos)).toBe(true)
+    expect(correspondePesquisa('DRAGAO', campos)).toBe(true)
+    expect(correspondePesquisa('estadio', campos)).toBe(true)
+  })
+
+  it('não corresponde a texto ausente de todos os campos', () => {
+    expect(correspondePesquisa('Benfica', campos)).toBe(false)
+  })
+
+  it('ignora campos nulos/indefinidos na lista', () => {
+    expect(correspondePesquisa('Porto', ['Porto', null, undefined])).toBe(true)
   })
 })

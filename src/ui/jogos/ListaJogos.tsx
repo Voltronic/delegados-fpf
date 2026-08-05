@@ -3,11 +3,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
 import logoFpf from '@/assets/fpf-logo.png'
-import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
+import { correspondePesquisa, formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { NovoJogoDialog } from './NovoJogoDialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CalendarClock, MapPin, Settings, Trash2 } from 'lucide-react'
+import { CalendarClock, MapPin, Search, Settings, Trash2, X } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
@@ -34,6 +35,7 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const competicoes = useLiveQuery(() => db.competicoes.toArray())
   const [aEliminar, setAEliminar] = useState<string | null>(null)
+  const [pesquisa, setPesquisa] = useState('')
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
@@ -49,6 +51,19 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
     await definirFaseAoAbrir(jogoId)
     onAbrirJogo(jogoId)
   }
+
+  const jogosFiltrados = jogos?.filter((jogo) =>
+    correspondePesquisa(pesquisa, [
+      nomeCompeticao(jogo.competicaoId),
+      jogo.numero,
+      jogo.jornada,
+      nomeEquipa(jogo.equipaVisitadaId),
+      nomeEquipa(jogo.equipaVisitanteId),
+      formatarDataHora(jogo.dataHora),
+      jogo.estadio,
+      rotuloFase(jogo.fase),
+    ]),
+  )
 
   return (
     <div
@@ -69,6 +84,30 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
       </div>
       <NovoJogoDialog onCriado={onAbrirJogo} />
 
+      {jogos !== undefined && jogos.length > 0 && (
+        <div className="relative">
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+          <Input
+            value={pesquisa}
+            onChange={(e) => setPesquisa(e.target.value)}
+            placeholder="Pesquisar jogos…"
+            aria-label="Pesquisar jogos"
+            className="bg-muted h-11 rounded-full border-none pl-10 pr-10"
+          />
+          {pesquisa && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Limpar pesquisa"
+              onClick={() => setPesquisa('')}
+              className="absolute top-1/2 right-2 -translate-y-1/2"
+            >
+              <X className="size-3.5" />
+            </Button>
+          )}
+        </div>
+      )}
+
       {jogos?.length === 0 && (
         <Card className="border-dashed">
           <CardContent className="text-muted-foreground py-10 text-center text-sm">
@@ -77,8 +116,16 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
         </Card>
       )}
 
+      {jogos && jogos.length > 0 && jogosFiltrados?.length === 0 && (
+        <Card className="border-dashed">
+          <CardContent className="text-muted-foreground py-10 text-center text-sm">
+            Nenhum jogo encontrado para “{pesquisa}”.
+          </CardContent>
+        </Card>
+      )}
+
       <div className="flex flex-col gap-3">
-        {jogos?.map((jogo) => (
+        {jogosFiltrados?.map((jogo) => (
           <Card key={jogo.id} className="cursor-pointer rounded-lg transition-colors hover:bg-accent/50">
             <CardHeader onClick={() => abrirJogo(jogo.id)}>
               <div className="flex flex-col gap-2">

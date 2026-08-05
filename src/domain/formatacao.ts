@@ -49,6 +49,21 @@ export function slugificar(texto: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+function normalizarParaPesquisa(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+}
+
+/** Verdadeiro se `termo` aparece em qualquer um de `campos` (sem distinguir maiúsculas/acentos). Termo vazio corresponde sempre. */
+export function correspondePesquisa(termo: string, campos: (string | null | undefined)[]): boolean {
+  const termoNormalizado = normalizarParaPesquisa(termo).trim()
+  if (!termoNormalizado) return true
+  const textoPesquisavel = normalizarParaPesquisa(campos.filter((c): c is string => !!c).join(' '))
+  return textoPesquisavel.includes(termoNormalizado)
+}
+
 /** "100 (50)" com adeptos visitantes, só "100" sem eles — nunca "100 (—)" nem parênteses vazios. */
 export function formatarAssistencia(valor: ValorAssistencia | null | undefined): string {
   if (!valor || valor.total === null) return ''

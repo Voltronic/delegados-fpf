@@ -116,7 +116,7 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
       {jogos?.length === 0 && (
         <Card className="border-dashed">
           <CardContent className="text-muted-foreground py-10 text-center text-sm">
-            Ainda não há jogos. Cria o primeiro com o botão acima.
+            Ainda não há jogos. Cria o primeiro com o botão abaixo.
           </CardContent>
         </Card>
       )}

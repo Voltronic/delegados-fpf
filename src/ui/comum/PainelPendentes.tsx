@@ -186,7 +186,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
               <AccordionContent>
                 {tipo === 'campos' && (
                   <div className="flex flex-col gap-3">
-                    {(['campos-competicao', 'dados-jogo', 'procedimentos', 'campos-guiao'] as const).map((categoria) => {
+                    {(['procedimentos', 'campos-competicao', 'dados-jogo', 'campos-guiao'] as const).map((categoria) => {
                       const doGrupo =
                         categoria === 'dados-jogo'
                           ? itens.filter((item) => item.categoria === 'campos-guiao' && item.campo && item.slideTema === TEMA_DADOS_JOGO)

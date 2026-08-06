@@ -3,6 +3,7 @@ import { importarSeedSeNecessario } from '@/adapters/storage/seedImport'
 import { ListaJogos } from '@/ui/jogos/ListaJogos'
 import { EcraJogo } from '@/ui/jogo/EcraJogo'
 import { EcraConfiguracao } from '@/ui/configuracao/EcraConfiguracao'
+import logoFpf from '@/assets/fpf-logo.png'
 
 export function App() {
   const [pronto, setPronto] = useState(false)
@@ -29,7 +30,8 @@ export function App() {
 
   if (!pronto) {
     return (
-      <div className="flex min-h-svh items-center justify-center">
+      <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-4 p-6">
+        <img src={logoFpf} alt="" className="h-40 w-auto" />
         <p className="text-muted-foreground text-sm">A preparar…</p>
       </div>
     )

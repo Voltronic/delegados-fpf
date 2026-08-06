@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
-import { escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
+import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
+import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Trash2, Paperclip } from 'lucide-react'
+import { Trash2, Camera, ImagePlus, FileText } from 'lucide-react'
 import type { Anexo } from '@/domain/jogo'
 
 interface AnexosJogoProps {
@@ -16,47 +17,97 @@ interface AnexosJogoProps {
 
 export function AnexosJogo({ jogoId }: AnexosJogoProps) {
   const anexos = useLiveQuery(() => db.anexos.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const inputPdfRef = useRef<HTMLInputElement>(null)
   const [etiqueta, setEtiqueta] = useState('')
   const [aImportar, setAImportar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  async function adicionar() {
-    if (!etiqueta.trim()) return
+  async function adicionar(ficheiro: Blob) {
     setAImportar(true)
     setErro(null)
     try {
-      const blob = await escolherFotoDaGaleria()
-      await adicionarAnexo(jogoId, etiqueta.trim(), blob)
+      await adicionarAnexo(jogoId, etiqueta.trim(), ficheiro)
       setEtiqueta('')
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível importar o anexo')
+      setErro(e instanceof Error ? e.message : 'Não foi possível importar o documento')
     } finally {
       setAImportar(false)
+    }
+  }
+
+  async function adicionarFoto(origem: 'camara' | 'galeria') {
+    try {
+      const blob = origem === 'camara' ? await capturarFotoComCamara() : await escolherFotoDaGaleria()
+      await adicionar(blob)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível obter a foto')
     }
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Anexos do jogo</CardTitle>
-        <CardDescription>Maquetes, plantas, cartazes — consultáveis em qualquer modo.</CardDescription>
+        <CardTitle>Documentos do jogo</CardTitle>
+        <CardDescription>Maquetes, plantas, cartazes, PDFs — consultáveis em qualquer modo.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <Input
             placeholder="Etiqueta (ex.: Equipa visitada)…"
             value={etiqueta}
             onChange={(e) => setEtiqueta(e.target.value)}
           />
-          <Button type="button" onClick={adicionar} disabled={!etiqueta.trim() || aImportar} className="gap-1">
-            <Paperclip className="size-4" />
-            {aImportar ? 'A importar…' : 'Escolher'}
-          </Button>
+          <input
+            ref={inputPdfRef}
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={(e) => {
+              const ficheiro = e.target.files?.[0]
+              e.target.value = ''
+              if (ficheiro) adicionar(ficheiro)
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!etiqueta.trim() || aImportar}
+              onClick={() => adicionarFoto('camara')}
+              className="gap-1"
+            >
+              <Camera className="size-4" />
+              Câmara
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!etiqueta.trim() || aImportar}
+              onClick={() => adicionarFoto('galeria')}
+              className="gap-1"
+            >
+              <ImagePlus className="size-4" />
+              Galeria
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!etiqueta.trim() || aImportar}
+              onClick={() => inputPdfRef.current?.click()}
+              className="gap-1"
+            >
+              <FileText className="size-4" />
+              PDF
+            </Button>
+          </div>
         </div>
         {erro && <p className="text-destructive text-sm">{erro}</p>}
 
         <div className="flex flex-wrap gap-3">
-          {anexos?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem anexos.</p>}
+          {anexos?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem documentos.</p>}
           {anexos?.map((anexo) => <MiniaturaAnexo key={anexo.id} anexo={anexo} onEliminar={() => eliminarAnexo(anexo.id)} />)}
         </div>
       </CardContent>
@@ -67,6 +118,7 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
 function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
   const [aVerGrande, setAVerGrande] = useState(false)
+  const ePdf = anexo.ficheiro.type === 'application/pdf'
 
   useEffect(() => {
     const objectUrl = URL.createObjectURL(anexo.ficheiro)
@@ -78,7 +130,13 @@ function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () =>
     <div className="group relative w-28 overflow-hidden rounded-md border">
       {url && (
         <button type="button" onClick={() => setAVerGrande(true)} aria-label={`Ver ${anexo.etiqueta} em grande`} className="block">
-          <img src={url} alt={anexo.etiqueta} className="h-28 w-28 object-cover" />
+          {ePdf ? (
+            <div className="bg-muted flex h-28 w-28 items-center justify-center">
+              <FileText className="text-muted-foreground size-10" />
+            </div>
+          ) : (
+            <img src={url} alt={anexo.etiqueta} className="h-28 w-28 object-cover" />
+          )}
         </button>
       )}
       <p className="truncate p-1 text-xs">{anexo.etiqueta}</p>
@@ -90,7 +148,8 @@ function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () =>
       >
         <Trash2 className="size-3" />
       </button>
-      {aVerGrande && url && <PreviewImagem url={url} etiqueta={anexo.etiqueta} onFechar={() => setAVerGrande(false)} />}
+      {aVerGrande && url && ePdf && <PreviewPdf url={url} etiqueta={anexo.etiqueta} onFechar={() => setAVerGrande(false)} />}
+      {aVerGrande && url && !ePdf && <PreviewImagem url={url} etiqueta={anexo.etiqueta} onFechar={() => setAVerGrande(false)} />}
     </div>
   )
 }

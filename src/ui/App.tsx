@@ -31,7 +31,7 @@ export function App() {
   if (!pronto) {
     return (
       <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-4 p-6">
-        <img src={logoFpf} alt="" className="h-40 w-auto" />
+        <img src={logoFpf} alt="" className="h-28 w-auto" />
         <p className="text-muted-foreground text-sm">A preparar…</p>
       </div>
     )

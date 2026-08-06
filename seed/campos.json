@@ -448,6 +448,14 @@
       "momento": "jogo",
       "confirmacaoPos": true,
       "universal": true
+    },
+    {
+      "id": "pedir-trofeu",
+      "etiqueta": "Pedir troféu",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "condicao": { "id": "mvp", "quando": "sim" }
     }
   ]
 }

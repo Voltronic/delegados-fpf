@@ -214,7 +214,7 @@ export function ModoApresentacao({
       </div>
 
       <div
-        className="flex items-center justify-between gap-3 border-t p-4"
+        className="flex items-center justify-end gap-3 border-t p-4"
         style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
       >
         <Button variant="outline" size="lg" disabled={indiceSeguro === 0} onClick={() => irPara(indiceSeguro - 1)} className="gap-1">

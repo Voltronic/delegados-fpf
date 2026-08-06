@@ -8,6 +8,7 @@ import type { Guiao } from '@/domain/guiao'
 import type { Campo } from '@/domain/campo'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
 interface ModoApresentacaoProps {
@@ -30,6 +31,7 @@ export function ModoApresentacao({
   onFechar,
 }: ModoApresentacaoProps) {
   const [indice, setIndice] = useState(0)
+  const [bulletAtivo, setBulletAtivo] = useState(0)
   const valoresCampos = useLiveQuery(() => db.valoresCampos.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const verificacoes = useLiveQuery(() => db.verificacoes.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
@@ -38,11 +40,37 @@ export function ModoApresentacao({
 
   const indiceSeguro = Math.min(indice, Math.max(resolvidos.length - 1, 0))
 
-  // Cada slide começa sempre no topo — sem isto, mudar de slide mantinha a posição do scroll do
-  // slide anterior, mostrando o meio/fim do slide novo em vez do título.
+  // Cada slide começa sempre no topo, com o primeiro bullet destacado — sem isto, mudar de slide
+  // mantinha a posição do scroll (e o destaque) do slide anterior.
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 })
+    setBulletAtivo(0)
   }, [indiceSeguro])
+
+  // Setas esquerda/direita mudam de slide; cima/baixo passam o destaque entre bullets do slide
+  // atual, avançando/recuando de slide ao passar do último/primeiro bullet. Ignorado a escrever
+  // num campo de texto, para não roubar as setas de navegação dentro do input.
+  useEffect(() => {
+    function aoTeclar(e: KeyboardEvent) {
+      const alvo = e.target as HTMLElement | null
+      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA')) return
+      if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        irPara(indiceSeguro + 1)
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        irPara(indiceSeguro - 1)
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        moverBullet(1)
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        moverBullet(-1)
+      }
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [indiceSeguro, bulletAtivo])
 
   if (!valoresCampos || !verificacoes || !condicoesJogo || resolvidos.length === 0) return null
 
@@ -50,6 +78,18 @@ export function ModoApresentacao({
 
   function irPara(novoIndice: number) {
     setIndice(Math.max(0, Math.min(resolvidos.length - 1, novoIndice)))
+  }
+
+  function moverBullet(direcao: 1 | -1) {
+    const totalBullets = resolvidos[indiceSeguro]?.bullets.length ?? 0
+    if (totalBullets === 0) {
+      irPara(indiceSeguro + direcao)
+      return
+    }
+    const novo = bulletAtivo + direcao
+    if (novo < 0) irPara(indiceSeguro - 1)
+    else if (novo >= totalBullets) irPara(indiceSeguro + 1)
+    else setBulletAtivo(novo)
   }
 
   function aoTocarInicio(e: React.TouchEvent) {
@@ -79,8 +119,8 @@ export function ModoApresentacao({
       onTouchEnd={aoTocarFim}
     >
       <div
-        className="flex items-center justify-between p-4"
-        style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
+        className="flex items-center justify-between p-3"
+        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
       >
         <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Fechar apresentação">
           <X className="size-6" />
@@ -90,32 +130,44 @@ export function ModoApresentacao({
         </span>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-6">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6 pt-2 pb-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-          <div className="min-w-0 flex-1">
-            <h1 className="mb-4 text-2xl font-bold tracking-tight text-balance">{atual.slide.tema || 'Slide sem tema'}</h1>
+          <div className="min-w-0 flex-1 overflow-x-hidden">
+            <h1 className="mb-4 text-2xl font-bold tracking-tight break-words text-balance">{atual.slide.tema || 'Slide sem tema'}</h1>
 
             {atual.slide.pessoa && (
-              <p className="text-muted-foreground mb-4 text-lg">
+              <p className="text-muted-foreground mb-4 text-lg break-words">
                 {textoPessoa(guiao, atual.slide, bibliotecaCampos, valoresCampos, condicoesJogo, nomeEquipaVisitada, nomeEquipaVisitante)}
               </p>
             )}
 
             {atual.slide.avisoDestacado && (
-              <p className="mb-6 rounded-lg bg-amber-500/15 p-4 text-lg font-medium text-amber-700 dark:text-amber-400">
+              <p className="mb-6 rounded-lg bg-amber-500/15 p-4 text-lg font-medium break-words text-amber-700 dark:text-amber-400">
                 {atual.slide.avisoDestacado}
               </p>
             )}
 
             {atual.bullets.length > 0 && (
-              <ol className="flex flex-col gap-6 list-decimal pl-7 text-xl leading-snug marker:text-muted-foreground">
+              <ol className="flex flex-col gap-3 list-decimal pl-7 text-xl leading-snug">
                 {atual.bullets.map((bullet, index) => {
                   const nomes = bullet.condicao ? nomesDeCondicao(bullet.condicao.id) : []
+                  const ativo = index === bulletAtivo
                   return (
-                    <li key={index}>
-                      {bullet.texto}
-                      {bullet.descricao && <span className="text-muted-foreground block text-base">{bullet.descricao}</span>}
-                      {nomes.length > 0 && <span className="text-muted-foreground block text-base">Nomes: {nomes.join(', ')}</span>}
+                    <li
+                      key={index}
+                      onClick={() => setBulletAtivo(index)}
+                      className={cn('cursor-pointer', ativo ? 'marker:font-bold marker:text-primary' : 'marker:text-muted-foreground/50')}
+                    >
+                      <span
+                        className={cn(
+                          '-mx-2 block rounded-md px-2 py-1 break-words transition-colors',
+                          ativo ? 'bg-primary/10 font-semibold text-foreground' : 'text-muted-foreground/60',
+                        )}
+                      >
+                        {bullet.texto}
+                        {bullet.descricao && <span className="block text-base font-normal opacity-80">{bullet.descricao}</span>}
+                        {nomes.length > 0 && <span className="block text-base font-normal opacity-80">Nomes: {nomes.join(', ')}</span>}
+                      </span>
                     </li>
                   )
                 })}
@@ -124,7 +176,7 @@ export function ModoApresentacao({
           </div>
 
           {atual.campos.length > 0 && (
-            <div className="flex flex-col gap-4 sm:w-80 sm:shrink-0">
+            <div className="flex flex-col gap-4 sm:w-72 sm:shrink-0">
               {atual.campos.map((campo) => (
                 <CampoComNome
                   key={campo.id}
@@ -135,6 +187,7 @@ export function ModoApresentacao({
                   nomeEquipaVisitada={nomeEquipaVisitada}
                   nomeEquipaVisitante={nomeEquipaVisitante}
                   colapsavelSeCompleto
+                  compacto
                 />
               ))}
             </div>

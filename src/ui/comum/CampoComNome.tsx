@@ -21,6 +21,12 @@ interface CampoComNomeProps {
    * colapsam a uma linha de texto em vez dos botões/input. Toca na linha para reabrir a edição.
    */
   colapsavelSeCompleto?: boolean
+  /**
+   * Só no modo apresentação: texto mais pequeno — o painel lateral ali é mais estreito que o
+   * da Reunião normal, com muitos campos empilhados ao mesmo tempo (alguns tablets mostravam
+   * conteúdo a sair fora dos limites do ecrã).
+   */
+  compacto?: boolean
 }
 
 export function CampoComNome({
@@ -31,6 +37,7 @@ export function CampoComNome({
   nomeEquipaVisitante,
   pendente,
   colapsavelSeCompleto,
+  compacto,
 }: CampoComNomeProps) {
   function valorDe(equipa?: 'visitada' | 'visitante') {
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.valor
@@ -90,7 +97,7 @@ export function CampoComNome({
         <button
           type="button"
           onClick={() => setAbertos((atual) => new Set(atual).add(chave))}
-          className="bg-muted hover:bg-muted/70 rounded-md px-3 py-2 text-left text-sm"
+          className={cn('bg-muted hover:bg-muted/70 rounded-md px-3 py-2 text-left', compacto ? 'text-xs' : 'text-sm')}
         >
           {resumoValorCampo(campo, valor, nome)}
         </button>
@@ -117,7 +124,7 @@ export function CampoComNome({
         {mostrarNaoAplicavel && (
           <Button
             type="button"
-            size="sm"
+            size={compacto ? 'xs' : 'sm'}
             variant={naoAplicavel ? 'default' : 'outline'}
             className="self-start"
             onClick={() => definirValorCampo(jogoId, campo.id, valor ?? null, equipa, nomeDe(equipa), naoAplicavel ? 'preenchido' : 'nao-aplicavel')}
@@ -130,13 +137,23 @@ export function CampoComNome({
   }
 
   return (
-    <div className={cn('flex flex-col gap-2', pendente && 'rounded-lg bg-destructive/10 p-3 ring-2 ring-destructive')}>
-      <Label>
+    <div
+      className={cn(
+        'flex flex-col gap-2',
+        pendente && 'rounded-lg bg-destructive/10 p-3 ring-2 ring-destructive',
+        // Sem prop própria em cada uso do InputValorCampo: força tudo lá dentro a encolher.
+        compacto && '[&_button]:h-7 [&_button]:px-2 [&_button]:text-xs [&_input]:h-8 [&_input]:text-xs',
+      )}
+    >
+      <Label className={cn(compacto && 'text-xs')}>
         {campo.etiqueta}
         {pendente && <span className="text-destructive"> · por preencher</span>}
       </Label>
       {campo.ambito === 'por-equipa' ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        // Sempre uma coluna: este componente só aparece em painéis laterais estreitos (Reunião e
+        // apresentação), nunca numa coluna larga — `sm:grid-cols-2` reage à largura da janela, não
+        // à do painel, e espremia os dois campos lado a lado mesmo em ecrãs de tablet.
+        <div className="grid grid-cols-1 gap-3">
           {(['visitada', 'visitante'] as const).map((equipa) => (
             <div key={equipa} className="flex flex-col gap-1">
               <span className="text-muted-foreground text-xs">

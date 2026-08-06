@@ -221,6 +221,12 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { estado: 'preenchido' })).toBe(false)
   })
 
+  it('combinado-nao-combinado: qualquer uma das duas respostas conta como respondido (sem detalhe a exigir)', () => {
+    const campo: Campo = { id: 'combinar-flash', etiqueta: 'Combinar Flash', tipo: 'combinado-nao-combinado' }
+    expect(valorTemConteudo(campo, { valor: true, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: false, estado: 'preenchido' })).toBe(true)
+  })
+
   it('sim-nao-com-texto: sim exige texto, não não exige nada', () => {
     const campo: Campo = { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao-com-texto' }
     expect(valorTemConteudo(campo, { valor: { estado: 'sim', texto: null }, estado: 'preenchido' })).toBe(false)
@@ -253,6 +259,12 @@ describe('resumoValorCampo', () => {
     const campo: Campo = { id: 'observador', etiqueta: 'Observador', tipo: 'presenca' }
     expect(resumoValorCampo(campo, true, 'João Silva')).toBe('Presente — João Silva')
     expect(resumoValorCampo(campo, false)).toBe('Ausente')
+  })
+
+  it('combinado-nao-combinado: "Combinado" ou "Não combinado"', () => {
+    const campo: Campo = { id: 'combinar-flash', etiqueta: 'Combinar Flash', tipo: 'combinado-nao-combinado' }
+    expect(resumoValorCampo(campo, true)).toBe('Combinado')
+    expect(resumoValorCampo(campo, false)).toBe('Não combinado')
   })
 
   it('sim-nao-com-texto: "Sim — <texto>" ou "Não"', () => {

@@ -138,13 +138,16 @@ export function InputValorCampo({
 
     case 'sim-nao':
     case 'presenca':
-    case 'limpo-sujo': {
+    case 'limpo-sujo':
+    case 'combinado-nao-combinado': {
       const rotulos =
         campo.tipo === 'presenca'
           ? (['Presente', 'Ausente'] as const)
           : campo.tipo === 'limpo-sujo'
             ? (['Limpo', 'Sujo'] as const)
-            : (['Sim', 'Não'] as const)
+            : campo.tipo === 'combinado-nao-combinado'
+              ? (['Combinado', 'Não combinado'] as const)
+              : (['Sim', 'Não'] as const)
       return (
         <div className="flex gap-2">
           <Button type="button" size="sm" variant={valor === true ? 'default' : 'outline'} onClick={() => onAlterar(true)}>

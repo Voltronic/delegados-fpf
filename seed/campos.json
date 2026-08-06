@@ -466,6 +466,15 @@
       "momento": "pre",
       "universal": true,
       "ordem": 3
+    },
+    {
+      "id": "combinar-flash-superflash",
+      "etiqueta": "Combinar processo da Flash interview (e Superflash se existir)",
+      "tipo": "combinado-nao-combinado",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 4,
+      "condicao": { "id": "flash", "quando": "sim" }
     }
   ]
 }

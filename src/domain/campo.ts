@@ -35,6 +35,8 @@ export type TipoCampo =
   | 'sim-nao-com-jogadores'
   /** Entregue/Não entregue — ao contrário de `sim-nao-com-texto`, é a resposta negativa que exige um detalhe de texto (o motivo de não ter sido entregue), não a positiva (ex.: Pedir troféu). */
   | 'entregue-com-texto'
+  /** Como `sim-nao`, mas os rótulos são "Combinado"/"Não combinado" (ex.: combinar processo da Flash interview) — mesmo valor booleano por trás, sem detalhe nenhum a revelar. */
+  | 'combinado-nao-combinado'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -410,6 +412,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
   'media-local',
   'sim-nao-com-jogadores',
   'entregue-com-texto',
+  'combinado-nao-combinado',
 ]
 
 /**
@@ -420,6 +423,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
 export function resumoValorCampo(campo: Campo, valor: ValorCampo['valor'] | undefined, nome?: string | null): string {
   if (campo.tipo === 'sim-nao') return valor === true ? 'Sim' : 'Não'
   if (campo.tipo === 'limpo-sujo') return valor === true ? 'Limpo' : 'Sujo'
+  if (campo.tipo === 'combinado-nao-combinado') return valor === true ? 'Combinado' : 'Não combinado'
   if (campo.tipo === 'presenca') return valor === true ? `Presente — ${nome ?? ''}` : 'Ausente'
   if (campo.tipo === 'sim-nao-naoutilizado') {
     if (valor === 'sim') return 'Sim'

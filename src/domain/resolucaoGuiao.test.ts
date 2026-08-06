@@ -66,6 +66,33 @@ describe('condicoesReferenciadas', () => {
     ]
     expect(condicoesReferenciadas(guiaoSemCondicoes, catalogoVerificacoes)).toEqual(['existe-observador'])
   })
+
+  it('inclui a condição de um textoAlternativo de bullet e de uma etiquetaAlternativa de verificação — sem isto, o delegado nunca via a pergunta para as responder', () => {
+    const guiaoComTextoAlternativo: Guiao = {
+      ...guiao,
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Diretor de Campo',
+          bullets: [
+            {
+              texto: 'Relembrar comportamento linear',
+              textoAlternativo: { condicao: { id: 'protocolo-multibolas', quando: 'sim' }, texto: 'Protocolo multibolas' },
+            },
+          ],
+          campos: [],
+        },
+      ],
+    }
+    const catalogoVerificacoes: ItemVerificacao[] = [
+      {
+        id: 'apanha-bolas',
+        etiqueta: 'Equipa de apanha-bolas presente e com coletes',
+        etiquetaAlternativa: { condicao: { id: 'protocolo-multibolas', quando: 'sim' }, etiqueta: 'Com protocolo multibolas' },
+      },
+    ]
+    expect(condicoesReferenciadas(guiaoComTextoAlternativo, catalogoVerificacoes)).toEqual(['protocolo-multibolas'])
+  })
 })
 
 describe('resolverSlides', () => {
@@ -158,5 +185,43 @@ describe('resolverSlides', () => {
 
     const comIndeterminado = resolverSlides(guiaoComCampoCondicional, [], biblioteca)
     expect(comIndeterminado[0]!.campos.map((c) => c.id)).toEqual(['transmissao', 'transmissao-tipo'])
+  })
+
+  it('um bullet com textoAlternativo troca texto/descrição quando a condição resolve "sim", e mantém o original em "não"/indeterminado', () => {
+    const guiaoComTextoAlternativo: Guiao = {
+      id: 'g4',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Diretor de Campo',
+          bullets: [
+            {
+              texto: 'Relembrar comportamento linear',
+              descricao: 'Durante todo o jogo',
+              textoAlternativo: {
+                condicao: { id: 'protocolo-multibolas', quando: 'sim' },
+                texto: 'Protocolo multibolas',
+                descricao: 'Relembrar o procedimento',
+              },
+            },
+          ],
+          campos: [],
+        },
+      ],
+    }
+
+    const comSim = resolverSlides(guiaoComTextoAlternativo, [condicaoJogo('protocolo-multibolas', 'sim')], [])
+    expect(comSim[0]!.bullets[0]).toMatchObject({ texto: 'Protocolo multibolas', descricao: 'Relembrar o procedimento' })
+
+    const comNao = resolverSlides(guiaoComTextoAlternativo, [condicaoJogo('protocolo-multibolas', 'nao')], [])
+    expect(comNao[0]!.bullets[0]).toMatchObject({ texto: 'Relembrar comportamento linear', descricao: 'Durante todo o jogo' })
+
+    const comIndeterminado = resolverSlides(guiaoComTextoAlternativo, [], [])
+    expect(comIndeterminado[0]!.bullets[0]).toMatchObject({
+      texto: 'Relembrar comportamento linear',
+      descricao: 'Durante todo o jogo',
+    })
   })
 })

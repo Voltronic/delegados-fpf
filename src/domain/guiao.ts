@@ -21,12 +21,28 @@ export interface SlideAlternativo {
   posicao?: 'antes' | 'depois'
 }
 
+/** Substitui `texto`/`descricao` do bullet quando a condição resolve "sim" — ex.: um protocolo especial muda o que fica escrito, sem duplicar o bullet nem esconder/mostrar um segundo. */
+export interface TextoAlternativoBullet {
+  condicao: ReferenciaCondicao
+  texto: string
+  descricao?: string
+}
+
 export interface Bullet {
   texto: string
   descricao?: string
   condicao?: ReferenciaCondicao
   slideAlternativo?: SlideAlternativo
+  textoAlternativo?: TextoAlternativoBullet
   seccao?: string
+}
+
+/** `bullet.texto`/`bullet.descricao`, trocados pelo `textoAlternativo` quando a condição resolver "sim" — usado ao resolver os slides, para a UI nunca ter de saber que a troca existe. */
+export function textoResolvidoBullet(bullet: Bullet, condicoesJogo: CondicaoJogo[]): { texto: string; descricao?: string } {
+  if (bullet.textoAlternativo && avaliarCondicao(bullet.textoAlternativo.condicao, condicoesJogo) === 'sim') {
+    return { texto: bullet.textoAlternativo.texto, descricao: bullet.textoAlternativo.descricao }
+  }
+  return { texto: bullet.texto, descricao: bullet.descricao }
 }
 
 export interface OrdemAlternativaSlide {

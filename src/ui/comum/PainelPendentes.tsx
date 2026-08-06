@@ -260,7 +260,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
                   <ul className="flex flex-col gap-3 text-sm">
                     {itens.map((item) => (
                       <li key={item.id}>
-                        <VerificacaoPendente jogoId={jogoId} itemId={item.itemVerificacao!.id} etiqueta={item.itemVerificacao!.etiqueta} />
+                        <VerificacaoPendente jogoId={jogoId} itemId={item.itemVerificacao!.id} etiqueta={item.descricao} />
                       </li>
                     ))}
                   </ul>

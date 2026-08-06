@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirEstadoVerificacao, definirNotaVerificacao, definirFotosVerificacao } from '@/adapters/storage/verificacoes'
 import { avaliarCondicao } from '@/domain/condicaoJogo'
+import { etiquetaResolvidaVerificacao } from '@/domain/desporto'
 import type { EstadoVerificacao } from '@/domain/jogo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -42,7 +43,7 @@ export function ChecklistVerificacoes({ jogoId, desportoId }: ChecklistVerificac
                 key={item.id}
                 jogoId={jogoId}
                 itemId={item.id}
-                etiqueta={item.etiqueta}
+                etiqueta={etiquetaResolvidaVerificacao(item, condicoesJogo)}
                 estado={registo?.estado}
                 nota={registo?.nota}
                 fotos={registo?.fotos ?? []}

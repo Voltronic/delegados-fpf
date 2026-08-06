@@ -15,6 +15,7 @@
     { "id": "acoes-promocionais", "nome": "Existem ações promocionais (do clube ou da FPF)" },
     { "id": "piso-fpf", "nome": "Jogo com Piso FPF e Linha LED" },
     { "id": "existe-observador", "nome": "Existe Observador", "campoOrigem": "observador", "mostrarNaReuniao": true },
-    { "id": "vr", "nome": "Jogo com VR" }
+    { "id": "vr", "nome": "Jogo com VR" },
+    { "id": "protocolo-multibolas", "nome": "Protocolo multibolas (apanha-bolas)" }
   ]
 }

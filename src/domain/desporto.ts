@@ -1,4 +1,6 @@
 import type { ReferenciaCondicao } from './condicao'
+import { avaliarCondicao } from './condicaoJogo'
+import type { CondicaoJogo } from './jogo'
 
 export type OrigemCronometro = 'app' | 'marcador'
 
@@ -22,6 +24,16 @@ export interface ItemVerificacao {
   etiqueta: string
   /** Quando definida, o item só aparece nos Pendentes se a condição resolver (nunca esconde em "indeterminado" — regra 7). */
   condicao?: ReferenciaCondicao
+  /** Quando definida e a condição resolver "sim", substitui `etiqueta` — ex.: um protocolo especial muda o enunciado de uma verificação já existente, sem duplicar o item. */
+  etiquetaAlternativa?: { condicao: ReferenciaCondicao; etiqueta: string }
+}
+
+/** `item.etiqueta`, trocada pela `etiquetaAlternativa` quando a condição resolver "sim". */
+export function etiquetaResolvidaVerificacao(item: ItemVerificacao, condicoesJogo: CondicaoJogo[]): string {
+  if (item.etiquetaAlternativa && avaliarCondicao(item.etiquetaAlternativa.condicao, condicoesJogo) === 'sim') {
+    return item.etiquetaAlternativa.etiqueta
+  }
+  return item.etiqueta
 }
 
 export interface Desporto {

@@ -361,7 +361,12 @@
         },
         {
           "texto": "Relembrar comportamento linear",
-          "descricao": "Durante todo o jogo"
+          "descricao": "Durante todo o jogo",
+          "textoAlternativo": {
+            "condicao": { "id": "protocolo-multibolas", "quando": "sim" },
+            "texto": "Protocolo multibolas",
+            "descricao": "Relembrar o procedimento"
+          }
         },
         {
           "texto": "Cor dos coletes dos apanha-bolas",

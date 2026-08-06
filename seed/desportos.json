@@ -43,7 +43,14 @@
         { "id": "procedimentos-seguranca", "etiqueta": "Procedimentos de segurança (controlo de ingressos e segregação de adeptos)" },
         { "id": "venda-bebidas-alcoolicas", "etiqueta": "Venda de bebidas alcoólicas" },
         { "id": "ambulancia", "etiqueta": "Requisitos médicos mínimos (Ambulância)", "condicao": { "id": "emergencia-externa", "quando": "sim" } },
-        { "id": "apanha-bolas", "etiqueta": "Equipa de apanha-bolas presente e com coletes" },
+        {
+          "id": "apanha-bolas",
+          "etiqueta": "Equipa de apanha-bolas presente e com coletes",
+          "etiquetaAlternativa": {
+            "condicao": { "id": "protocolo-multibolas", "quando": "sim" },
+            "etiqueta": "Equipa de apanha-bolas presente e com coletes (protocolo multibolas)"
+          }
+        },
         { "id": "presenca-forcas-seguranca", "etiqueta": "Presença das forças de segurança", "condicao": { "id": "policiamento", "quando": "sim" } },
         { "id": "fotografos-reporteres-tv", "etiqueta": "Fotógrafos/Repórteres/Operadores de TV credenciados, com coletes e bem posicionados" },
         { "id": "portoes-emergencia", "etiqueta": "Portões de emergência desobstruídos" }

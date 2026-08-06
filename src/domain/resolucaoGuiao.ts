@@ -2,6 +2,7 @@ import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo } from './campo'
 import type { Campo } from './campo'
 import type { ItemVerificacao } from './desporto'
+import { textoResolvidoBullet } from './guiao'
 import type { Bullet, Guiao, Slide } from './guiao'
 import type { CondicaoJogo } from './jogo'
 
@@ -26,6 +27,7 @@ export function condicoesReferenciadas(guiao: Guiao, catalogoVerificacoes: ItemV
     for (const bullet of slide.bullets) {
       if (bullet.condicao) ids.add(bullet.condicao.id)
       if (bullet.slideAlternativo) ids.add(bullet.slideAlternativo.condicao.id)
+      if (bullet.textoAlternativo) ids.add(bullet.textoAlternativo.condicao.id)
     }
     for (const campo of slide.campos) {
       if (campo.condicao) ids.add(campo.condicao.id)
@@ -33,6 +35,7 @@ export function condicoesReferenciadas(guiao: Guiao, catalogoVerificacoes: ItemV
   }
   for (const item of catalogoVerificacoes) {
     if (item.condicao) ids.add(item.condicao.id)
+    if (item.etiquetaAlternativa) ids.add(item.etiquetaAlternativa.condicao.id)
   }
   return [...ids]
 }
@@ -95,7 +98,7 @@ export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[], bibl
         ...(bulletsAntesPorSlide.get(slide) ?? []),
         ...(bulletsPropiosPorSlide.get(slide) ?? []),
         ...(bulletsDepoisPorSlide.get(slide) ?? []),
-      ],
+      ].map((bullet) => ({ ...bullet, ...textoResolvidoBullet(bullet, condicoesJogo) })),
       campos: slide.campos
         .flatMap((ref) => resolverCampo(ref, bibliotecaCampos) ?? [])
         .filter((campo) => avaliarCondicao(campo.condicao, condicoesJogo) !== 'nao'),

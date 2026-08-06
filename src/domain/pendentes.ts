@@ -2,6 +2,7 @@ import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo, valorTemConteudo } from './campo'
 import type { Campo, MomentoCampo, ValorCampo } from './campo'
 import type { Competicao } from './competicao'
+import { etiquetaResolvidaVerificacao } from './desporto'
 import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo, PontoValidar, Verificacao } from './jogo'
@@ -208,7 +209,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
     pendentes.push({
       id: `verificacao:${item.id}`,
       categoria: 'verificacoes',
-      descricao: item.etiqueta,
+      descricao: etiquetaResolvidaVerificacao(item, p.condicoesJogo),
       bloqueiaFecho: true,
       itemVerificacao: item,
     })

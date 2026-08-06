@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { normalizarIdsNovos } from './desporto'
+import { etiquetaResolvidaVerificacao, normalizarIdsNovos } from './desporto'
+import type { ItemVerificacao } from './desporto'
+import type { CondicaoJogo } from './jogo'
 
 const slugificar = (texto: string) => texto.toLowerCase().trim().replace(/\s+/g, '-')
 
@@ -44,5 +46,38 @@ describe('normalizarIdsNovos', () => {
       slugificar,
     )
     expect(resultado.map((i) => i.id)).toEqual(['relvado', 'relvado-2'])
+  })
+})
+
+describe('etiquetaResolvidaVerificacao', () => {
+  const item: ItemVerificacao = {
+    id: 'apanha-bolas',
+    etiqueta: 'Equipa de apanha-bolas presente e com coletes',
+    etiquetaAlternativa: {
+      condicao: { id: 'protocolo-multibolas', quando: 'sim' },
+      etiqueta: 'Equipa de apanha-bolas presente e com coletes (protocolo multibolas)',
+    },
+  }
+
+  it('usa a etiqueta normal sem condicoesJogo nenhuma (indeterminado)', () => {
+    expect(etiquetaResolvidaVerificacao(item, [])).toBe('Equipa de apanha-bolas presente e com coletes')
+  })
+
+  it('usa a etiqueta normal quando a condição resolve "não"', () => {
+    const condicoesJogo: CondicaoJogo[] = [{ id: '1', jogoId: 'j1', condicaoId: 'protocolo-multibolas', estado: 'nao' }]
+    expect(etiquetaResolvidaVerificacao(item, condicoesJogo)).toBe('Equipa de apanha-bolas presente e com coletes')
+  })
+
+  it('usa a etiqueta alternativa quando a condição resolve "sim"', () => {
+    const condicoesJogo: CondicaoJogo[] = [{ id: '1', jogoId: 'j1', condicaoId: 'protocolo-multibolas', estado: 'sim' }]
+    expect(etiquetaResolvidaVerificacao(item, condicoesJogo)).toBe(
+      'Equipa de apanha-bolas presente e com coletes (protocolo multibolas)',
+    )
+  })
+
+  it('sem etiquetaAlternativa definida, ignora condicoesJogo por completo', () => {
+    const semAlternativa: ItemVerificacao = { id: 'x', etiqueta: 'Item normal' }
+    const condicoesJogo: CondicaoJogo[] = [{ id: '1', jogoId: 'j1', condicaoId: 'protocolo-multibolas', estado: 'sim' }]
+    expect(etiquetaResolvidaVerificacao(semAlternativa, condicoesJogo)).toBe('Item normal')
   })
 })

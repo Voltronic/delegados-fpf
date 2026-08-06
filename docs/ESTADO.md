@@ -459,6 +459,7 @@ Dois pedidos do utilizador, testados ao vivo (`cloudflared` no telemóvel + brow
 
 Confirmado nesta sessão, para não repetir a pergunta:
 
+- **Verificação visual de mudanças de UI não é preciso fazer-se em browser — o utilizador testa sempre no dispositivo real e trata disso.** Depois de `tsc`/`vitest` passarem, ir direto ao build do APK em vez de gastar tempo com `mcp__claude-in-chrome__*` a validar layout (screenshots não substituem o dispositivo real de qualquer forma, especialmente para bugs específicos de tablet como os dos pontos 97/98).
 - `seed/competicoes.json` tem a configuração real das cinco competições, incluindo `permiteEmpate`/`permiteProlongamento`/`permitePenaltis` (rascunho, todas ligas) — **por confirmar com o utilizador**.
 - `catalogoVerificacoes` por desporto já é editável (Configuração → Desportos).
 - `Condicao` já é biblioteca global editável (Configuração → Condições).

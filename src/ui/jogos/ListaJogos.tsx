@@ -71,23 +71,31 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
   )
 
   return (
-    <div
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 pb-24"
-      style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top))' }}
-    >
-      <div className="flex items-start justify-between gap-2">
+    <div className="flex min-h-svh flex-col">
+      <header
+        className="bg-primary text-primary-foreground shadow-elevation-2 flex shrink-0 items-center justify-between gap-2 p-4"
+        style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
+      >
         <div className="flex items-center gap-3">
           <img src={logoFpf} alt="" className="h-10 w-auto shrink-0" />
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Jogos</h1>
-            <p className="text-muted-foreground text-sm">Delegado FPF</p>
+            <p className="text-primary-foreground/80 text-sm">Delegado FPF</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={onAbrirConfiguracao} aria-label="Configuração">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onAbrirConfiguracao}
+          aria-label="Configuração"
+          className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+        >
           <Settings className="size-5" />
         </Button>
-      </div>
-      <NovoJogoDialog onCriado={onAbrirJogo} />
+      </header>
+
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 pb-24">
+        <NovoJogoDialog onCriado={onAbrirJogo} />
 
       {jogos !== undefined && jogos.length > 0 && (
         <div className="relative">
@@ -205,7 +213,8 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
         ))}
       </div>
 
-      {aVerRegulamentoDe && <RegulamentoOverlay competicaoId={aVerRegulamentoDe} onFechar={() => setAVerRegulamentoDe(null)} />}
+        {aVerRegulamentoDe && <RegulamentoOverlay competicaoId={aVerRegulamentoDe} onFechar={() => setAVerRegulamentoDe(null)} />}
+      </div>
     </div>
   )
 }

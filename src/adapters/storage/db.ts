@@ -4,6 +4,7 @@ import type { Clube, Competicao, Equipa } from '@/domain/competicao'
 import type { Condicao } from '@/domain/condicao'
 import type { Guiao } from '@/domain/guiao'
 import type { Regulamento } from '@/domain/regulamento'
+import type { Documento } from '@/domain/documento'
 import type { ConfiguracaoRelatorio } from '@/domain/fraseModelo'
 import type {
   Anexo,
@@ -30,6 +31,7 @@ export class DelegadoFpfDB extends Dexie {
   campos!: EntityTable<Campo, 'id'>
   regulamentos!: EntityTable<Regulamento, 'id'>
   configuracoesRelatorio!: EntityTable<ConfiguracaoRelatorio, 'id'>
+  documentos!: EntityTable<Documento, 'id'>
 
   jogos!: EntityTable<Jogo, 'id'>
   condicoesJogo!: EntityTable<CondicaoJogo, 'id'>
@@ -75,6 +77,11 @@ export class DelegadoFpfDB extends Dexie {
     // acrescenta um armazém novo, não mexe em nenhum já existente).
     this.version(2).stores({
       destaquesBullet: 'id, jogoId, [jogoId+campoId]',
+    })
+
+    // Mesma lógica: tabela nova, aditiva — "documentos" gerais, sem relação com nenhum jogo.
+    this.version(3).stores({
+      documentos: 'id',
     })
   }
 }

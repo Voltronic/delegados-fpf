@@ -21,14 +21,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CalendarClock, FileText, MapPin, Search, Settings, Trash2, X } from 'lucide-react'
+import { CalendarClock, Files, FileText, MapPin, Search, Settings, Trash2, X } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
   onAbrirConfiguracao: () => void
+  onAbrirDocumentos: () => void
 }
 
-export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps) {
+export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos }: ListaJogosProps) {
   const jogos = useLiveQuery(() =>
     db.jogos.toArray().then((lista) => lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))),
   )
@@ -83,15 +84,26 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao }: ListaJogosProps
             <p className="text-primary-foreground/80 text-sm">Delegado FPF</p>
           </div>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onAbrirConfiguracao}
-          aria-label="Configuração"
-          className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
-        >
-          <Settings className="size-5" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onAbrirDocumentos}
+            aria-label="Documentos"
+            className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          >
+            <Files className="size-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onAbrirConfiguracao}
+            aria-label="Configuração"
+            className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          >
+            <Settings className="size-5" />
+          </Button>
+        </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 pb-24">

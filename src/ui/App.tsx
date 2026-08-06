@@ -3,6 +3,7 @@ import { importarSeedSeNecessario } from '@/adapters/storage/seedImport'
 import { ListaJogos } from '@/ui/jogos/ListaJogos'
 import { EcraJogo } from '@/ui/jogo/EcraJogo'
 import { EcraConfiguracao } from '@/ui/configuracao/EcraConfiguracao'
+import { EcraDocumentos } from '@/ui/documentos/EcraDocumentos'
 import logoFpf from '@/assets/fpf-logo.png'
 
 export function App() {
@@ -10,6 +11,7 @@ export function App() {
   const [erro, setErro] = useState<string | null>(null)
   const [jogoAbertoId, setJogoAbertoId] = useState<string | null>(null)
   const [mostrarConfiguracao, setMostrarConfiguracao] = useState(false)
+  const [mostrarDocumentos, setMostrarDocumentos] = useState(false)
 
   useEffect(() => {
     // Mínimo de 1.5s no ecrã de arranque, mesmo quando a importação do seed é instantânea (só
@@ -49,5 +51,15 @@ export function App() {
     return <EcraConfiguracao onVoltar={() => setMostrarConfiguracao(false)} />
   }
 
-  return <ListaJogos onAbrirJogo={setJogoAbertoId} onAbrirConfiguracao={() => setMostrarConfiguracao(true)} />
+  if (mostrarDocumentos) {
+    return <EcraDocumentos onVoltar={() => setMostrarDocumentos(false)} />
+  }
+
+  return (
+    <ListaJogos
+      onAbrirJogo={setJogoAbertoId}
+      onAbrirConfiguracao={() => setMostrarConfiguracao(true)}
+      onAbrirDocumentos={() => setMostrarDocumentos(true)}
+    />
+  )
 }

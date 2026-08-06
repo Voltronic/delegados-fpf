@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { campoPreenchido } from '@/domain/pendentes'
@@ -34,10 +34,18 @@ export function ModoApresentacao({
   const verificacoes = useLiveQuery(() => db.verificacoes.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const inicioXRef = useRef<number | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const indiceSeguro = Math.min(indice, Math.max(resolvidos.length - 1, 0))
+
+  // Cada slide começa sempre no topo — sem isto, mudar de slide mantinha a posição do scroll do
+  // slide anterior, mostrando o meio/fim do slide novo em vez do título.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [indiceSeguro])
 
   if (!valoresCampos || !verificacoes || !condicoesJogo || resolvidos.length === 0) return null
 
-  const indiceSeguro = Math.min(indice, resolvidos.length - 1)
   const atual = resolvidos[indiceSeguro]!
 
   function irPara(novoIndice: number) {
@@ -82,10 +90,10 @@ export function ModoApresentacao({
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-6">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
-            <h1 className="mb-4 text-3xl font-bold tracking-tight text-balance">{atual.slide.tema || 'Slide sem tema'}</h1>
+            <h1 className="mb-4 text-2xl font-bold tracking-tight text-balance">{atual.slide.tema || 'Slide sem tema'}</h1>
 
             {atual.slide.pessoa && (
               <p className="text-muted-foreground mb-4 text-lg">
@@ -100,7 +108,7 @@ export function ModoApresentacao({
             )}
 
             {atual.bullets.length > 0 && (
-              <ol className="flex flex-col gap-4 list-decimal pl-7 text-xl leading-snug marker:text-muted-foreground">
+              <ol className="flex flex-col gap-6 list-decimal pl-7 text-xl leading-snug marker:text-muted-foreground">
                 {atual.bullets.map((bullet, index) => {
                   const nomes = bullet.condicao ? nomesDeCondicao(bullet.condicao.id) : []
                   return (

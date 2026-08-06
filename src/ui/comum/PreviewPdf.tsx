@@ -22,7 +22,7 @@ export function PreviewPdf({ url, etiqueta, onFechar }: PreviewPdfProps) {
         </Button>
       </div>
       <div className="flex-1 overflow-y-auto">
-        <VisualizadorRegulamento origem={url} />
+        <VisualizadorRegulamento origem={url} placeholderPesquisa="Pesquisar no documento…" />
       </div>
     </div>
   )

@@ -12,9 +12,11 @@ import { Input } from '@/components/ui/input'
 
 interface VisualizadorRegulamentoProps {
   origem: string
+  /** Texto do campo de pesquisa — varia consoante o PDF seja um regulamento ou outro documento (ex.: anexo do jogo). */
+  placeholderPesquisa?: string
 }
 
-export function VisualizadorRegulamento({ origem }: VisualizadorRegulamentoProps) {
+export function VisualizadorRegulamento({ origem, placeholderPesquisa = 'Pesquisar no regulamento…' }: VisualizadorRegulamentoProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const filaRenderRef = useRef<Promise<void>>(Promise.resolve())
   const [documento, setDocumento] = useState<DocumentoPdf | null>(null)
@@ -87,7 +89,7 @@ export function VisualizadorRegulamento({ origem }: VisualizadorRegulamentoProps
         <Input
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="Pesquisar no regulamento…"
+          placeholder={placeholderPesquisa}
         />
         <Button onClick={pesquisar}>Pesquisar</Button>
       </div>

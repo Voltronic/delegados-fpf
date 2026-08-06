@@ -51,7 +51,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-20">
+    <div className="flex flex-col gap-4 pb-44">
       {aApresentar && (
         <ModoApresentacao
           jogoId={jogoId}
@@ -124,7 +124,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                 )}
               </div>
               {campos.length > 0 && (
-                <div className="flex flex-col gap-3 sm:w-72 sm:shrink-0">
+                <div className="flex flex-col gap-3 sm:w-[21rem] sm:shrink-0">
                   {campos.map((campo) => (
                     <CampoComNome
                       key={campo.id}

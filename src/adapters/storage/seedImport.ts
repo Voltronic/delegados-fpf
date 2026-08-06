@@ -87,15 +87,23 @@ function paraConfiguracaoRelatorio(bruto: ConfiguracaoRelatorioBruta): Configura
 }
 
 /**
- * Cada tabela é verificada e semeada em separado (não só "já há desportos?
- * então salta tudo") — de outro modo, uma tabela de configuração nova
- * acrescentada numa fase posterior nunca chegaria aos dispositivos que já
- * tinham corrido a importação antes de ela existir.
+ * Semeia por linha, não por tabela inteira: uma tabela já semeada (dispositivo já usado antes)
+ * só recebe as linhas cujo `id` ainda não existe. Sem isto, uma nova entrada de seed (ex.: um
+ * Campo novo para um Procedimento) só chegava a instalações a partir do zero — em qualquer
+ * dispositivo já usado, a tabela já não estava vazia, e ficava para sempre sem essa linha até se
+ * apagarem os dados da app e reimportar. Nunca atualiza uma linha já existente: estas tabelas são
+ * editáveis pelo utilizador em Configuração, e uma alteração ao ficheiro de seed nunca pode
+ * sobrescrever uma edição já feita no dispositivo (regra 7 do `CLAUDE.md` — nunca apagar/substituir
+ * dados em silêncio). Isto cobre linhas novas de topo (um Campo/Condição/Guião/Competição/Desporto
+ * inteiro com `id` novo); não cobre alterações dentro de uma linha já existente (ex.: um item novo
+ * na lista `catalogoVerificacoes` de um Desporto já semeado) — isso precisaria de uma função de
+ * migração explícita por versão, ao estilo do `versaoEsquema` dos jogos, ainda por construir.
  */
-async function importarTabelaSeVazia<T extends { id: string }>(tabela: EntityTable<T, 'id'>, dados: T[]): Promise<void> {
-  const jaImportada = (await tabela.count()) > 0
-  if (jaImportada) return
-  await tabela.bulkAdd(dados)
+async function importarLinhasEmFalta<T extends { id: string }>(tabela: EntityTable<T, 'id'>, dados: T[]): Promise<void> {
+  const existentes = new Set((await tabela.toCollection().primaryKeys()) as string[])
+  const novas = dados.filter((d) => !existentes.has(d.id))
+  if (novas.length === 0) return
+  await tabela.bulkAdd(novas)
 }
 
 export async function importarSeedSeNecessario(): Promise<void> {
@@ -120,12 +128,12 @@ export async function importarSeedSeNecessario(): Promise<void> {
         paraConfiguracaoRelatorio(bojSeed),
       ]
 
-      await importarTabelaSeVazia(db.desportos, desportos)
-      await importarTabelaSeVazia(db.competicoes, competicoes)
-      await importarTabelaSeVazia(db.guioes, guioes)
-      await importarTabelaSeVazia(db.condicoes, condicoes)
-      await importarTabelaSeVazia(db.campos, campos)
-      await importarTabelaSeVazia(db.configuracoesRelatorio, configuracoesRelatorio)
+      await importarLinhasEmFalta(db.desportos, desportos)
+      await importarLinhasEmFalta(db.competicoes, competicoes)
+      await importarLinhasEmFalta(db.guioes, guioes)
+      await importarLinhasEmFalta(db.condicoes, condicoes)
+      await importarLinhasEmFalta(db.campos, campos)
+      await importarLinhasEmFalta(db.configuracoesRelatorio, configuracoesRelatorio)
     },
   )
 }

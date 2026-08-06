@@ -140,9 +140,12 @@ export function CampoComNome({
     <div
       className={cn(
         'flex flex-col gap-2',
-        pendente && 'rounded-lg bg-destructive/10 p-3 ring-2 ring-destructive',
-        // Sem prop própria em cada uso do InputValorCampo: força tudo lá dentro a encolher.
-        compacto && '[&_button]:h-7 [&_button]:px-2 [&_button]:text-xs [&_input]:h-8 [&_input]:text-xs',
+        pendente && (compacto ? 'rounded-md bg-destructive/10 p-1.5 ring-1 ring-destructive' : 'rounded-lg bg-destructive/10 p-3 ring-2 ring-destructive'),
+        // Sem prop própria em cada uso do InputValorCampo: força tudo lá dentro a encolher. Os alvos
+        // têm de ser mais pequenos do que o tamanho "sm"/altura por omissão do Button/Input (h-7/h-8)
+        // — pedir o mesmo valor que já é o padrão não muda nada (confirmado ao vivo antes de enviar).
+        compacto &&
+          '[&_button]:h-6 [&_button]:min-h-6 [&_button]:gap-1 [&_button]:px-1.5 [&_button]:text-[11px] [&_input]:h-7 [&_input]:min-h-0 [&_input]:px-1.5 [&_input]:text-[11px]',
       )}
     >
       <Label className={cn(compacto && 'text-xs')}>

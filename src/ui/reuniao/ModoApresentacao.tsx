@@ -40,11 +40,11 @@ export function ModoApresentacao({
 
   const indiceSeguro = Math.min(indice, Math.max(resolvidos.length - 1, 0))
 
-  // Cada slide começa sempre no topo, com o primeiro bullet destacado — sem isto, mudar de slide
-  // mantinha a posição do scroll (e o destaque) do slide anterior.
+  // Cada slide começa sempre no topo — sem isto, mudar de slide mantinha a posição do scroll do
+  // slide anterior. O destaque do bullet é tratado em `irPara`, não aqui: ao entrar num slide a
+  // avançar começa no 1.º bullet, mas a recuar (setas de cima, "Anterior", swipe) começa no último.
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 })
-    setBulletAtivo(0)
   }, [indiceSeguro])
 
   // Setas esquerda/direita mudam de slide; cima/baixo passam o destaque entre bullets do slide
@@ -77,7 +77,17 @@ export function ModoApresentacao({
   const atual = resolvidos[indiceSeguro]!
 
   function irPara(novoIndice: number) {
-    setIndice(Math.max(0, Math.min(resolvidos.length - 1, novoIndice)))
+    const alvo = Math.max(0, Math.min(resolvidos.length - 1, novoIndice))
+    if (alvo === indiceSeguro) return
+    setIndice(alvo)
+    // A recuar de slide, o destaque começa no último bullet (pedido explícito); a avançar, no
+    // primeiro — como se a apresentação estivesse sempre a "continuar" na direção em que se anda.
+    if (alvo < indiceSeguro) {
+      const totalDoAlvo = resolvidos[alvo]?.bullets.length ?? 0
+      setBulletAtivo(Math.max(0, totalDoAlvo - 1))
+    } else {
+      setBulletAtivo(0)
+    }
   }
 
   function moverBullet(direcao: 1 | -1) {
@@ -148,7 +158,7 @@ export function ModoApresentacao({
             )}
 
             {atual.bullets.length > 0 && (
-              <ol className="flex flex-col gap-3 list-decimal pl-7 text-xl leading-snug">
+              <ol className="flex flex-col gap-2 text-xl leading-snug">
                 {atual.bullets.map((bullet, index) => {
                   const nomes = bullet.condicao ? nomesDeCondicao(bullet.condicao.id) : []
                   const ativo = index === bulletAtivo
@@ -156,14 +166,13 @@ export function ModoApresentacao({
                     <li
                       key={index}
                       onClick={() => setBulletAtivo(index)}
-                      className={cn('cursor-pointer', ativo ? 'marker:font-bold marker:text-primary' : 'marker:text-muted-foreground/50')}
+                      className={cn(
+                        'flex cursor-pointer gap-3 rounded-md px-2 py-1 break-words transition-colors',
+                        ativo ? 'bg-primary/10 font-semibold text-foreground' : 'text-muted-foreground/60',
+                      )}
                     >
-                      <span
-                        className={cn(
-                          '-mx-2 block rounded-md px-2 py-1 break-words transition-colors',
-                          ativo ? 'bg-primary/10 font-semibold text-foreground' : 'text-muted-foreground/60',
-                        )}
-                      >
+                      <span className={cn('shrink-0', ativo ? 'text-primary font-bold' : 'text-muted-foreground/50')}>{index + 1}.</span>
+                      <span>
                         {bullet.texto}
                         {bullet.descricao && <span className="block text-base font-normal opacity-80">{bullet.descricao}</span>}
                         {nomes.length > 0 && <span className="block text-base font-normal opacity-80">Nomes: {nomes.join(', ')}</span>}
@@ -176,7 +185,7 @@ export function ModoApresentacao({
           </div>
 
           {atual.campos.length > 0 && (
-            <div className="flex flex-col gap-4 sm:w-72 sm:shrink-0">
+            <div className="flex flex-col gap-3 sm:w-72 sm:shrink-0 sm:border-l sm:pl-4">
               {atual.campos.map((campo) => (
                 <CampoComNome
                   key={campo.id}

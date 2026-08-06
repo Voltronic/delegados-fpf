@@ -63,6 +63,12 @@ export interface Campo {
    * categoria "Procedimentos", separada de "Campos da Reunião"/"Campos da competição".
    */
   universal?: boolean
+  /**
+   * Só faz sentido em campos `universal: true` — ordem de exibição entre os "Procedimentos" dos
+   * Pendentes. Sem isto, a ordem seguiria a da biblioteca (`db.campos`, por `id`, alfabética) em
+   * vez da ordem em que os procedimentos foram pedidos/fazem sentido ao delegado.
+   */
+  ordem?: number
 }
 
 /**

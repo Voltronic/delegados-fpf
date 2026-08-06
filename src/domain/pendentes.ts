@@ -172,7 +172,12 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   // Campos `universal: true` (ex.: Controlo Antidopagem) não vêm de um guião nem de uma
   // competição — existem em todos os jogos, sempre, sem precisar de ser referenciados em lado
   // nenhum. Vivem na categoria "Procedimentos", à parte de "Campos da Reunião"/"Campos da competição".
-  for (const campo of p.bibliotecaCampos.filter((c) => c.universal)) {
+  // Ordenados por `campo.ordem` — nunca por `id` (a ordem de `db.campos.toArray()` é alfabética,
+  // não a ordem pedida pelo utilizador); sem `ordem`, um campo cai no fim, nunca à frente dos que a têm.
+  const camposUniversais = p.bibliotecaCampos
+    .filter((c) => c.universal)
+    .sort((a, b) => (a.ordem ?? Number.MAX_SAFE_INTEGER) - (b.ordem ?? Number.MAX_SAFE_INTEGER))
+  for (const campo of camposUniversais) {
     pendentes.push(...pendenteCampo('universal', campo, campo.etiqueta, p))
     pendentes.push(...pendenteConfirmacaoPos('universal', campo, campo.etiqueta, p))
   }

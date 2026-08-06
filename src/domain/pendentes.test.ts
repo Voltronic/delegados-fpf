@@ -888,6 +888,28 @@ describe('calcularPendentes', () => {
       expect(pendentes[0]).toMatchObject({ categoria: 'procedimentos', momento: 'jogo', bloqueiaFecho: true })
     })
 
+    it('vários procedimentos: ordenados por campo.ordem, não pela ordem da biblioteca (que seria alfabética por id)', () => {
+      const bibliotecaComOrdem: Campo[] = [
+        { id: 'zebra', etiqueta: 'Zebra', tipo: 'sim-nao', momento: 'pre', universal: true, ordem: 2 },
+        { id: 'abelha', etiqueta: 'Abelha', tipo: 'sim-nao', momento: 'pre', universal: true, ordem: 1 },
+      ]
+      const pendentes = calcularPendentes(
+        baseParams({ guiao: guiaoVazio, competicao: competicaoSemCampos, bibliotecaCampos: bibliotecaComOrdem }),
+      )
+      expect(pendentes.map((p) => p.campo?.id)).toEqual(['abelha', 'zebra'])
+    })
+
+    it('procedimento sem ordem cai no fim, nunca à frente de um que a tem', () => {
+      const bibliotecaSemOrdemNum: Campo[] = [
+        { id: 'sem-ordem', etiqueta: 'Sem ordem', tipo: 'sim-nao', momento: 'pre', universal: true },
+        { id: 'com-ordem', etiqueta: 'Com ordem', tipo: 'sim-nao', momento: 'pre', universal: true, ordem: 1 },
+      ]
+      const pendentes = calcularPendentes(
+        baseParams({ guiao: guiaoVazio, competicao: competicaoSemCampos, bibliotecaCampos: bibliotecaSemOrdemNum }),
+      )
+      expect(pendentes.map((p) => p.campo?.id)).toEqual(['com-ordem', 'sem-ordem'])
+    })
+
     function pendentesCom(valor: ValorCampo['valor'], extra: Partial<ValorCampo> = {}) {
       return calcularPendentes(
         baseParams({

@@ -447,7 +447,8 @@
       "tipo": "sim-nao-com-jogadores",
       "momento": "jogo",
       "confirmacaoPos": true,
-      "universal": true
+      "universal": true,
+      "ordem": 1
     },
     {
       "id": "pedir-trofeu",
@@ -455,6 +456,7 @@
       "tipo": "entregue-com-texto",
       "momento": "pre",
       "universal": true,
+      "ordem": 2,
       "condicao": { "id": "mvp", "quando": "sim" }
     },
     {
@@ -462,7 +464,8 @@
       "etiqueta": "Pedir/Enviar lineups (whatsapp e email)",
       "tipo": "entregue-com-texto",
       "momento": "pre",
-      "universal": true
+      "universal": true,
+      "ordem": 3
     }
   ]
 }

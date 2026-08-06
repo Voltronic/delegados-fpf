@@ -33,8 +33,9 @@ export function App() {
 
   if (!pronto) {
     return (
-      <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-4 p-6">
+      <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
         <img src={logoFpf} alt="" className="h-36 w-auto" />
+        <h1 className="text-xl font-semibold tracking-tight text-balance">Federação Portuguesa de Futebol</h1>
         <p className="text-muted-foreground text-sm">A preparar…</p>
       </div>
     )

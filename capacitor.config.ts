@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   plugins: {
     SplashScreen: {
-      launchShowDuration: 500,
+      launchShowDuration: 0,
       backgroundColor: '#FFFFFFFF',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,

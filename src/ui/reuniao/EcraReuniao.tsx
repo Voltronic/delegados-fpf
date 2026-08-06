@@ -5,11 +5,14 @@ import { avaliarCondicao } from '@/domain/condicaoJogo'
 import { resolverSlides } from '@/domain/resolucaoGuiao'
 import { textoPessoa } from '@/domain/guiao'
 import type { Slide } from '@/domain/guiao'
+import { definirNumeroBulletDoCampo } from '@/adapters/storage/valoresCampos'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { ModoApresentacao } from './ModoApresentacao'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { Play } from 'lucide-react'
 
@@ -34,8 +37,13 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
+  const destaquesBullet = useLiveQuery(() => db.destaquesBullet.where('jogoId').equals(jogoId).toArray(), [jogoId])
 
-  if (!jogo || !condicoesJogo || !valoresCampos || !bibliotecaCampos) return null
+  if (!jogo || !condicoesJogo || !valoresCampos || !bibliotecaCampos || !destaquesBullet) return null
+
+  function numeroBulletDe(campoId: string): number | null {
+    return destaquesBullet!.find((d) => d.campoId === campoId)?.numeroBullet ?? null
+  }
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
@@ -126,14 +134,36 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
               {campos.length > 0 && (
                 <div className="flex flex-col gap-3 sm:w-[21rem] sm:shrink-0 sm:border-l sm:pl-4">
                   {campos.map((campo) => (
-                    <CampoComNome
-                      key={campo.id}
-                      campo={campo}
-                      jogoId={jogoId}
-                      valoresCampos={valoresCampos}
-                      nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
-                      nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
-                    />
+                    <div key={campo.id} className="flex items-start gap-2">
+                      {bullets.length > 0 && (
+                        <div className="flex shrink-0 flex-col gap-1 pt-7">
+                          <Label htmlFor={`bullet-${campo.id}`} className="sr-only">
+                            Bullet a que "{campo.etiqueta}" pertence, na apresentação
+                          </Label>
+                          <Input
+                            id={`bullet-${campo.id}`}
+                            type="number"
+                            min={1}
+                            max={bullets.length}
+                            placeholder="—"
+                            value={numeroBulletDe(campo.id) ?? ''}
+                            onChange={(e) =>
+                              definirNumeroBulletDoCampo(jogoId, campo.id, e.target.value === '' ? null : Number(e.target.value))
+                            }
+                            className="h-9 w-12 px-1 text-center"
+                          />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <CampoComNome
+                          campo={campo}
+                          jogoId={jogoId}
+                          valoresCampos={valoresCampos}
+                          nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
+                          nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
+                        />
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}

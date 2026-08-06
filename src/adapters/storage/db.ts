@@ -8,6 +8,7 @@ import type { ConfiguracaoRelatorio } from '@/domain/fraseModelo'
 import type {
   Anexo,
   CondicaoJogo,
+  DestaqueBulletCampo,
   Evento,
   Foto,
   Jogo,
@@ -41,6 +42,7 @@ export class DelegadoFpfDB extends Dexie {
   ocorrencias!: EntityTable<Ocorrencia, 'id'>
   relatorios!: EntityTable<Relatorio, 'id'>
   fotos!: EntityTable<Foto, 'id'>
+  destaquesBullet!: EntityTable<DestaqueBulletCampo, 'id'>
 
   constructor() {
     super('delegado-fpf')
@@ -67,6 +69,12 @@ export class DelegadoFpfDB extends Dexie {
       ocorrencias: 'id, jogoId',
       relatorios: 'id, jogoId, [jogoId+tipo]',
       fotos: 'id, jogoId, [jogoId+numero]',
+    })
+
+    // Tabela nova, dispositivos já usados mantêm os dados das restantes tabelas intactos (só
+    // acrescenta um armazém novo, não mexe em nenhum já existente).
+    this.version(2).stores({
+      destaquesBullet: 'id, jogoId, [jogoId+campoId]',
     })
   }
 }

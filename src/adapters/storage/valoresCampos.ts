@@ -70,3 +70,22 @@ export async function definirConfirmacaoComposta(
   if (!existente) return
   await db.valoresCampos.update(existente.id, { confirmacaoComposta: { estado, nota } })
 }
+
+/**
+ * Associa (ou desassocia) um campo a um bullet do mesmo slide — `numeroBullet` a `null` volta ao
+ * comportamento por omissão (campo sempre visível na apresentação), apagando a linha em vez de a
+ * deixar com um valor vazio: sem linha nenhuma é o próprio estado "sempre visível", não há um
+ * terceiro estado a guardar.
+ */
+export async function definirNumeroBulletDoCampo(jogoId: string, campoId: string, numeroBullet: number | null): Promise<void> {
+  const existente = await db.destaquesBullet.where('[jogoId+campoId]').equals([jogoId, campoId]).first()
+  if (numeroBullet === null) {
+    if (existente) await db.destaquesBullet.delete(existente.id)
+    return
+  }
+  if (existente) {
+    await db.destaquesBullet.update(existente.id, { numeroBullet })
+  } else {
+    await db.destaquesBullet.add({ id: crypto.randomUUID(), jogoId, campoId, numeroBullet })
+  }
+}

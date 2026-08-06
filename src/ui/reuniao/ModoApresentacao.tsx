@@ -35,6 +35,7 @@ export function ModoApresentacao({
   const valoresCampos = useLiveQuery(() => db.valoresCampos.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const verificacoes = useLiveQuery(() => db.verificacoes.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const destaquesBullet = useLiveQuery(() => db.destaquesBullet.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const inicioXRef = useRef<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -72,9 +73,17 @@ export function ModoApresentacao({
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [indiceSeguro, bulletAtivo])
 
-  if (!valoresCampos || !verificacoes || !condicoesJogo || resolvidos.length === 0) return null
+  if (!valoresCampos || !verificacoes || !condicoesJogo || !destaquesBullet || resolvidos.length === 0) return null
 
   const atual = resolvidos[indiceSeguro]!
+  // Sem linha em `destaquesBullet` para o campo, aparece sempre; com linha, só quando o bullet
+  // associado (definido na Reunião normal, não aqui) está em destaque — reduz quantos campos
+  // aparecem ao mesmo tempo no painel, o motivo de estar a sair dos limites do ecrã com slides
+  // que têm muitos campos de uma vez.
+  const camposVisiveis = atual.campos.filter((campo) => {
+    const destaque = destaquesBullet.find((d) => d.campoId === campo.id)
+    return !destaque || destaque.numeroBullet === bulletAtivo + 1
+  })
 
   function irPara(novoIndice: number) {
     const alvo = Math.max(0, Math.min(resolvidos.length - 1, novoIndice))
@@ -184,9 +193,9 @@ export function ModoApresentacao({
             )}
           </div>
 
-          {atual.campos.length > 0 && (
+          {camposVisiveis.length > 0 && (
             <div className="flex flex-col gap-3 sm:w-72 sm:shrink-0 sm:border-l sm:pl-4">
-              {atual.campos.map((campo) => (
+              {camposVisiveis.map((campo) => (
                 <CampoComNome
                   key={campo.id}
                   campo={campo}

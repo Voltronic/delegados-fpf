@@ -12,7 +12,10 @@ export function App() {
   const [mostrarConfiguracao, setMostrarConfiguracao] = useState(false)
 
   useEffect(() => {
-    importarSeedSeNecessario()
+    // Mínimo de 1.5s no ecrã de arranque, mesmo quando a importação do seed é instantânea (só
+    // acontece na primeira vez) — para o brasão da FPF aparecer sempre, não só na instalação inicial.
+    const duracaoMinima = new Promise((resolve) => setTimeout(resolve, 1500))
+    Promise.all([importarSeedSeNecessario(), duracaoMinima])
       .then(() => setPronto(true))
       .catch((e: unknown) => {
         console.error('Falha ao importar configuração inicial', e)
@@ -31,7 +34,7 @@ export function App() {
   if (!pronto) {
     return (
       <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-4 p-6">
-        <img src={logoFpf} alt="" className="h-28 w-auto" />
+        <img src={logoFpf} alt="" className="h-36 w-auto" />
         <p className="text-muted-foreground text-sm">A preparar…</p>
       </div>
     )

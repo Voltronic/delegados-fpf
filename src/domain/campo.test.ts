@@ -240,6 +240,28 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { valor: { estado: 'nao-entregue', motivo: 'Clube não tinha' }, estado: 'preenchido' })).toBe(true)
     expect(valorTemConteudo(campo, { valor: { estado: 'entregue', motivo: null }, estado: 'preenchido' })).toBe(true)
   })
+
+  it('obtido-com-jogador-treinador: obtido exige os 4 nomes, não obtido não exige nada', () => {
+    const campo: Campo = { id: 'flash-interview', etiqueta: 'Flash interview', tipo: 'obtido-com-jogador-treinador' }
+    expect(
+      valorTemConteudo(campo, {
+        valor: { estado: 'obtido', jogadorVisitada: 'A', treinadorVisitada: null, jogadorVisitante: 'C', treinadorVisitante: 'D' },
+        estado: 'preenchido',
+      }),
+    ).toBe(false)
+    expect(
+      valorTemConteudo(campo, {
+        valor: { estado: 'obtido', jogadorVisitada: 'A', treinadorVisitada: 'B', jogadorVisitante: 'C', treinadorVisitante: 'D' },
+        estado: 'preenchido',
+      }),
+    ).toBe(true)
+    expect(
+      valorTemConteudo(campo, {
+        valor: { estado: 'nao-obtido', jogadorVisitada: null, treinadorVisitada: null, jogadorVisitante: null, treinadorVisitante: null },
+        estado: 'preenchido',
+      }),
+    ).toBe(true)
+  })
 })
 
 describe('resumoValorCampo', () => {
@@ -305,6 +327,28 @@ describe('resumoValorCampo', () => {
     const campo: Campo = { id: 'pedir-trofeu', etiqueta: 'Pedir troféu', tipo: 'entregue-com-texto' }
     expect(resumoValorCampo(campo, { estado: 'entregue', motivo: null })).toBe('Entregue')
     expect(resumoValorCampo(campo, { estado: 'nao-entregue', motivo: 'Clube não tinha' })).toBe('Não entregue — Clube não tinha')
+  })
+
+  it('obtido-com-jogador-treinador: "Obtido — <4 nomes>" ou "Não obtido"', () => {
+    const campo: Campo = { id: 'flash-interview', etiqueta: 'Flash interview', tipo: 'obtido-com-jogador-treinador' }
+    expect(
+      resumoValorCampo(campo, {
+        estado: 'obtido',
+        jogadorVisitada: 'A',
+        treinadorVisitada: 'B',
+        jogadorVisitante: 'C',
+        treinadorVisitante: 'D',
+      }),
+    ).toBe('Obtido — A, B, C, D')
+    expect(
+      resumoValorCampo(campo, {
+        estado: 'nao-obtido',
+        jogadorVisitada: null,
+        treinadorVisitada: null,
+        jogadorVisitante: null,
+        treinadorVisitante: null,
+      }),
+    ).toBe('Não obtido')
   })
 })
 

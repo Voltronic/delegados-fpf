@@ -37,6 +37,8 @@ export type TipoCampo =
   | 'entregue-com-texto'
   /** Como `sim-nao`, mas os rótulos são "Combinado"/"Não combinado" (ex.: combinar processo da Flash interview) — mesmo valor booleano por trás, sem detalhe nenhum a revelar. */
   | 'combinado-nao-combinado'
+  /** Obtido/Não obtido — como `sim-nao-com-jogadores`, mas com jogador + treinador de cada equipa (não 2 jogadores), revelados juntos quando Obtido (ex.: quem vai à Flash interview). */
+  | 'obtido-com-jogador-treinador'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -172,6 +174,15 @@ export interface ValorSimNaoComJogadores {
   jogadorVisitante2: string | null
 }
 
+/** Valor de um campo `tipo: 'obtido-com-jogador-treinador'` — os 4 nomes só fazem sentido (e só são exigidos) com `estado: 'obtido'`. */
+export interface ValorObtidoComJogadorTreinador {
+  estado: 'obtido' | 'nao-obtido'
+  jogadorVisitada: string | null
+  treinadorVisitada: string | null
+  jogadorVisitante: string | null
+  treinadorVisitante: string | null
+}
+
 /** Valor de um campo `tipo: 'entregue-com-texto'` — `motivo` só faz sentido (e só é exigido) com `estado: 'nao-entregue'`. */
 export interface ValorEntregueComTexto {
   estado: 'entregue' | 'nao-entregue'
@@ -217,6 +228,7 @@ export interface ValorCampo {
     | ValorMediaLocal
     | ValorSimNaoComJogadores
     | ValorEntregueComTexto
+    | ValorObtidoComJogadorTreinador
     | null
   nome?: string
   estado: EstadoValorCampo
@@ -391,6 +403,19 @@ export function valorTemConteudo(
     if (valor.estado === 'nao-entregue') return !!valor.motivo?.trim()
     return valor.estado === 'entregue'
   }
+  if (campo.tipo === 'obtido-com-jogador-treinador') {
+    const valor = v.valor as ValorObtidoComJogadorTreinador | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'obtido') {
+      return (
+        !!valor.jogadorVisitada?.trim() &&
+        !!valor.treinadorVisitada?.trim() &&
+        !!valor.jogadorVisitante?.trim() &&
+        !!valor.treinadorVisitante?.trim()
+      )
+    }
+    return valor.estado === 'nao-obtido'
+  }
   return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }
 
@@ -413,6 +438,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
   'sim-nao-com-jogadores',
   'entregue-com-texto',
   'combinado-nao-combinado',
+  'obtido-com-jogador-treinador',
 ]
 
 /**
@@ -463,6 +489,11 @@ export function resumoValorCampo(campo: Campo, valor: ValorCampo['valor'] | unde
   if (campo.tipo === 'entregue-com-texto') {
     const v = valor as ValorEntregueComTexto
     return v.estado === 'entregue' ? 'Entregue' : `Não entregue — ${v.motivo ?? ''}`
+  }
+  if (campo.tipo === 'obtido-com-jogador-treinador') {
+    const v = valor as ValorObtidoComJogadorTreinador
+    if (v.estado !== 'obtido') return 'Não obtido'
+    return `Obtido — ${[v.jogadorVisitada, v.treinadorVisitada, v.jogadorVisitante, v.treinadorVisitante].filter(Boolean).join(', ')}`
   }
   return ''
 }

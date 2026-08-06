@@ -23,6 +23,7 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'sim-nao-com-jogadores', etiqueta: 'Sim / Não com jogadores (2+2)' },
   { valor: 'entregue-com-texto', etiqueta: 'Entregue / Não entregue com motivo' },
   { valor: 'combinado-nao-combinado', etiqueta: 'Combinado / Não combinado' },
+  { valor: 'obtido-com-jogador-treinador', etiqueta: 'Obtido / Não obtido com jogador + treinador (2+2)' },
 ]
 
 const ROTULOS_FASE: Record<Fase, string> = {

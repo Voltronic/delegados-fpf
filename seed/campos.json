@@ -483,6 +483,15 @@
       "universal": true,
       "ordem": 4,
       "condicao": { "id": "flash", "quando": "sim" }
+    },
+    {
+      "id": "saber-quem-vai-flash-interview",
+      "etiqueta": "Saber quem vai à Flash interview (e Superflash se existir)",
+      "tipo": "obtido-com-jogador-treinador",
+      "momento": "jogo",
+      "universal": true,
+      "ordem": 5,
+      "condicao": { "id": "flash", "quando": "sim" }
     }
   ]
 }

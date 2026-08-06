@@ -6,6 +6,7 @@ import type {
   ValorEntregueComTexto,
   ValorMediaLocal,
   ValorMvp,
+  ValorObtidoComJogadorTreinador,
   ValorPoliciamento,
   ValorSimNaoComJogadores,
   ValorSimNaoComNumero,
@@ -493,6 +494,117 @@ export function InputValorCampo({
                       jogadorVisitada2: atual.jogadorVisitada2,
                       jogadorVisitante1: atual.jogadorVisitante1,
                       jogadorVisitante2: e.target.value,
+                    })
+                  }
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    case 'obtido-com-jogador-treinador': {
+      const vazio: {
+        estado: 'obtido' | 'nao-obtido' | null
+        jogadorVisitada: string | null
+        treinadorVisitada: string | null
+        jogadorVisitante: string | null
+        treinadorVisitante: string | null
+      } = {
+        estado: null,
+        jogadorVisitada: null,
+        treinadorVisitada: null,
+        jogadorVisitante: null,
+        treinadorVisitante: null,
+      }
+      const atual = (valor as ValorObtidoComJogadorTreinador | undefined) ?? vazio
+      function alterarEstado(estado: 'obtido' | 'nao-obtido') {
+        onAlterar(
+          estado === 'obtido'
+            ? {
+                estado,
+                jogadorVisitada: atual.jogadorVisitada,
+                treinadorVisitada: atual.treinadorVisitada,
+                jogadorVisitante: atual.jogadorVisitante,
+                treinadorVisitante: atual.treinadorVisitante,
+              }
+            : { estado, jogadorVisitada: null, treinadorVisitada: null, jogadorVisitante: null, treinadorVisitante: null },
+        )
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'obtido' ? 'default' : 'outline'} onClick={() => alterarEstado('obtido')}>
+              Obtido
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={atual.estado === 'nao-obtido' ? 'default' : 'outline'}
+              onClick={() => alterarEstado('nao-obtido')}
+            >
+              Não obtido
+            </Button>
+          </div>
+          {atual.estado === 'obtido' && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitada} — Jogador</span>
+                <Input
+                  value={atual.jogadorVisitada ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'obtido',
+                      jogadorVisitada: e.target.value,
+                      treinadorVisitada: atual.treinadorVisitada,
+                      jogadorVisitante: atual.jogadorVisitante,
+                      treinadorVisitante: atual.treinadorVisitante,
+                    })
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitada} — Treinador</span>
+                <Input
+                  value={atual.treinadorVisitada ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'obtido',
+                      jogadorVisitada: atual.jogadorVisitada,
+                      treinadorVisitada: e.target.value,
+                      jogadorVisitante: atual.jogadorVisitante,
+                      treinadorVisitante: atual.treinadorVisitante,
+                    })
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitante} — Jogador</span>
+                <Input
+                  value={atual.jogadorVisitante ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'obtido',
+                      jogadorVisitada: atual.jogadorVisitada,
+                      treinadorVisitada: atual.treinadorVisitada,
+                      jogadorVisitante: e.target.value,
+                      treinadorVisitante: atual.treinadorVisitante,
+                    })
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">{nomeEquipaVisitante} — Treinador</span>
+                <Input
+                  value={atual.treinadorVisitante ?? ''}
+                  onChange={(e) =>
+                    onAlterar({
+                      estado: 'obtido',
+                      jogadorVisitada: atual.jogadorVisitada,
+                      treinadorVisitada: atual.treinadorVisitada,
+                      jogadorVisitante: atual.jogadorVisitante,
+                      treinadorVisitante: e.target.value,
                     })
                   }
                 />

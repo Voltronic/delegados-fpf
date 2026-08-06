@@ -442,6 +442,14 @@
       "tipo": "texto"
     },
     {
+      "id": "pedir-numeros-assistencia",
+      "etiqueta": "Pedir números de Assistência",
+      "tipo": "entregue-com-texto",
+      "momento": "jogo",
+      "universal": true,
+      "ordem": 0
+    },
+    {
       "id": "controlo-antidopagem",
       "etiqueta": "Controlo Antidopagem",
       "tipo": "sim-nao-com-jogadores",

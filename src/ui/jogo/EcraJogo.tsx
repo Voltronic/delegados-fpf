@@ -40,26 +40,33 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
   return (
     <div className="flex min-h-svh flex-col" style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom))' }}>
       <header
-        className="border-border flex shrink-0 flex-col gap-3 border-b p-4"
+        className="bg-primary text-primary-foreground shadow-elevation-2 flex shrink-0 items-center gap-3 p-4"
         style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
       >
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Voltar aos jogos">
-            <ArrowLeft />
-          </Button>
-          <div className="flex-1">
-            <h1 className="text-lg leading-tight font-semibold">
-              {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              {jogo.numero ? `Nº ${jogo.numero} · ` : ''}
-              {formatarDataHora(jogo.dataHora)}
-            </p>
-          </div>
-          <IndicadorEstadoJogo dataHoraJogo={jogo.dataHora} iniciadoEm={jogo.iniciadoEm} terminadoEm={jogo.terminadoEm} />
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onFechar}
+          aria-label="Voltar aos jogos"
+          className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+        >
+          <ArrowLeft />
+        </Button>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg leading-tight font-semibold">
+            {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
+          </h1>
+          <p className="text-primary-foreground/80 text-sm">
+            {jogo.numero ? `Nº ${jogo.numero} · ` : ''}
+            {formatarDataHora(jogo.dataHora)}
+          </p>
         </div>
-        <PainelPendentes jogoId={jogoId} />
+        <IndicadorEstadoJogo dataHoraJogo={jogo.dataHora} iniciadoEm={jogo.iniciadoEm} terminadoEm={jogo.terminadoEm} />
       </header>
+
+      <div className="shrink-0 p-4 empty:p-0">
+        <PainelPendentes jogoId={jogoId} />
+      </div>
 
       <main className="flex-1 p-4">
         {jogo.fase === 'preparar' ? (

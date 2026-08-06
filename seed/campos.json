@@ -452,7 +452,7 @@
     {
       "id": "pedir-trofeu",
       "etiqueta": "Pedir troféu",
-      "tipo": "sim-nao",
+      "tipo": "entregue-com-texto",
       "momento": "pre",
       "universal": true,
       "condicao": { "id": "mvp", "quando": "sim" }

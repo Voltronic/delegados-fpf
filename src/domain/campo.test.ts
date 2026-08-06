@@ -227,6 +227,13 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { valor: { estado: 'sim', texto: 'Internet' }, estado: 'preenchido' })).toBe(true)
     expect(valorTemConteudo(campo, { valor: { estado: 'nao', texto: null }, estado: 'preenchido' })).toBe(true)
   })
+
+  it('entregue-com-texto: não entregue exige motivo, entregue não exige nada', () => {
+    const campo: Campo = { id: 'pedir-trofeu', etiqueta: 'Pedir troféu', tipo: 'entregue-com-texto' }
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao-entregue', motivo: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao-entregue', motivo: 'Clube não tinha' }, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: { estado: 'entregue', motivo: null }, estado: 'preenchido' })).toBe(true)
+  })
 })
 
 describe('resumoValorCampo', () => {
@@ -280,6 +287,12 @@ describe('resumoValorCampo', () => {
         jogadorVisitante2: null,
       }),
     ).toBe('Não')
+  })
+
+  it('entregue-com-texto: "Entregue" ou "Não entregue — <motivo>"', () => {
+    const campo: Campo = { id: 'pedir-trofeu', etiqueta: 'Pedir troféu', tipo: 'entregue-com-texto' }
+    expect(resumoValorCampo(campo, { estado: 'entregue', motivo: null })).toBe('Entregue')
+    expect(resumoValorCampo(campo, { estado: 'nao-entregue', motivo: 'Clube não tinha' })).toBe('Não entregue — Clube não tinha')
   })
 })
 

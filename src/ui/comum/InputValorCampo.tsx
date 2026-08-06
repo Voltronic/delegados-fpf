@@ -3,6 +3,7 @@ import type {
   EstadoSimNaoMalUsado,
   ValorAssistencia,
   ValorCampo,
+  ValorEntregueComTexto,
   ValorMediaLocal,
   ValorMvp,
   ValorPoliciamento,
@@ -494,6 +495,38 @@ export function InputValorCampo({
                 />
               </div>
             </div>
+          )}
+        </div>
+      )
+    }
+
+    case 'entregue-com-texto': {
+      const vazio: { estado: 'entregue' | 'nao-entregue' | null; motivo: string | null } = { estado: null, motivo: null }
+      const atual = (valor as ValorEntregueComTexto | undefined) ?? vazio
+      function alterarEstado(estado: 'entregue' | 'nao-entregue') {
+        onAlterar({ estado, motivo: estado === 'nao-entregue' ? atual.motivo : null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'entregue' ? 'default' : 'outline'} onClick={() => alterarEstado('entregue')}>
+              Entregue
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={atual.estado === 'nao-entregue' ? 'default' : 'outline'}
+              onClick={() => alterarEstado('nao-entregue')}
+            >
+              Não entregue
+            </Button>
+          </div>
+          {atual.estado === 'nao-entregue' && (
+            <Input
+              placeholder="Motivo…"
+              value={atual.motivo ?? ''}
+              onChange={(e) => onAlterar({ estado: 'nao-entregue', motivo: e.target.value })}
+            />
           )}
         </div>
       )

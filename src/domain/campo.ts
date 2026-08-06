@@ -33,6 +33,8 @@ export type TipoCampo =
   | 'media-local'
   /** Sim/Não com 2 jogadores da equipa visitada e 2 da equipa visitante, revelados juntos quando Sim (ex.: Controlo Antidopagem). */
   | 'sim-nao-com-jogadores'
+  /** Entregue/Não entregue — ao contrário de `sim-nao-com-texto`, é a resposta negativa que exige um detalhe de texto (o motivo de não ter sido entregue), não a positiva (ex.: Pedir troféu). */
+  | 'entregue-com-texto'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -162,6 +164,12 @@ export interface ValorSimNaoComJogadores {
   jogadorVisitante2: string | null
 }
 
+/** Valor de um campo `tipo: 'entregue-com-texto'` — `motivo` só faz sentido (e só é exigido) com `estado: 'nao-entregue'`. */
+export interface ValorEntregueComTexto {
+  estado: 'entregue' | 'nao-entregue'
+  motivo: string | null
+}
+
 /** Valor de um campo `tipo: 'mvp'`. */
 export interface ValorMvp {
   numeroJogador: string | null
@@ -200,6 +208,7 @@ export interface ValorCampo {
     | ValorPoliciamento
     | ValorMediaLocal
     | ValorSimNaoComJogadores
+    | ValorEntregueComTexto
     | null
   nome?: string
   estado: EstadoValorCampo
@@ -368,6 +377,12 @@ export function valorTemConteudo(
     }
     return valor.estado === 'nao'
   }
+  if (campo.tipo === 'entregue-com-texto') {
+    const valor = v.valor as ValorEntregueComTexto | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'nao-entregue') return !!valor.motivo?.trim()
+    return valor.estado === 'entregue'
+  }
   return v.valor !== null && v.valor !== undefined && v.valor !== ''
 }
 
@@ -388,6 +403,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
   'policiamento',
   'media-local',
   'sim-nao-com-jogadores',
+  'entregue-com-texto',
 ]
 
 /**
@@ -433,6 +449,10 @@ export function resumoValorCampo(campo: Campo, valor: ValorCampo['valor'] | unde
     const v = valor as ValorSimNaoComJogadores
     if (v.estado !== 'sim') return 'Não'
     return `Sim — ${[v.jogadorVisitada1, v.jogadorVisitada2, v.jogadorVisitante1, v.jogadorVisitante2].filter(Boolean).join(', ')}`
+  }
+  if (campo.tipo === 'entregue-com-texto') {
+    const v = valor as ValorEntregueComTexto
+    return v.estado === 'entregue' ? 'Entregue' : `Não entregue — ${v.motivo ?? ''}`
   }
   return ''
 }

@@ -456,6 +456,13 @@
       "momento": "pre",
       "universal": true,
       "condicao": { "id": "mvp", "quando": "sim" }
+    },
+    {
+      "id": "pedir-enviar-lineups",
+      "etiqueta": "Pedir/Enviar lineups (whatsapp e email)",
+      "tipo": "entregue-com-texto",
+      "momento": "pre",
+      "universal": true
     }
   ]
 }

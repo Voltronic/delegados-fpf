@@ -177,7 +177,16 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   const camposUniversais = p.bibliotecaCampos
     .filter((c) => c.universal)
     .sort((a, b) => (a.ordem ?? Number.MAX_SAFE_INTEGER) - (b.ordem ?? Number.MAX_SAFE_INTEGER))
-  for (const campo of camposUniversais) {
+  for (const campoBase of camposUniversais) {
+    // `etiquetaUniversal`/`condicaoUniversal`: só para quando o mesmo campo também é usado noutro
+    // sítio com etiqueta/condição próprias (ex.: `mvp` — "Receber SMS do MVP" aqui, "MVP atribuído"
+    // no pós-jogo) — sem isto, a condição desta aparição "vazava" para o outro sítio, escondendo-o
+    // também (nunca pedido).
+    const campo: Campo = {
+      ...campoBase,
+      etiqueta: campoBase.etiquetaUniversal ?? campoBase.etiqueta,
+      condicao: campoBase.condicaoUniversal ?? campoBase.condicao,
+    }
     pendentes.push(...pendenteCampo('universal', campo, campo.etiqueta, p))
     pendentes.push(...pendenteConfirmacaoPos('universal', campo, campo.etiqueta, p))
   }

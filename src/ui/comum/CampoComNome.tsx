@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
-import { TIPOS_COM_BOTOES, TIPOS_COM_NAO_APLICAVEL, resumoValorCampo, rotuloNaoAplicavel, valorTemConteudo, valorVazio } from '@/domain/campo'
+import { TIPOS_COM_BOTOES, podeMarcarNaoAplicavel, resumoValorCampo, rotuloNaoAplicavel, valorTemConteudo } from '@/domain/campo'
 import type { Campo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
 import { Button } from '@/components/ui/button'
@@ -82,7 +82,7 @@ export function CampoComNome({
     const nome = nomeDe(equipa)
     const estado = estadoDe(equipa)
     const naoAplicavel = estado === 'nao-aplicavel'
-    const podeMarcarNaoAplicavel = TIPOS_COM_NAO_APLICAVEL.includes(campo.tipo) && valorVazio(campo, valor)
+    const mostrarNaoAplicavel = podeMarcarNaoAplicavel(campo, valor)
 
     const chave = equipa ?? 'unica'
     if (completo(equipa) && !abertos.has(chave)) {
@@ -114,7 +114,7 @@ export function CampoComNome({
             onChange={(e) => definirValorCampo(jogoId, campo.id, valor, equipa, e.target.value)}
           />
         )}
-        {podeMarcarNaoAplicavel && (
+        {mostrarNaoAplicavel && (
           <Button
             type="button"
             size="sm"

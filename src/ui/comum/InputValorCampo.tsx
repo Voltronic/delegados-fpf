@@ -705,6 +705,7 @@ export function InputValorCampo({
 
     case 'mvp': {
       const vazio: ValorMvp = {
+        smsRecebido: null,
         numeroJogador: null,
         nomeJogador: null,
         equipaJogador: null,
@@ -716,8 +717,9 @@ export function InputValorCampo({
       function alterar(alteracao: Partial<ValorMvp>) {
         onAlterar({ ...atual, ...alteracao })
       }
-      return (
-        <div className="flex flex-col gap-3">
+
+      const camposDeclaracao = (
+        <>
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1">
               <Label className="text-muted-foreground text-xs">Número do jogador</Label>
@@ -761,6 +763,52 @@ export function InputValorCampo({
             <Label className="text-muted-foreground text-xs">A quem foi entregue o troféu</Label>
             <Input value={atual.entregueA ?? ''} onChange={(e) => alterar({ entregueA: e.target.value || null })} />
           </div>
+        </>
+      )
+
+      // "Receber SMS do MVP" (durante o jogo): gate Recebido/Não recebido, sem cerimónia — ainda
+      // não se sabe como correu. "MVP atribuído" (pós-jogo, sem gate — como sempre foi): tudo à
+      // vista, incluindo cerimónia; os 4 campos já costumam vir preenchidos do gate acima, mesmo
+      // registo (`campoId` partilhado, não há cópia nenhuma a fazer).
+      if (campo.momento === 'jogo') {
+        return (
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={atual.smsRecebido === true ? 'default' : 'outline'}
+                onClick={() => alterar({ smsRecebido: true })}
+              >
+                Recebido
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={atual.smsRecebido === false ? 'default' : 'outline'}
+                onClick={() =>
+                  onAlterar({
+                    ...atual,
+                    smsRecebido: false,
+                    numeroJogador: null,
+                    nomeJogador: null,
+                    equipaJogador: null,
+                    minutoSms: null,
+                    entregueA: null,
+                  })
+                }
+              >
+                Não recebido
+              </Button>
+            </div>
+            {atual.smsRecebido === true && camposDeclaracao}
+          </div>
+        )
+      }
+
+      return (
+        <div className="flex flex-col gap-3">
+          {camposDeclaracao}
           <div className="flex flex-col gap-1">
             <Label className="text-muted-foreground text-xs">Cerimónia decorreu conforme o estabelecido</Label>
             <div className="flex gap-2">

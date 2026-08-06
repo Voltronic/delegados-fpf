@@ -41,7 +41,12 @@
     {
       "id": "mvp",
       "etiqueta": "MVP atribuído",
-      "tipo": "mvp"
+      "tipo": "mvp",
+      "momento": "jogo",
+      "universal": true,
+      "ordem": 6,
+      "etiquetaUniversal": "Receber SMS do MVP",
+      "condicaoUniversal": { "id": "mvp", "quando": "sim" }
     },
     {
       "id": "ranking-puro-futebol",

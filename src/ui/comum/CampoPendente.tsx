@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
-import { TIPOS_COM_NAO_APLICAVEL, rotuloNaoAplicavel, valorVazio } from '@/domain/campo'
+import { podeMarcarNaoAplicavel, rotuloNaoAplicavel } from '@/domain/campo'
 import type { Campo, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
 import { Button } from '@/components/ui/button'
@@ -75,7 +75,7 @@ function LinhaPendente({
     setNaoAplicavel(false)
   }
 
-  const podeMarcarNaoAplicavel = TIPOS_COM_NAO_APLICAVEL.includes(campo.tipo) && valorVazio(campo, valor)
+  const mostrarNaoAplicavel = podeMarcarNaoAplicavel(campo, valor)
 
   return (
     <div className="flex flex-col gap-2">
@@ -90,7 +90,7 @@ function LinhaPendente({
       {campo.tipo === 'presenca' && valor === true && (
         <Input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
       )}
-      {podeMarcarNaoAplicavel && (
+      {mostrarNaoAplicavel && (
         <Button
           type="button"
           size="sm"

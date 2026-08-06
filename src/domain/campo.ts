@@ -73,6 +73,18 @@ export interface Campo {
    * vez da ordem em que os procedimentos foram pedidos/fazem sentido ao delegado.
    */
   ordem?: number
+  /**
+   * Só faz sentido em campos `universal: true` que também são referenciados noutro sítio (ex.:
+   * `mvp`, obrigatório da competição no pós-jogo) — etiqueta própria só para a aparição como
+   * Procedimento, sem mudar a etiqueta do sítio onde já era usado (`etiqueta` continua essa).
+   */
+  etiquetaUniversal?: string
+  /**
+   * Como `etiquetaUniversal`, mas para a condição — sem isto, uma condição posta aqui aplicava-se
+   * também ao sítio já existente (ex.: escondia "MVP atribuído" do pós-jogo sempre que "Jogo com
+   * MVP" fosse "Não", o que nunca foi pedido — só a aparição como Procedimento deve depender disso).
+   */
+  condicaoUniversal?: ReferenciaCondicao
 }
 
 /**
@@ -189,8 +201,16 @@ export interface ValorEntregueComTexto {
   motivo: string | null
 }
 
-/** Valor de um campo `tipo: 'mvp'`. */
+/**
+ * Valor de um campo `tipo: 'mvp'` — o mesmo registo é usado em dois sítios (mesmo `campoId`,
+ * regra já usada por "Diretor de Comunicação"): "Receber SMS do MVP" (Procedimento universal,
+ * durante o jogo, `momento: 'jogo'`) e "MVP atribuído" (obrigatório da competição, pós-jogo,
+ * `momento: 'pos'`). `smsRecebido` só faz sentido durante o jogo (gate Recebido/Não recebido,
+ * antes de se saber como correu a cerimónia); `cerimoniaConforme` só se responde no pós-jogo,
+ * quando os outros 4 campos já costumam estar preenchidos.
+ */
 export interface ValorMvp {
+  smsRecebido: boolean | null
   numeroJogador: string | null
   nomeJogador: string | null
   equipaJogador: 'visitada' | 'visitante' | null
@@ -281,6 +301,17 @@ export function valorVazio(campo: Campo, valor: ValorCampo['valor'] | undefined)
 }
 
 /**
+ * Se faz sentido mostrar o botão "Não"/"Não ocorreu" — `TIPOS_COM_NAO_APLICAVEL` e ainda vazio,
+ * com uma exceção: `mvp` durante o jogo ("Receber SMS do MVP") não mostra, porque "Não recebido"
+ * já cobre esse caso ali; "Não ocorreu" continua a existir normalmente no pós-jogo ("MVP atribuído").
+ */
+export function podeMarcarNaoAplicavel(campo: Campo, valor: ValorCampo['valor'] | undefined): boolean {
+  if (!TIPOS_COM_NAO_APLICAVEL.includes(campo.tipo)) return false
+  if (campo.tipo === 'mvp' && campo.momento === 'jogo') return false
+  return valorVazio(campo, valor)
+}
+
+/**
  * Aplica um novo `estado` sim/não ao valor de um campo, preservando o resto (detalhe de texto,
  * força policial, efetivos…) quando já existir — usado quando uma condição com `campoOrigem` e
  * `mostrarNaReuniao` é respondida a partir do card "Condições desta reunião" (não do próprio
@@ -339,6 +370,20 @@ export function valorTemConteudo(
   if (campo.tipo === 'mvp') {
     const valor = v.valor as ValorMvp | null
     if (!valor || typeof valor !== 'object') return false
+    // Durante o jogo ("Receber SMS do MVP"): completo com "não recebido", ou com os 4 campos
+    // (nunca exige cerimónia — só se sabe no pós-jogo). No pós-jogo ("MVP atribuído"): exige
+    // sempre os 6, cerimónia incluída, tal como sempre exigiu (ignora smsRecebido por completo).
+    if (campo.momento === 'jogo') {
+      if (valor.smsRecebido === false) return true
+      return (
+        valor.smsRecebido === true &&
+        !!valor.numeroJogador?.trim() &&
+        !!valor.nomeJogador?.trim() &&
+        valor.equipaJogador !== null &&
+        !!valor.minutoSms?.trim() &&
+        !!valor.entregueA?.trim()
+      )
+    }
     return (
       !!valor.numeroJogador?.trim() &&
       !!valor.nomeJogador?.trim() &&

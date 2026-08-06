@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   resolverCampo,
   nomesCapturados,
+  podeMarcarNaoAplicavel,
   resumoValorCampo,
   valoresIniciaisDoJogo,
   rotuloNaoAplicavel,
@@ -174,6 +175,7 @@ describe('valorVazio', () => {
   const rankingCampo: Campo = { id: 'ranking', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' }
   const mvpCampo: Campo = { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp' }
   const mvpVazio: ValorMvp = {
+    smsRecebido: null,
     numeroJogador: null,
     nomeJogador: null,
     equipaJogador: null,
@@ -261,6 +263,93 @@ describe('valorTemConteudo', () => {
         estado: 'preenchido',
       }),
     ).toBe(true)
+  })
+
+  it('mvp durante o jogo ("Receber SMS do MVP"): não recebido basta por si só; recebido exige os 4 campos, nunca cerimónia', () => {
+    const campo: Campo = { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp', momento: 'jogo' }
+    const vazio = { numeroJogador: null, nomeJogador: null, equipaJogador: null, minutoSms: null, entregueA: null, cerimoniaConforme: null }
+    expect(valorTemConteudo(campo, { valor: { ...vazio, smsRecebido: false }, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: { ...vazio, smsRecebido: null }, estado: 'preenchido' })).toBe(false)
+    expect(
+      valorTemConteudo(campo, {
+        valor: { smsRecebido: true, numeroJogador: '10', nomeJogador: 'João', equipaJogador: 'visitada', minutoSms: '89', entregueA: null, cerimoniaConforme: null },
+        estado: 'preenchido',
+      }),
+    ).toBe(false)
+    expect(
+      valorTemConteudo(campo, {
+        valor: {
+          smsRecebido: true,
+          numeroJogador: '10',
+          nomeJogador: 'João',
+          equipaJogador: 'visitada',
+          minutoSms: '89',
+          entregueA: 'Presidente',
+          cerimoniaConforme: null,
+        },
+        estado: 'preenchido',
+      }),
+    ).toBe(true)
+  })
+
+  it('mvp no pós-jogo ("MVP atribuído", momento diferente de "jogo"): continua a exigir os 6, cerimónia incluída', () => {
+    const campo: Campo = { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp', momento: 'pos' }
+    expect(
+      valorTemConteudo(campo, {
+        valor: {
+          smsRecebido: true,
+          numeroJogador: '10',
+          nomeJogador: 'João',
+          equipaJogador: 'visitada',
+          minutoSms: '89',
+          entregueA: 'Presidente',
+          cerimoniaConforme: null,
+        },
+        estado: 'preenchido',
+      }),
+    ).toBe(false)
+    expect(
+      valorTemConteudo(campo, {
+        valor: {
+          smsRecebido: true,
+          numeroJogador: '10',
+          nomeJogador: 'João',
+          equipaJogador: 'visitada',
+          minutoSms: '89',
+          entregueA: 'Presidente',
+          cerimoniaConforme: true,
+        },
+        estado: 'preenchido',
+      }),
+    ).toBe(true)
+  })
+})
+
+describe('podeMarcarNaoAplicavel', () => {
+  it('mvp durante o jogo: nunca mostra — "Não recebido" já cobre esse caso', () => {
+    const campo: Campo = { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp', momento: 'jogo' }
+    expect(podeMarcarNaoAplicavel(campo, undefined)).toBe(false)
+  })
+
+  it('mvp no pós-jogo: mostra normalmente enquanto vazio', () => {
+    const campo: Campo = { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp', momento: 'pos' }
+    expect(podeMarcarNaoAplicavel(campo, undefined)).toBe(true)
+    expect(
+      podeMarcarNaoAplicavel(campo, {
+        smsRecebido: null,
+        numeroJogador: '10',
+        nomeJogador: null,
+        equipaJogador: null,
+        minutoSms: null,
+        entregueA: null,
+        cerimoniaConforme: null,
+      }),
+    ).toBe(false)
+  })
+
+  it('tipos fora de TIPOS_COM_NAO_APLICAVEL: nunca mostra', () => {
+    const campo: Campo = { id: 'x', etiqueta: 'Sim/Não', tipo: 'sim-nao' }
+    expect(podeMarcarNaoAplicavel(campo, undefined)).toBe(false)
   })
 })
 

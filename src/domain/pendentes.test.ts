@@ -474,6 +474,7 @@ describe('calcularPendentes', () => {
             jogoId: 'j1',
             campoId: 'mvp',
             valor: {
+              smsRecebido: null,
               numeroJogador: '10',
               nomeJogador: 'João Silva',
               equipaJogador: 'visitada',
@@ -498,6 +499,7 @@ describe('calcularPendentes', () => {
             jogoId: 'j1',
             campoId: 'mvp',
             valor: {
+              smsRecebido: null,
               numeroJogador: '10',
               nomeJogador: 'João Silva',
               equipaJogador: 'visitada',

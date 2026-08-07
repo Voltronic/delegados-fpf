@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { etiquetaResolvidaVerificacao, normalizarIdsNovos } from './desporto'
+import { aplicavelACompeticao, etiquetaResolvidaVerificacao, normalizarIdsNovos } from './desporto'
 import type { ItemVerificacao } from './desporto'
 import type { CondicaoJogo } from './jogo'
 
@@ -79,5 +79,19 @@ describe('etiquetaResolvidaVerificacao', () => {
     const semAlternativa: ItemVerificacao = { id: 'x', etiqueta: 'Item normal' }
     const condicoesJogo: CondicaoJogo[] = [{ id: '1', jogoId: 'j1', condicaoId: 'protocolo-multibolas', estado: 'sim' }]
     expect(etiquetaResolvidaVerificacao(semAlternativa, condicoesJogo)).toBe('Item normal')
+  })
+})
+
+describe('aplicavelACompeticao', () => {
+  it('sem `competicoes` definido, aplica-se a qualquer competição', () => {
+    const item: ItemVerificacao = { id: 'relvado', etiqueta: 'Relvado' }
+    expect(aplicavelACompeticao(item, 'liga-bpi')).toBe(true)
+    expect(aplicavelACompeticao(item, 'liga-3-placard')).toBe(true)
+  })
+
+  it('com `competicoes` definido, só se aplica às competições listadas', () => {
+    const item: ItemVerificacao = { id: 'peanha', etiqueta: 'Existência de peanha', competicoes: ['liga-3-placard'] }
+    expect(aplicavelACompeticao(item, 'liga-3-placard')).toBe(true)
+    expect(aplicavelACompeticao(item, 'liga-bpi')).toBe(false)
   })
 })

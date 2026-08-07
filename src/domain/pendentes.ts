@@ -2,7 +2,7 @@ import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo, valorTemConteudo } from './campo'
 import type { Campo, MomentoCampo, ValorCampo } from './campo'
 import type { Competicao } from './competicao'
-import { etiquetaResolvidaVerificacao } from './desporto'
+import { aplicavelACompeticao, etiquetaResolvidaVerificacao } from './desporto'
 import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo, PontoValidar, Verificacao } from './jogo'
@@ -204,6 +204,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   }
 
   for (const item of p.catalogoVerificacoes) {
+    if (!aplicavelACompeticao(item, p.competicao.id)) continue
     if (avaliarCondicao(item.condicao, p.condicoesJogo) === 'nao') continue
     if (p.verificacoes.some((v) => v.item === item.id)) continue
     pendentes.push({

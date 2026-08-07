@@ -1,4 +1,5 @@
 import { db } from './db'
+import type { ItemVerificacao } from '@/domain/desporto'
 
 interface MigracaoSeed {
   id: string
@@ -69,6 +70,37 @@ const MIGRACOES: MigracaoSeed[] = [
         }
         await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
       }
+    },
+  },
+  {
+    // Ponto 106: 2 verificações novas, só na Liga 3 Placard, logo a seguir ao VAR — dentro da
+    // linha "futebol" de `catalogoVerificacoes`, já existente em qualquer dispositivo usado antes.
+    // Ao contrário do bullet do ponto anterior, `catalogoVerificacoes` é lido sempre ao vivo de
+    // `db.desportos` (nunca congelado por jogo — confirmado em `pendentes.ts`/`ChecklistVerificacoes.tsx`
+    // antes de escrever isto), por isso só esta linha chega a corrigir qualquer jogo, novo ou já
+    // criado, sem precisar de tocar em `db.jogos`.
+    id: '2026-08-07-peanha-bandeirolas',
+    aplicar: async () => {
+      const futebol = await db.desportos.get('futebol')
+      if (!futebol) return
+
+      const jaTem = (id: string) => futebol.catalogoVerificacoes.some((i) => i.id === id)
+      const novos: ItemVerificacao[] = []
+      if (!jaTem('peanha')) novos.push({ id: 'peanha', etiqueta: 'Existência de peanha', competicoes: ['liga-3-placard'] })
+      if (!jaTem('bandeirolas-competicao')) {
+        novos.push({ id: 'bandeirolas-competicao', etiqueta: 'Existência das bandeirolas da competição', competicoes: ['liga-3-placard'] })
+      }
+      if (novos.length === 0) return
+
+      // Inseridos logo a seguir ao VAR, tal como no seed — não só acrescentados ao fim da lista.
+      const indiceVar = futebol.catalogoVerificacoes.findIndex((i) => i.id === 'verificacao-var')
+      const posicao = indiceVar === -1 ? futebol.catalogoVerificacoes.length : indiceVar + 1
+      const catalogoAtualizado = [
+        ...futebol.catalogoVerificacoes.slice(0, posicao),
+        ...novos,
+        ...futebol.catalogoVerificacoes.slice(posicao),
+      ]
+      await db.desportos.update('futebol', { catalogoVerificacoes: catalogoAtualizado })
     },
   },
 ]

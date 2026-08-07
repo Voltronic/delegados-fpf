@@ -15,7 +15,7 @@ export function EcraPreJogo({ jogoId }: EcraPreJogoProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ChecklistVerificacoes jogoId={jogoId} desportoId={competicao.desportoId} />
+      <ChecklistVerificacoes jogoId={jogoId} desportoId={competicao.desportoId} competicaoId={competicao.id} />
       <RegistosBoj jogoId={jogoId} fase={jogo.fase} />
     </div>
   )

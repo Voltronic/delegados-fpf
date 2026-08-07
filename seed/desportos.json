@@ -40,6 +40,8 @@
         { "id": "ruido-visual", "etiqueta": "Ruído visual" },
         { "id": "placa-substituicao", "etiqueta": "Placa de substituição" },
         { "id": "verificacao-var", "etiqueta": "VAR", "condicao": { "id": "var", "quando": "sim" } },
+        { "id": "peanha", "etiqueta": "Existência de peanha", "competicoes": ["liga-3-placard"] },
+        { "id": "bandeirolas-competicao", "etiqueta": "Existência das bandeirolas da competição", "competicoes": ["liga-3-placard"] },
         { "id": "procedimentos-seguranca", "etiqueta": "Procedimentos de segurança (controlo de ingressos e segregação de adeptos)" },
         { "id": "venda-bebidas-alcoolicas", "etiqueta": "Venda de bebidas alcoólicas" },
         { "id": "ambulancia", "etiqueta": "Requisitos médicos mínimos (Ambulância)", "condicao": { "id": "emergencia-externa", "quando": "sim" } },

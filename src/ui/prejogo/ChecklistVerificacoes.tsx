@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirEstadoVerificacao, definirNotaVerificacao, definirFotosVerificacao } from '@/adapters/storage/verificacoes'
 import { avaliarCondicao } from '@/domain/condicaoJogo'
-import { etiquetaResolvidaVerificacao } from '@/domain/desporto'
+import { aplicavelACompeticao, etiquetaResolvidaVerificacao } from '@/domain/desporto'
 import type { EstadoVerificacao } from '@/domain/jogo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 interface ChecklistVerificacoesProps {
   jogoId: string
   desportoId: string
+  competicaoId: string
 }
 
 const ESTADOS: { valor: EstadoVerificacao; etiqueta: string }[] = [
@@ -21,7 +22,7 @@ const ESTADOS: { valor: EstadoVerificacao; etiqueta: string }[] = [
   { valor: 'na', etiqueta: 'N/A' },
 ]
 
-export function ChecklistVerificacoes({ jogoId, desportoId }: ChecklistVerificacoesProps) {
+export function ChecklistVerificacoes({ jogoId, desportoId, competicaoId }: ChecklistVerificacoesProps) {
   const desporto = useLiveQuery(() => db.desportos.get(desportoId), [desportoId])
   const verificacoes = useLiveQuery(() => db.verificacoes.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
@@ -35,7 +36,7 @@ export function ChecklistVerificacoes({ jogoId, desportoId }: ChecklistVerificac
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {desporto.catalogoVerificacoes
-          .filter((item) => avaliarCondicao(item.condicao, condicoesJogo) !== 'nao')
+          .filter((item) => aplicavelACompeticao(item, competicaoId) && avaliarCondicao(item.condicao, condicoesJogo) !== 'nao')
           .map((item) => {
             const registo = verificacoes?.find((v) => v.item === item.id)
             return (

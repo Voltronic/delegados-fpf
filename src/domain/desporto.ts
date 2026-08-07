@@ -26,6 +26,14 @@ export interface ItemVerificacao {
   condicao?: ReferenciaCondicao
   /** Quando definida e a condição resolver "sim", substitui `etiqueta` — ex.: um protocolo especial muda o enunciado de uma verificação já existente, sem duplicar o item. */
   etiquetaAlternativa?: { condicao: ReferenciaCondicao; etiqueta: string }
+  /**
+   * Quando definida, o item só aparece em jogos de uma destas competições — ex.: um item que só
+   * faz sentido na Liga 3 Placard, não nas outras competições do mesmo desporto. Sem isto, aparece
+   * em qualquer competição do desporto (como sempre foi). Ao contrário de `condicao`, isto não é
+   * uma pergunta a confirmar — a competição do jogo é sempre conhecida desde a criação, por isso
+   * não há "indeterminado" nenhum aqui.
+   */
+  competicoes?: string[]
 }
 
 /** `item.etiqueta`, trocada pela `etiquetaAlternativa` quando a condição resolver "sim". */
@@ -34,6 +42,11 @@ export function etiquetaResolvidaVerificacao(item: ItemVerificacao, condicoesJog
     return item.etiquetaAlternativa.etiqueta
   }
   return item.etiqueta
+}
+
+/** Se um item do catálogo de verificações faz sentido na competição do jogo — sem `competicoes`, faz sempre. */
+export function aplicavelACompeticao(item: ItemVerificacao, competicaoId: string): boolean {
+  return !item.competicoes || item.competicoes.includes(competicaoId)
 }
 
 export interface Desporto {

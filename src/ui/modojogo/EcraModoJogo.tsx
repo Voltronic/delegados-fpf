@@ -9,7 +9,6 @@ import {
   atualizarServicoPrimeiroPlano,
   garantirPermissaoNotificacoes,
   iniciarServicoPrimeiroPlano,
-  pararServicoPrimeiroPlano,
   servicoPrimeiroPlanoDisponivel,
 } from '@/adapters/nativo/servicoPrimeiroPlano'
 import { RegistoEventos } from './RegistoEventos'
@@ -30,6 +29,9 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const [agora, setAgora] = useState(() => Date.now())
 
   const emJogo = !!(jogo?.iniciadoEm && !jogo.terminadoEm)
+  // Diferente de `emJogo` de propósito: uma vez iniciado, o serviço fica sempre ativo, mesmo
+  // terminado — nunca voltar a parar/arrancar entre Terminar e Retomar (ver useEffect abaixo).
+  const servicoAtivo = !!jogo?.iniciadoEm
   const cronometroAutomatico = desporto?.cronometro === 'app'
 
   // Relógio derivado, nunca acumulado (regra 3) — recalculado a cada tick a partir dos
@@ -50,11 +52,15 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const minuto = segundos === null ? null : Math.floor(segundos / 60)
 
   // Foreground service ligado ao jogo real: arranca sempre que este ecrã é montado com o jogo já
-  // em curso (cobre tanto o clique em "Iniciar" como reabrir um jogo já iniciado depois de a app
-  // ter sido morta) e para só ao terminar — nunca ao desmontar, para sobreviver a ir para segundo
-  // plano (todo o propósito do serviço).
+  // iniciado (cobre tanto o clique em "Iniciar" como reabrir o jogo depois de a app ter sido
+  // morta) e NUNCA mais é parado/reiniciado a partir daqui — nem ao desmontar (sobreviver a ir
+  // para segundo plano é todo o propósito do serviço), nem ao Terminar/Retomar. O plugin nativo
+  // (`startForegroundService`) já para qualquer instância anterior antes de arrancar uma nova —
+  // fazer isso uma segunda vez na mesma sessão (ex.: Terminar → Retomar, que antes parava e
+  // voltava a arrancar o serviço) sofria de `ForegroundServiceDidNotStartInTimeException` do
+  // Android 12+ e rebentava a app; agora só corre uma vez por jogo aberto.
   useEffect(() => {
-    if (!emJogo || !cronometroAutomatico || !servicoPrimeiroPlanoDisponivel()) return
+    if (!servicoAtivo || !cronometroAutomatico || !servicoPrimeiroPlanoDisponivel()) return
     let cancelado = false
     ;(async () => {
       try {
@@ -62,10 +68,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
         if (!permitido || cancelado) return
         await iniciarServicoPrimeiroPlano(formatarMinuto(minuto ?? 0))
       } catch (e) {
-        // Nunca deixar uma falha do plugin nativo (ex.: arrancar o serviço uma segunda vez, ao
-        // "Retomar" depois de "Terminar") propagar por apanhar — o relógio no ecrã continua a
-        // funcionar sem a notificação, em vez de rebentar a app inteira.
-        console.error('Falha ao (re)iniciar o serviço de primeiro plano', e)
+        console.error('Falha ao iniciar o serviço de primeiro plano', e)
       }
     })()
     return () => {
@@ -73,7 +76,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     }
     // `minuto` fica de fora de propósito: só isto arranca o serviço (uma vez), a atualização a
     // cada segundo é o efeito seguinte — repetir este aqui reiniciava o serviço a cada tick.
-  }, [emJogo, cronometroAutomatico])
+  }, [servicoAtivo, cronometroAutomatico])
 
   useEffect(() => {
     if (!emJogo || !cronometroAutomatico || minuto === null || !servicoPrimeiroPlanoDisponivel()) return
@@ -88,8 +91,9 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     return clube?.nome ?? '—'
   }
 
+  // Não mexe no foreground service — fica a mostrar o último minuto (congelado), evita o
+  // ciclo parar/arrancar que estava a rebentar a app (ver comentário no useEffect do serviço).
   async function terminar() {
-    if (servicoPrimeiroPlanoDisponivel()) await pararServicoPrimeiroPlano().catch(() => {})
     await terminarJogo(jogoId)
   }
 

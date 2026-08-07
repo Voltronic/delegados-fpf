@@ -299,7 +299,13 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
         />
       )}
 
-      <RegistoOcorrencias jogoId={jogoId} tempoAtual={tempoAtual} periodoAtualId={jogo.periodoAtualId} />
+      <RegistoOcorrencias
+        jogoId={jogoId}
+        tempoAtual={tempoAtual}
+        periodoAtualId={jogo.periodoAtualId}
+        nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
+        nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
+      />
 
       <AlertDialog open={!!periodoAConfirmar} onOpenChange={(aberto) => !aberto && setPeriodoAConfirmar(null)}>
         <AlertDialogContent>

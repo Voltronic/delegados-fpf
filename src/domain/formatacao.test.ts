@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { correspondePesquisa, formatarNumeroJogoInput } from './formatacao'
+import { correspondePesquisa, formatarMomentoOcorrencia, formatarNumeroJogoInput } from './formatacao'
 
 describe('formatarNumeroJogoInput', () => {
   it('insere os pontos nas posições certas (3-2-3-1) à medida que se escreve', () => {
@@ -51,5 +51,24 @@ describe('correspondePesquisa', () => {
 
   it('ignora campos nulos/indefinidos na lista', () => {
     expect(correspondePesquisa('Porto', ['Porto', null, undefined])).toBe(true)
+  })
+})
+
+describe('formatarMomentoOcorrencia', () => {
+  it('"pre"/"pos" mostram sempre o rótulo fixo, independentemente do tempo guardado', () => {
+    expect(formatarMomentoOcorrencia('pre', '')).toBe('Antes do jogo')
+    expect(formatarMomentoOcorrencia('pos', '23:45')).toBe('Após o jogo')
+  })
+
+  it('"jogo" mostra o tempo guardado, não o rótulo do botão', () => {
+    expect(formatarMomentoOcorrencia('jogo', '23:45')).toBe('23:45')
+  })
+
+  it('"jogo" sem tempo guardado cai no rótulo genérico', () => {
+    expect(formatarMomentoOcorrencia('jogo', '')).toBe('Tempo atual')
+  })
+
+  it('sem momento definido, mostra só o tempo (dados antigos/defensivo)', () => {
+    expect(formatarMomentoOcorrencia(undefined, '23:45')).toBe('23:45')
   })
 })

@@ -6,10 +6,11 @@ import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
 import type { Documento } from '@/domain/documento'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
+import { descarregarFicheiro } from '@/adapters/ficheiros/download'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { ArrowLeft, FileText, Search, Trash2, Upload, X } from 'lucide-react'
+import { ArrowLeft, Download, FileText, Search, Trash2, Upload, X } from 'lucide-react'
 
 interface EcraDocumentosProps {
   onVoltar: () => void
@@ -171,6 +172,15 @@ function LinhaDocumento({ documento, onEliminar }: { documento: Documento; onEli
           <p className="text-muted-foreground text-xs">{formatarDataHora(documento.criadoEm)}</p>
         </div>
       </button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Descarregar ${documento.etiqueta}`}
+        onClick={() => descarregarFicheiro(documento.ficheiro, `${documento.etiqueta}.pdf`)}
+        className="shrink-0"
+      >
+        <Download className="size-4" />
+      </Button>
       <Button variant="ghost" size="icon" aria-label={`Eliminar ${documento.etiqueta}`} onClick={onEliminar} className="shrink-0">
         <Trash2 className="size-4" />
       </Button>

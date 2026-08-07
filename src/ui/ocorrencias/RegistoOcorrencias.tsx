@@ -1,10 +1,19 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { adicionarOcorrencia, definirFotosOcorrencia, eliminarOcorrencia } from '@/adapters/storage/ocorrencias'
+import {
+  criarOcorrencia,
+  definirDescricaoOcorrencia,
+  definirEquipaOcorrencia,
+  definirFotosOcorrencia,
+  definirTempoOcorrencia,
+  eliminarOcorrencia,
+} from '@/adapters/storage/ocorrencias'
+import { formatarMomentoOcorrencia } from '@/domain/formatacao'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
 import { GaleriaFotos } from '@/ui/comum/GaleriaFotos'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Trash2 } from 'lucide-react'
@@ -13,20 +22,74 @@ interface RegistoOcorrenciasProps {
   jogoId: string
   tempoAtual: string
   periodoAtualId: string | undefined
+  nomeEquipaVisitada: string
+  nomeEquipaVisitante: string
 }
 
-export function RegistoOcorrencias({ jogoId, tempoAtual, periodoAtualId }: RegistoOcorrenciasProps) {
-  const ocorrencias = useLiveQuery(() => db.ocorrencias.where('jogoId').equals(jogoId).toArray(), [jogoId])
+const MOMENTOS = [
+  ['pre', 'Antes do jogo'],
+  ['jogo', 'Tempo atual'],
+  ['pos', 'Após o jogo'],
+] as const
+
+/**
+ * Registo "o mais possível acelerado" (pedido explícito): ao contrário do BOJ (só texto,
+ * fotos só depois de criado), aqui tempo/equipa/fotos ficam disponíveis logo de início, antes de
+ * escrever nada — pode ser algo detetado no momento, sem tempo para descrever primeiro. "Registar
+ * primeiro, detalhar depois" (regra 2): a primeira interação (tempo, equipa ou uma foto) já cria
+ * o registo; o texto é só mais um campo a preencher a seguir, nunca a única coisa que decide se
+ * existe registo.
+ */
+export function RegistoOcorrencias({
+  jogoId,
+  tempoAtual,
+  periodoAtualId,
+  nomeEquipaVisitada,
+  nomeEquipaVisitante,
+}: RegistoOcorrenciasProps) {
+  const ocorrencias = useLiveQuery(
+    () =>
+      db.ocorrencias
+        .where('jogoId')
+        .equals(jogoId)
+        .toArray()
+        .then((lista) => lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))),
+    [jogoId],
+  )
+  const [draftId, setDraftId] = useState<string | null>(null)
+  const draft = useLiveQuery(() => (draftId ? db.ocorrencias.get(draftId) : undefined), [draftId])
   const [descricao, setDescricao] = useState('')
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarOcorrencia(id), {
     titulo: 'Eliminar registo?',
   })
 
-  async function adicionar() {
-    if (!descricao.trim()) return
-    await adicionarOcorrencia(jogoId, descricao.trim(), tempoAtual, periodoAtualId ?? '')
+  async function garantirRascunho(): Promise<string> {
+    if (draftId) return draftId
+    const id = await criarOcorrencia(jogoId)
+    setDraftId(id)
+    return id
+  }
+
+  async function escolherMomento(momento: 'pre' | 'jogo' | 'pos') {
+    const id = await garantirRascunho()
+    await definirTempoOcorrencia(id, momento, tempoAtual, periodoAtualId ?? '')
+  }
+
+  async function escolherEquipa(equipa: 'visitada' | 'visitante') {
+    const id = await garantirRascunho()
+    await definirEquipaOcorrencia(id, draft?.equipa === equipa ? undefined : equipa)
+  }
+
+  async function concluir() {
+    if (!descricao.trim() && !draftId) return
+    const id = await garantirRascunho()
+    await definirDescricaoOcorrencia(id, descricao.trim())
+    setDraftId(null)
     setDescricao('')
   }
+
+  // O rascunho já está persistido (regra 2) — não aparece duplicado na lista de baixo enquanto se compõe.
+  const ocorrenciasFechadas = ocorrencias?.filter((o) => o.id !== draftId)
 
   return (
     <Card>
@@ -35,32 +98,82 @@ export function RegistoOcorrencias({ jogoId, tempoAtual, periodoAtualId }: Regis
         <CardDescription>Tudo o que vale a pena reportar, mesmo sem corresponder a um item do catálogo.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Input
-            placeholder="Descrever…"
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && adicionar()}
-            className="flex-1"
+        <div className="flex flex-col gap-3 rounded-lg border p-3">
+          <div className="flex flex-wrap gap-2">
+            {MOMENTOS.map(([momento, etiqueta]) => (
+              <Button
+                key={momento}
+                type="button"
+                size="sm"
+                variant={draft?.momento === momento ? 'default' : 'outline'}
+                onClick={() => escolherMomento(momento)}
+              >
+                {etiqueta}
+              </Button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={draft?.equipa === 'visitada' ? 'default' : 'outline'}
+              onClick={() => escolherEquipa('visitada')}
+            >
+              {nomeEquipaVisitada}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={draft?.equipa === 'visitante' ? 'default' : 'outline'}
+              onClick={() => escolherEquipa('visitante')}
+            >
+              {nomeEquipaVisitante}
+            </Button>
+          </div>
+
+          <GaleriaFotos
+            jogoId={jogoId}
+            fotoIds={draft?.fotos ?? []}
+            onAlterar={async (fotos) => {
+              const id = await garantirRascunho()
+              await definirFotosOcorrencia(id, fotos)
+            }}
           />
-          <Button type="button" onClick={adicionar} disabled={!descricao.trim()}>
-            Adicionar
-          </Button>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input
+              placeholder="Descrever…"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && concluir()}
+              className="flex-1"
+            />
+            <Button type="button" onClick={concluir} disabled={!descricao.trim() && !draftId}>
+              Adicionar
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-col gap-3">
-          {ocorrencias?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem registos.</p>}
-          {ocorrencias?.map((o) => (
+          {ocorrenciasFechadas?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem registos.</p>}
+          {ocorrenciasFechadas?.map((o) => (
             <div key={o.id} className="flex flex-col gap-2 border-b pb-3 last:border-b-0 last:pb-0">
               <div className="flex items-start justify-between gap-2">
-                <span className="text-sm">{o.descricao}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Eliminar registo"
-                  onClick={() => pedirConfirmacao(o.id)}
-                >
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                  {(o.momento || o.tempo) && (
+                    <Badge variant="outline" className="shrink-0">
+                      {formatarMomentoOcorrencia(o.momento, o.tempo)}
+                    </Badge>
+                  )}
+                  {o.equipa && (
+                    <Badge variant="secondary" className="shrink-0">
+                      {o.equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}
+                    </Badge>
+                  )}
+                  {o.descricao && <span className="text-sm">{o.descricao}</span>}
+                </div>
+                <Button type="button" variant="ghost" size="icon" aria-label="Eliminar registo" onClick={() => pedirConfirmacao(o.id)}>
                   <Trash2 className="size-4" />
                 </Button>
               </div>

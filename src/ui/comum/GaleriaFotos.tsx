@@ -6,8 +6,9 @@ import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/
 import { nomeFoto } from '@/domain/formatacao'
 import { PreviewImagem } from './PreviewImagem'
 import { useConfirmarEliminar } from './useConfirmarEliminar'
+import { descarregarFicheiro } from '@/adapters/ficheiros/download'
 import { Button } from '@/components/ui/button'
-import { Camera, ImagePlus, X } from 'lucide-react'
+import { Camera, Download, ImagePlus, X } from 'lucide-react'
 
 interface GaleriaFotosProps {
   jogoId: string
@@ -79,9 +80,17 @@ function MiniaturaFoto({ blob, numero, onRemover }: { blob: Blob; numero: number
           <img src={url} alt={nomeFoto(numero)} className="size-full object-cover" />
         </button>
       )}
-      <span className="bg-background/80 absolute bottom-0 left-0 px-1 text-[10px] font-medium">
+      <span className="bg-background/80 absolute top-0 left-0 px-1 text-[10px] font-medium">
         {nomeFoto(numero)}
       </span>
+      <button
+        type="button"
+        onClick={() => descarregarFicheiro(blob, `${nomeFoto(numero)}.jpg`)}
+        aria-label={`Descarregar ${nomeFoto(numero)}`}
+        className="bg-background/80 text-foreground absolute bottom-0 left-0 flex size-5 items-center justify-center rounded-tr-md"
+      >
+        <Download className="size-3" />
+      </button>
       <button
         type="button"
         onClick={onRemover}

@@ -192,6 +192,12 @@ export interface Evento {
 export interface Ocorrencia {
   id: string
   jogoId: string
+  /**
+   * Quando aconteceu — escolhido pelo delegado num de três botões, nunca inferido. Distinto de
+   * `tempo`/`periodo`: só `momento === 'jogo'` os usa (minuto:segundo + parte, tal como um
+   * evento); "antes"/"depois" não têm relógio nenhum a marcar.
+   */
+  momento?: 'pre' | 'jogo' | 'pos'
   tempo: string
   periodo: string
   seccaoRelatorio: string
@@ -199,6 +205,7 @@ export interface Ocorrencia {
   descricao: string
   fraseModeloId?: string
   fotos: string[]
+  criadoEm: string
 }
 
 export type TipoRelatorio = 'ocorrencias' | 'boj'

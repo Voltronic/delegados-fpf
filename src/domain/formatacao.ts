@@ -29,6 +29,14 @@ export function nomeFoto(numero: number): string {
   return `foto_${numero}`
 }
 
+/** "Antes do jogo"/"Após o jogo" são fixos; "Tempo atual" mostra o `tempo` guardado (ex.: "23:45"), não o rótulo do botão. */
+export function formatarMomentoOcorrencia(momento: 'pre' | 'jogo' | 'pos' | undefined, tempo: string): string {
+  if (momento === 'pre') return 'Antes do jogo'
+  if (momento === 'pos') return 'Após o jogo'
+  if (momento === 'jogo') return tempo || 'Tempo atual'
+  return tempo
+}
+
 export function slugificar(texto: string): string {
   return texto
     .normalize('NFD')

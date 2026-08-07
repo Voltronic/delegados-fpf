@@ -3,13 +3,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
+import { descarregarFicheiro, extensaoDoTipo } from '@/adapters/ficheiros/download'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Trash2, Camera, ImagePlus, FileText } from 'lucide-react'
+import { Trash2, Camera, ImagePlus, FileText, Download } from 'lucide-react'
 import type { Anexo } from '@/domain/jogo'
 
 interface AnexosJogoProps {
@@ -145,6 +146,14 @@ function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () =>
         </button>
       )}
       <p className="truncate p-1 text-xs">{anexo.etiqueta}</p>
+      <button
+        type="button"
+        onClick={() => descarregarFicheiro(anexo.ficheiro, `${anexo.etiqueta}.${extensaoDoTipo(anexo.ficheiro.type)}`)}
+        aria-label={`Descarregar ${anexo.etiqueta}`}
+        className="bg-background/80 text-foreground absolute top-0 left-0 flex size-5 items-center justify-center rounded-br-md"
+      >
+        <Download className="size-3" />
+      </button>
       <button
         type="button"
         onClick={onEliminar}

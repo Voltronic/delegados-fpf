@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { iniciarJogo, terminarJogo, retomarJogo, reiniciarRelogioJogo, definirPeriodoAtualJogo } from '@/adapters/storage/jogos'
+import {
+  iniciarJogo,
+  terminarJogo,
+  retomarJogo,
+  pausarRelogioJogo,
+  retomarRelogioJogo,
+  reiniciarRelogioJogo,
+  definirPeriodoAtualJogo,
+} from '@/adapters/storage/jogos'
 import { segmentosJogo } from '@/domain/jogo'
 import { formatarDataHora } from '@/domain/formatacao'
-import { formatarMinuto, formatarTempo, segundosDerivados } from '@/domain/relogio'
+import { formatarMinuto, formatarRelogioJogo, segundosDerivados } from '@/domain/relogio'
 import {
   atualizarServicoPrimeiroPlano,
   garantirPermissaoNotificacoes,
@@ -14,7 +22,7 @@ import {
 import { RegistoEventos } from './RegistoEventos'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Play, RotateCcw, Square } from 'lucide-react'
+import { Pause, Play, RotateCcw, Square } from 'lucide-react'
 
 interface EcraModoJogoProps {
   jogoId: string
@@ -28,9 +36,9 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const clubes = useLiveQuery(() => db.clubes.toArray())
   const [agora, setAgora] = useState(() => Date.now())
 
-  const emJogo = !!(jogo?.iniciadoEm && !jogo.terminadoEm)
+  const emJogo = !!(jogo?.iniciadoEm && !jogo.terminadoEm && !jogo.relogioParadoEm)
   // Diferente de `emJogo` de propósito: uma vez iniciado, o serviço fica sempre ativo, mesmo
-  // terminado — nunca voltar a parar/arrancar entre Terminar e Retomar (ver useEffect abaixo).
+  // terminado ou pausado — nunca voltar a parar/arrancar (ver useEffect abaixo).
   const servicoAtivo = !!jogo?.iniciadoEm
   const cronometroAutomatico = desporto?.cronometro === 'app'
 
@@ -45,9 +53,15 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   // Respeita sempre a configuração da competição (prolongamento/grandes penalidades só entram
   // se `competicao.permiteProlongamento`/`permitePenaltis` — `segmentosJogo`, nunca hardcoded).
   const segmentos = desporto && competicao ? segmentosJogo(desporto, competicao) : []
-  // Terminado: o relógio fica parado exatamente no momento de "Terminar" (não no último tick,
-  // que podia ficar até 1s desatualizado) — nunca a recalcular a partir de `agora` enquanto parado.
-  const agoraEfetivo = jogo?.terminadoEm ? new Date(jogo.terminadoEm).getTime() : agora
+  // Terminado ou pausado: o relógio fica parado exatamente nesse momento (não no último tick, que
+  // podia ficar até 1s desatualizado) — nunca a recalcular a partir de `agora` enquanto parado.
+  // `terminadoEm` tem prioridade: um jogo terminado nunca volta a mexer, mesmo que tivesse ficado
+  // pausado antes.
+  const agoraEfetivo = jogo?.terminadoEm
+    ? new Date(jogo.terminadoEm).getTime()
+    : jogo?.relogioParadoEm
+      ? new Date(jogo.relogioParadoEm).getTime()
+      : agora
   const segundos = cronometroAutomatico ? segundosDerivados(jogo?.periodoAtualId, jogo?.periodosIniciadosEm, segmentos, agoraEfetivo) : null
   const minuto = segundos === null ? null : Math.floor(segundos / 60)
 
@@ -91,12 +105,6 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     return clube?.nome ?? '—'
   }
 
-  // Não mexe no foreground service — fica a mostrar o último minuto (congelado), evita o
-  // ciclo parar/arrancar que estava a rebentar a app (ver comentário no useEffect do serviço).
-  async function terminar() {
-    await terminarJogo(jogoId)
-  }
-
   if (!jogo.iniciadoEm) {
     return (
       <Card>
@@ -115,60 +123,94 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   }
 
   const terminado = !!jogo.terminadoEm
+  const pausado = !terminado && !!jogo.relogioParadoEm
+  const tempoAtual = cronometroAutomatico && segundos !== null ? formatarRelogioJogo(segundos, segmentos, jogo.periodoAtualId) : ''
 
   return (
     <div className="flex flex-col gap-3">
       <Card size="sm">
         <CardHeader>
-          <CardTitle className="text-sm">{terminado ? 'Terminado' : 'Em jogo'}</CardTitle>
+          <CardTitle className="text-sm">{terminado ? 'Terminado' : pausado ? 'Pausado' : 'Em jogo'}</CardTitle>
           <CardDescription>
             Iniciado às {formatarDataHora(jogo.iniciadoEm)}
             {terminado && jogo.terminadoEm && <> · terminado às {formatarDataHora(jogo.terminadoEm)}</>}
           </CardDescription>
-          {cronometroAutomatico && segundos !== null && (
+          {cronometroAutomatico && tempoAtual && (
             <CardAction>
-              <span className="text-2xl font-bold tabular-nums">{formatarTempo(segundos)}</span>
+              <span className="text-2xl font-bold tabular-nums">{tempoAtual}</span>
             </CardAction>
           )}
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2">
-          {segmentos.map((s) => (
-            <Button
-              key={s.id}
-              type="button"
-              size="sm"
-              variant={jogo.periodoAtualId === s.id ? 'default' : 'outline'}
-              onClick={() => definirPeriodoAtualJogo(jogoId, s.id)}
-            >
-              {s.etiqueta}
+        <CardContent className="flex flex-col gap-2">
+          {terminado ? (
+            <Button type="button" size="sm" variant="outline" className="gap-1 self-start" onClick={() => retomarJogo(jogoId)}>
+              <Play className="size-4" />
+              Reabrir jogo
             </Button>
-          ))}
-          <div className="ml-auto flex items-center gap-2">
-            {cronometroAutomatico && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="gap-1"
-                onClick={() => reiniciarRelogioJogo(jogoId)}
-                aria-label="Reiniciar relógio"
-                title="Reiniciar relógio"
-              >
-                <RotateCcw className="size-4" />
-              </Button>
-            )}
-            {terminado ? (
-              <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => retomarJogo(jogoId)}>
-                <Play className="size-4" />
-                Retomar
-              </Button>
-            ) : (
-              <Button type="button" size="sm" variant="destructive" className="gap-1" onClick={terminar}>
-                <Square className="size-4" />
-                Terminar
-              </Button>
-            )}
-          </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                {segmentos.map((s) => (
+                  <Button
+                    key={s.id}
+                    type="button"
+                    size="sm"
+                    variant={jogo.periodoAtualId === s.id ? 'default' : 'outline'}
+                    onClick={() => definirPeriodoAtualJogo(jogoId, s.id)}
+                  >
+                    {s.etiqueta}
+                  </Button>
+                ))}
+                <div className="ml-auto flex items-center gap-2">
+                  {cronometroAutomatico && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="gap-1"
+                      onClick={() => reiniciarRelogioJogo(jogoId)}
+                      aria-label="Reiniciar relógio"
+                      title="Reiniciar relógio"
+                    >
+                      <RotateCcw className="size-4" />
+                    </Button>
+                  )}
+                  {cronometroAutomatico &&
+                    (pausado ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="gap-1"
+                        onClick={() => retomarRelogioJogo(jogoId)}
+                      >
+                        <Play className="size-4" />
+                        Continuar
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="gap-1"
+                        onClick={() => pausarRelogioJogo(jogoId)}
+                      >
+                        <Pause className="size-4" />
+                        Parar relógio
+                      </Button>
+                    ))}
+                </div>
+              </div>
+              {/* Separado por linha própria de propósito: distinto de "Parar relógio", que é reversível
+                  e trivial — este é o fim definitivo do jogo, nunca deve ser confundido com uma pausa. */}
+              <div className="flex border-t pt-2">
+                <Button type="button" size="sm" variant="destructive" className="gap-1" onClick={() => terminarJogo(jogoId)}>
+                  <Square className="size-4" />
+                  Terminar jogo
+                </Button>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -176,7 +218,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
         <RegistoEventos
           jogoId={jogoId}
           tiposEvento={desporto.tiposEvento}
-          tempoAtual={cronometroAutomatico && segundos !== null ? formatarTempo(segundos) : ''}
+          tempoAtual={tempoAtual}
           periodoAtualId={jogo.periodoAtualId}
           nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}

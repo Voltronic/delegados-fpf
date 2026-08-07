@@ -37,6 +37,27 @@ export function segundosDerivados(
   return segundosAnteriores + decorrido
 }
 
+/**
+ * Relógio no ecrã: "M:SS" em tempo normal; a partir do fim nominal do período atual passa a
+ * "{fim nominal}+{descontos}" (ex.: "45+1:23", "90+0:40") — nunca um total corrido tipo "46:23",
+ * que não é a notação do futebol. Períodos sem `duracaoMin` (prolongamento, grandes penalidades)
+ * não têm noção de desconto: mostram sempre o total corrido.
+ */
+export function formatarRelogioJogo(
+  totalSegundos: number,
+  segmentos: SegmentoJogo[],
+  periodoAtualId: string | undefined,
+): string {
+  const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
+  if (indiceAtual === -1) return formatarTempo(totalSegundos)
+  const segmento = segmentos[indiceAtual]!
+  if (segmento.duracaoMin === undefined) return formatarTempo(totalSegundos)
+  const minutosNominaisAteAoFim = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0), 0) + segmento.duracaoMin
+  const segundosNominaisAteAoFim = minutosNominaisAteAoFim * 60
+  if (totalSegundos <= segundosNominaisAteAoFim) return formatarTempo(totalSegundos)
+  return `${minutosNominaisAteAoFim}+${formatarTempo(totalSegundos - segundosNominaisAteAoFim)}`
+}
+
 /** Igual a `segundosDerivados`, arredondado a minutos — usado onde só o minuto interessa (notificação do foreground service). */
 export function minutoDerivado(
   periodoAtualId: string | undefined,

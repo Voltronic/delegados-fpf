@@ -19,8 +19,14 @@ export interface Jogo {
   fase: Fase
   /** Só definido depois de o delegado clicar "Iniciar" — nunca inferido da hora agendada, que pode não bater certo com a realidade (atrasos). */
   iniciadoEm?: string
-  /** Só definido depois de o delegado clicar "Terminar". */
+  /** Só definido depois de o delegado clicar "Terminar jogo" — fim definitivo, liberta o Pós-jogo. */
   terminadoEm?: string
+  /**
+   * Pausa reversível do relógio, sem qualquer outro efeito (não muda `fase`, não termina o jogo).
+   * Distinto de `terminadoEm` de propósito: "Parar relógio" é uma ação trivial e frequente
+   * (ex.: intervalo, lesão), "Terminar jogo" é definitiva e mais rara — nunca confundir as duas.
+   */
+  relogioParadoEm?: string
   /** Id de um segmento de `segmentosJogo` — em que parte do jogo estamos agora (1.ª parte, 2.ª parte, prolongamento, grandes penalidades). */
   periodoAtualId?: string
   /**

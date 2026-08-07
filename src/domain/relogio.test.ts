@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarMinuto, formatarTempo, minutoDecorrido, minutoDerivado, segundosDerivados } from './relogio'
+import { formatarMinuto, formatarRelogioJogo, formatarTempo, minutoDecorrido, minutoDerivado, segundosDerivados } from './relogio'
 import type { SegmentoJogo } from './jogo'
 
 describe('minutoDecorrido', () => {
@@ -90,5 +90,38 @@ describe('minutoDerivado', () => {
     }
     const agora = new Date('2026-08-15T19:50:00.000Z').getTime()
     expect(minutoDerivado('prolongamento', periodosIniciadosEm, segmentos, agora)).toBe(95)
+  })
+})
+
+describe('formatarRelogioJogo', () => {
+  const segmentos: SegmentoJogo[] = [
+    { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+    { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    { id: 'prolongamento', etiqueta: 'Prolongamento' },
+  ]
+
+  it('dentro do tempo nominal, mostra o total corrido normal', () => {
+    expect(formatarRelogioJogo(23 * 60 + 45, segmentos, '1parte')).toBe('23:45')
+  })
+
+  it('exatamente ao fim do tempo nominal, ainda mostra o total corrido (não entrou em desconto)', () => {
+    expect(formatarRelogioJogo(45 * 60, segmentos, '1parte')).toBe('45:00')
+  })
+
+  it('passado o fim nominal da 1.ª parte, mostra 45+desconto', () => {
+    expect(formatarRelogioJogo(45 * 60 + 90, segmentos, '1parte')).toBe('45+1:30')
+  })
+
+  it('passado o fim nominal da 2.ª parte (cumulativo 90), mostra 90+desconto', () => {
+    // 46 minutos decorridos na 2.ª parte (que soma aos 45 da 1.ª) = 91 min totais = 90 nominais + 1 min de desconto
+    expect(formatarRelogioJogo(91 * 60, segmentos, '2parte')).toBe('90+1:00')
+  })
+
+  it('período sem duracaoMin (prolongamento): nunca entra em desconto, mostra sempre o total corrido', () => {
+    expect(formatarRelogioJogo(200 * 60, segmentos, 'prolongamento')).toBe('200:00')
+  })
+
+  it('período desconhecido: cai para o total corrido normal', () => {
+    expect(formatarRelogioJogo(90, segmentos, 'inexistente')).toBe('1:30')
   })
 })

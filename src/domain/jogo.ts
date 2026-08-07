@@ -23,6 +23,12 @@ export interface Jogo {
   terminadoEm?: string
   /** Id de um segmento de `segmentosJogo` — em que parte do jogo estamos agora (1.ª parte, 2.ª parte, prolongamento, grandes penalidades). */
   periodoAtualId?: string
+  /**
+   * Timestamp da primeira vez que cada período foi selecionado — nunca reposto ao voltar a
+   * selecionar um período já começado (ex.: corrigir um toque errado não deve mexer no relógio).
+   * Base do minuto derivado (`minutoDerivado`, `relogio.ts`): nunca acumulado (regra 3).
+   */
+  periodosIniciadosEm?: Record<string, string>
   criadoEm: string
   atualizadoEm: string
 }
@@ -48,6 +54,8 @@ function mesmoDiaCalendario(a: string, b: string): boolean {
 export interface SegmentoJogo {
   id: string
   etiqueta: string
+  /** Só os períodos do desporto têm duração fixa — prolongamento/grandes penalidades variam, por isso ficam sem duração (o relógio derivado não soma nada por eles ao passar à frente). */
+  duracaoMin?: number
 }
 
 /**
@@ -57,7 +65,7 @@ export interface SegmentoJogo {
  * jogo nenhum, mas o mecanismo já fica pronto para quando isso mudar.
  */
 export function segmentosJogo(desporto: Desporto, competicao: Competicao): SegmentoJogo[] {
-  const segmentos: SegmentoJogo[] = desporto.estruturaTempo.periodos.map((p) => ({ id: p.id, etiqueta: p.etiqueta }))
+  const segmentos: SegmentoJogo[] = desporto.estruturaTempo.periodos.map((p) => ({ id: p.id, etiqueta: p.etiqueta, duracaoMin: p.duracaoMin }))
   if (competicao.permiteProlongamento) segmentos.push({ id: 'prolongamento', etiqueta: 'Prolongamento' })
   if (competicao.permitePenaltis) segmentos.push({ id: 'penaltis', etiqueta: 'Grandes penalidades' })
   return segmentos
@@ -136,6 +144,7 @@ export interface Evento {
   equipa: 'visitada' | 'visitante'
   numeroAtleta?: number
   detalhe?: string
+  criadoEm: string
 }
 
 export interface Ocorrencia {

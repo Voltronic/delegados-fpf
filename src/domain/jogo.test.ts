@@ -66,8 +66,8 @@ describe('segmentosJogo', () => {
   it('sem prolongamento nem pênaltis permitidos: só os períodos do desporto', () => {
     const segmentos = segmentosJogo(desportoFutebol, competicaoBase())
     expect(segmentos).toEqual([
-      { id: '1parte', etiqueta: '1.ª parte' },
-      { id: '2parte', etiqueta: '2.ª parte' },
+      { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+      { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
     ])
   })
 

@@ -122,6 +122,9 @@ export async function iniciarJogo(jogoId: string): Promise<void> {
     iniciadoEm: agora,
     fase: 'jogo',
     periodoAtualId: primeiroSegmento?.id,
+    // Arranca logo o relógio do primeiro período — sem isto, o minuto derivado ficava sem
+    // timestamp de início até o delegado tocar manualmente no seletor de período.
+    periodosIniciadosEm: primeiroSegmento ? { ...jogo.periodosIniciadosEm, [primeiroSegmento.id]: agora } : jogo.periodosIniciadosEm,
     atualizadoEm: agora,
   })
 }
@@ -131,8 +134,21 @@ export async function terminarJogo(jogoId: string): Promise<void> {
   await db.jogos.update(jogoId, { terminadoEm: agora, fase: 'pos', atualizadoEm: agora })
 }
 
+/**
+ * Muda o período atual — só regista o timestamp de início se este período ainda não tinha
+ * começado (nunca reposto ao voltar a selecionar um já iniciado, ex.: corrigir um toque errado
+ * não pode mexer no relógio já a contar).
+ */
 export async function definirPeriodoAtualJogo(jogoId: string, periodoId: string): Promise<void> {
-  await db.jogos.update(jogoId, { periodoAtualId: periodoId, atualizadoEm: new Date().toISOString() })
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
+  const agora = new Date().toISOString()
+  const jaIniciado = jogo.periodosIniciadosEm?.[periodoId]
+  await db.jogos.update(jogoId, {
+    periodoAtualId: periodoId,
+    periodosIniciadosEm: jaIniciado ? jogo.periodosIniciadosEm : { ...jogo.periodosIniciadosEm, [periodoId]: agora },
+    atualizadoEm: agora,
+  })
 }
 
 export async function eliminarJogo(jogoId: string): Promise<void> {

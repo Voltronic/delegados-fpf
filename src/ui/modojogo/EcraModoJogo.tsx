@@ -36,7 +36,9 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const clubes = useLiveQuery(() => db.clubes.toArray())
   const [agora, setAgora] = useState(() => Date.now())
 
-  const emJogo = !!(jogo?.iniciadoEm && !jogo.terminadoEm && !jogo.relogioParadoEm)
+  // Terminado implica sempre pausado (`terminarJogo` também define `relogioParadoEm`) — não
+  // precisa de condição própria aqui.
+  const emJogo = !!(jogo?.iniciadoEm && !jogo.relogioParadoEm)
   // Diferente de `emJogo` de propósito: uma vez iniciado, o serviço fica sempre ativo, mesmo
   // terminado ou pausado — nunca voltar a parar/arrancar (ver useEffect abaixo).
   const servicoAtivo = !!jogo?.iniciadoEm
@@ -53,16 +55,13 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   // Respeita sempre a configuração da competição (prolongamento/grandes penalidades só entram
   // se `competicao.permiteProlongamento`/`permitePenaltis` — `segmentosJogo`, nunca hardcoded).
   const segmentos = desporto && competicao ? segmentosJogo(desporto, competicao) : []
-  // Terminado ou pausado: o relógio fica parado exatamente nesse momento (não no último tick, que
-  // podia ficar até 1s desatualizado) — nunca a recalcular a partir de `agora` enquanto parado.
-  // `terminadoEm` tem prioridade: um jogo terminado nunca volta a mexer, mesmo que tivesse ficado
-  // pausado antes.
-  const agoraEfetivo = jogo?.terminadoEm
-    ? new Date(jogo.terminadoEm).getTime()
-    : jogo?.relogioParadoEm
-      ? new Date(jogo.relogioParadoEm).getTime()
-      : agora
-  const segundos = cronometroAutomatico ? segundosDerivados(jogo?.periodoAtualId, jogo?.periodosIniciadosEm, segmentos, agoraEfetivo) : null
+  // Pausado (inclui terminado, que pausa sempre): o relógio fica parado exatamente nesse momento
+  // (não no último tick, que podia ficar até 1s desatualizado) — nunca a recalcular a partir de
+  // `agora` enquanto parado.
+  const agoraEfetivo = jogo?.relogioParadoEm ? new Date(jogo.relogioParadoEm).getTime() : agora
+  const segundos = cronometroAutomatico
+    ? segundosDerivados(jogo?.periodoAtualId, jogo?.periodosIniciadosEm, segmentos, agoraEfetivo, jogo?.pausasAcumuladasMs)
+    : null
   const minuto = segundos === null ? null : Math.floor(segundos / 60)
 
   // Foreground service ligado ao jogo real: arranca sempre que este ecrã é montado com o jogo já
@@ -123,7 +122,10 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   }
 
   const terminado = !!jogo.terminadoEm
-  const pausado = !terminado && !!jogo.relogioParadoEm
+  // Só relevante para desportos com relógio automático — `terminarJogo` marca sempre
+  // `relogioParadoEm`, mas um desporto de relógio manual (marcador do recinto) não tem noção de
+  // "pausa" nenhuma para mostrar (nunca chega a ter um botão "Parar relógio" para a acionar).
+  const pausado = cronometroAutomatico && !terminado && !!jogo.relogioParadoEm
   const tempoAtual = cronometroAutomatico && segundos !== null ? formatarRelogioJogo(segundos, segmentos, jogo.periodoAtualId) : ''
 
   return (
@@ -147,6 +149,23 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
               <Play className="size-4" />
               Reabrir jogo
             </Button>
+          ) : pausado ? (
+            <div className="flex items-center gap-2">
+              <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => retomarRelogioJogo(jogoId)}>
+                <Play className="size-4" />
+                Continuar
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                className="ml-auto gap-1"
+                onClick={() => terminarJogo(jogoId)}
+              >
+                <Square className="size-4" />
+                Terminar jogo
+              </Button>
+            </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -163,31 +182,18 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
                 ))}
                 <div className="ml-auto flex items-center gap-2">
                   {cronometroAutomatico && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="gap-1"
-                      onClick={() => reiniciarRelogioJogo(jogoId)}
-                      aria-label="Reiniciar relógio"
-                      title="Reiniciar relógio"
-                    >
-                      <RotateCcw className="size-4" />
-                    </Button>
-                  )}
-                  {cronometroAutomatico &&
-                    (pausado ? (
+                    <>
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
+                        variant="ghost"
                         className="gap-1"
-                        onClick={() => retomarRelogioJogo(jogoId)}
+                        onClick={() => reiniciarRelogioJogo(jogoId)}
+                        aria-label="Reiniciar relógio"
+                        title="Reiniciar relógio"
                       >
-                        <Play className="size-4" />
-                        Continuar
+                        <RotateCcw className="size-4" />
                       </Button>
-                    ) : (
                       <Button
                         type="button"
                         size="sm"
@@ -198,7 +204,8 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
                         <Pause className="size-4" />
                         Parar relógio
                       </Button>
-                    ))}
+                    </>
+                  )}
                 </div>
               </div>
               {/* Separado por linha própria de propósito: distinto de "Parar relógio", que é reversível

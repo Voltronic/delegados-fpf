@@ -44,6 +44,26 @@ describe('segundosDerivados', () => {
     expect(segundosDerivados('1parte', periodosIniciadosEm, segmentos, agora)).toBe(23 * 60 + 45)
     expect(minutoDerivado('1parte', periodosIniciadosEm, segmentos, agora)).toBe(23)
   })
+
+  it('subtrai o tempo acumulado em pausa no período atual — o relógio não avança sozinho enquanto pausado', () => {
+    const inicio = new Date('2026-08-15T18:00:00.000Z')
+    const agora = new Date('2026-08-15T18:10:00.000Z').getTime() // 10 min depois do início
+    const periodosIniciadosEm = { '1parte': inicio.toISOString() }
+    // Sem pausa: 10 minutos decorridos.
+    expect(segundosDerivados('1parte', periodosIniciadosEm, segmentos, agora)).toBe(10 * 60)
+    // Com 4 minutos acumulados em pausa: só 6 minutos "reais" de jogo contam.
+    expect(segundosDerivados('1parte', periodosIniciadosEm, segmentos, agora, { '1parte': 4 * 60 * 1000 })).toBe(6 * 60)
+  })
+
+  it('pausas acumuladas só afetam o período a que pertencem, nunca outros períodos', () => {
+    const periodosIniciadosEm = {
+      '1parte': '2026-08-15T18:00:00.000Z',
+      '2parte': '2026-08-15T18:50:00.000Z',
+    }
+    const agora = new Date('2026-08-15T19:00:00.000Z').getTime() // 10 min na 2.ª parte
+    // Pausa registada só na 1.ª parte (já terminada) não deve mexer no cálculo da 2.ª parte.
+    expect(segundosDerivados('2parte', periodosIniciadosEm, segmentos, agora, { '1parte': 5 * 60 * 1000 })).toBe(45 * 60 + 10 * 60)
+  })
 })
 
 describe('minutoDerivado', () => {

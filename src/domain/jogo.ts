@@ -19,14 +19,25 @@ export interface Jogo {
   fase: Fase
   /** Só definido depois de o delegado clicar "Iniciar" — nunca inferido da hora agendada, que pode não bater certo com a realidade (atrasos). */
   iniciadoEm?: string
-  /** Só definido depois de o delegado clicar "Terminar jogo" — fim definitivo, liberta o Pós-jogo. */
+  /** Só definido depois de o delegado clicar "Terminar jogo" — fim definitivo, liberta o Pós-jogo. Terminar também pára sempre o relógio (`relogioParadoEm`), mas o inverso não é verdade — uma pausa simples não termina o jogo. */
   terminadoEm?: string
   /**
-   * Pausa reversível do relógio, sem qualquer outro efeito (não muda `fase`, não termina o jogo).
-   * Distinto de `terminadoEm` de propósito: "Parar relógio" é uma ação trivial e frequente
-   * (ex.: intervalo, lesão), "Terminar jogo" é definitiva e mais rara — nunca confundir as duas.
+   * Pausa do relógio — timestamp de quando parou de correr, sem qualquer outro efeito por si só
+   * (não muda `fase`). "Terminar jogo" também a define, se ainda não estivesse pausado, para o
+   * relógio nunca continuar a correr num jogo terminado; ao reabrir (`retomarJogo`), a pausa
+   * fica tal como estava — o relógio só volta a correr com um "Continuar" explícito, nunca
+   * sozinho. Distinto de `terminadoEm` de propósito: "Parar relógio" é trivial e frequente
+   * (ex.: intervalo, lesão), "Terminar jogo" é definitivo e mais raro.
    */
   relogioParadoEm?: string
+  /**
+   * Duração acumulada (ms) em pausa, por período — subtraída do tempo decorrido em
+   * `segundosDerivados` para o relógio nunca contar tempo real passado em pausa (regra: o
+   * relógio é controlado só pelos botões, nunca pelo relógio do sistema por baixo). Só é
+   * escrito ao retomar (`retomarRelogioJogo`/`retomarJogo`), nunca tick a tick — continua um
+   * valor derivado de timestamps, não um contador acumulado (regra 3 do `CLAUDE.md`).
+   */
+  pausasAcumuladasMs?: Record<string, number>
   /** Id de um segmento de `segmentosJogo` — em que parte do jogo estamos agora (1.ª parte, 2.ª parte, prolongamento, grandes penalidades). */
   periodoAtualId?: string
   /**

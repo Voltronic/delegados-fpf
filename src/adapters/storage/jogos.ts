@@ -3,6 +3,7 @@ import { VERSAO_ESQUEMA_ATUAL } from '@/domain/versaoEsquema'
 import { valoresIniciaisDoJogo } from '@/domain/campo'
 import { faseInicialAoAbrir, segmentosJogo } from '@/domain/jogo'
 import type { Fase, Jogo } from '@/domain/jogo'
+import { agendarAlertaReuniao, cancelarAlertaReuniao } from '@/adapters/nativo/notificacoesJogo'
 
 async function encontrarOuCriarClube(nome: string): Promise<string> {
   const nomeNormalizado = nome.trim()
@@ -94,6 +95,12 @@ export async function criarJogo(dados: DadosNovoJogo): Promise<string> {
     )
   }
 
+  // Nunca bloqueia a criação do jogo se a notificação falhar (ex.: permissão recusada) — é um
+  // aviso a mais, não um dado essencial do jogo.
+  agendarAlertaReuniao(jogo.id, jogo.numero, jogo.dataHora).catch((e) =>
+    console.error('Falha ao agendar o aviso de reunião', e),
+  )
+
   return jogo.id
 }
 
@@ -131,15 +138,27 @@ export async function iniciarJogo(jogoId: string): Promise<void> {
 
 /**
  * Fim definitivo do jogo — liberta o Pós-jogo. Continua reversível (`retomarJogo`), nunca uma
- * confirmação (regra 5 do `CLAUDE.md`): a lista fechada de confirmações não inclui isto. Distinto
- * de propósito de `pausarRelogioJogo`: aqui muda-se a `fase`, ali nunca.
+ * confirmação (regra 5 do `CLAUDE.md`): a lista fechada de confirmações não inclui isto. Também
+ * pára o relógio (`relogioParadoEm`), se ainda não estivesse pausado — nunca pode ficar um jogo
+ * terminado com o relógio a correr por baixo.
  */
 export async function terminarJogo(jogoId: string): Promise<void> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
   const agora = new Date().toISOString()
-  await db.jogos.update(jogoId, { terminadoEm: agora, fase: 'pos', atualizadoEm: agora })
+  await db.jogos.update(jogoId, {
+    terminadoEm: agora,
+    fase: 'pos',
+    relogioParadoEm: jogo.relogioParadoEm ?? agora,
+    atualizadoEm: agora,
+  })
 }
 
-/** Desfaz `terminarJogo` — o relógio volta a correr a partir de onde ficou (os timestamps de `periodosIniciadosEm` nunca são tocados). */
+/**
+ * Desfaz `terminarJogo` — de propósito, não retoma o relógio sozinho: fica pausado tal como
+ * ficou (por `terminarJogo` ou por uma pausa anterior), só um "Continuar" explícito o volta a
+ * pôr a correr. Evita contar como decorrido o tempo real entre terminar e reabrir.
+ */
 export async function retomarJogo(jogoId: string): Promise<void> {
   const agora = new Date().toISOString()
   await db.jogos.update(jogoId, { terminadoEm: undefined, fase: 'jogo', atualizadoEm: agora })
@@ -153,9 +172,27 @@ export async function pausarRelogioJogo(jogoId: string): Promise<void> {
   await db.jogos.update(jogoId, { relogioParadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
 }
 
-/** Desfaz `pausarRelogioJogo` — o relógio continua a contar a partir de onde ficou. */
+/**
+ * Desfaz `pausarRelogioJogo` — o relógio tem de ser controlado só pelos botões, nunca pelo
+ * relógio do sistema por baixo: em vez de simplesmente voltar a correr a partir do timestamp de
+ * início do período (que faria saltar em frente o tempo real passado em pausa), soma essa
+ * duração a `pausasAcumuladasMs[periodoAtualId]` — `segundosDerivados` subtrai-a sempre, por
+ * isso o relógio retoma exatamente do valor onde tinha ficado, nunca de um salto.
+ */
 export async function retomarRelogioJogo(jogoId: string): Promise<void> {
-  await db.jogos.update(jogoId, { relogioParadoEm: undefined, atualizadoEm: new Date().toISOString() })
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo?.relogioParadoEm || !jogo.periodoAtualId) return
+  const agora = new Date()
+  const pausaMs = agora.getTime() - new Date(jogo.relogioParadoEm).getTime()
+  const periodoId = jogo.periodoAtualId
+  await db.jogos.update(jogoId, {
+    relogioParadoEm: undefined,
+    pausasAcumuladasMs: {
+      ...jogo.pausasAcumuladasMs,
+      [periodoId]: (jogo.pausasAcumuladasMs?.[periodoId] ?? 0) + pausaMs,
+    },
+    atualizadoEm: agora.toISOString(),
+  })
 }
 
 /** Limpa os timestamps do relógio (período atual incluído) — para recomeçar a contagem do zero depois de um engano ao iniciar. Nunca apaga os eventos já registados, só o relógio derivado. */
@@ -163,6 +200,7 @@ export async function reiniciarRelogioJogo(jogoId: string): Promise<void> {
   await db.jogos.update(jogoId, {
     periodoAtualId: undefined,
     periodosIniciadosEm: {},
+    pausasAcumuladasMs: {},
     relogioParadoEm: undefined,
     atualizadoEm: new Date().toISOString(),
   })
@@ -217,4 +255,5 @@ export async function eliminarJogo(jogoId: string): Promise<void> {
       await db.jogos.delete(jogoId)
     },
   )
+  cancelarAlertaReuniao(jogoId).catch((e) => console.error('Falha ao cancelar o aviso de reunião', e))
 }

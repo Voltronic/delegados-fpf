@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
@@ -11,6 +11,7 @@ import { NovoJogoDialog } from './NovoJogoDialog'
 import { BadgeAvisoReuniao } from './BadgeAvisoReuniao'
 import { BadgeEstadoJogo } from './BadgeEstadoJogo'
 import { RegulamentoOverlay } from '@/ui/regulamentos/RegulamentoOverlay'
+import { EcraImportarJogo } from '@/ui/importar/EcraImportarJogo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -26,7 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CalendarClock, Files, FileText, MapPin, Search, Settings, Share2, Trash2, X } from 'lucide-react'
+import { CalendarClock, Files, FileText, MapPin, Search, Settings, Share2, Trash2, Upload, X } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
@@ -46,6 +47,10 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
   const [pesquisa, setPesquisa] = useState('')
   const [aVerRegulamentoDe, setAVerRegulamentoDe] = useState<string | null>(null)
   const [erroPartilha, setErroPartilha] = useState<string | null>(null)
+  const inputImportarRef = useRef<HTMLInputElement>(null)
+  const [ficheiroEscolhido, setFicheiroEscolhido] = useState<{ conteudo: string | null; erroLeitura: string | null } | null>(
+    null,
+  )
 
   async function partilharJogo(jogoId: string) {
     setErroPartilha(null)
@@ -53,6 +58,14 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
       await exportarJogo(jogoId)
     } catch (e) {
       setErroPartilha(e instanceof Error ? e.message : 'Não foi possível partilhar o jogo.')
+    }
+  }
+
+  async function ficheiroEscolhidoParaImportar(ficheiro: File) {
+    try {
+      setFicheiroEscolhido({ conteudo: await ficheiro.text(), erroLeitura: null })
+    } catch (e) {
+      setFicheiroEscolhido({ conteudo: null, erroLeitura: e instanceof Error ? e.message : 'Não foi possível ler o ficheiro.' })
     }
   }
 
@@ -98,6 +111,16 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
     ]),
   )
 
+  if (ficheiroEscolhido) {
+    return (
+      <EcraImportarJogo
+        conteudo={ficheiroEscolhido.conteudo}
+        erroLeitura={ficheiroEscolhido.erroLeitura}
+        onConcluido={() => setFicheiroEscolhido(null)}
+      />
+    )
+  }
+
   return (
     <div className="flex min-h-svh flex-col">
       <header
@@ -112,6 +135,27 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
           </div>
         </div>
         <div className="flex items-center gap-1">
+          <input
+            ref={inputImportarRef}
+            type="file"
+            accept=".dfpf"
+            className="hidden"
+            onChange={(e) => {
+              const ficheiro = e.target.files?.[0]
+              e.target.value = ''
+              if (ficheiro) ficheiroEscolhidoParaImportar(ficheiro)
+            }}
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => inputImportarRef.current?.click()}
+            aria-label="Importar jogo de um ficheiro"
+            title="Importar jogo de um ficheiro"
+            className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          >
+            <Upload className="size-5" />
+          </Button>
           <Button
             variant="ghost"
             size="icon"

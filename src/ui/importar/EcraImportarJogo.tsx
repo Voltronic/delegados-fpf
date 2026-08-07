@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db } from '@/adapters/storage/db'
-import { importarPacoteJogo, lerFicheiroDfpfRecebido, lerPacoteJogo } from '@/adapters/ficheiros/dfpf'
+import { importarPacoteJogo, lerPacoteJogo } from '@/adapters/ficheiros/dfpf'
 import type { PacoteJogo } from '@/adapters/ficheiros/dfpf'
 import type { Jogo } from '@/domain/jogo'
 import { formatarDataHora } from '@/domain/formatacao'
@@ -9,7 +9,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 
 interface EcraImportarJogoProps {
-  uri: string
+  /** Conteúdo já lido do `.dfpf` — de onde veio (intent nativo, seletor de ficheiros) é irrelevante aqui. */
+  conteudo: string | null
+  erroLeitura: string | null
   onConcluido: () => void
 }
 
@@ -21,22 +23,24 @@ type Estado =
   | { fase: 'concluido' }
 
 /**
- * Aberto ao receber um `.dfpf` (`App.tsx`, via `ouvirRececaoDfpf`). Duplicado (mesmo `id` de jogo
- * já existe neste dispositivo) é uma das três exceções da lista fechada de confirmações — nunca
- * decide sozinho qual versão manter, mostra sempre as duas horas de atualização.
+ * Aberto ao receber um `.dfpf` — pelo intent nativo (`App.tsx`, via `ouvirRececaoDfpf`) ou pelo
+ * seletor de ficheiros manual (`ListaJogos.tsx`, alternativa mais fiável — o Android nem sempre
+ * reconhece a extensão `.dfpf` para oferecer a app como destino direto do ficheiro recebido).
+ * Duplicado (mesmo `id` de jogo já existe neste dispositivo) é uma das três exceções da lista
+ * fechada de confirmações — nunca decide sozinho qual versão manter, mostra sempre as duas horas
+ * de atualização.
  */
-export function EcraImportarJogo({ uri, onConcluido }: EcraImportarJogoProps) {
+export function EcraImportarJogo({ conteudo, erroLeitura, onConcluido }: EcraImportarJogoProps) {
   const [estado, setEstado] = useState<Estado>({ fase: 'a-ler' })
 
   useEffect(() => {
     ;(async () => {
-      const ficheiro = await lerFicheiroDfpfRecebido(uri)
-      if (ficheiro.erroLeitura || !ficheiro.conteudo) {
-        setEstado({ fase: 'erro', mensagem: ficheiro.erroLeitura ?? 'Não foi possível ler o ficheiro.' })
+      if (erroLeitura || !conteudo) {
+        setEstado({ fase: 'erro', mensagem: erroLeitura ?? 'Não foi possível ler o ficheiro.' })
         return
       }
       try {
-        const pacote = lerPacoteJogo(ficheiro.conteudo)
+        const pacote = lerPacoteJogo(conteudo)
         const competicao = await db.competicoes.get(pacote.jogo.competicaoId)
         if (!competicao) {
           setEstado({
@@ -52,7 +56,7 @@ export function EcraImportarJogo({ uri, onConcluido }: EcraImportarJogoProps) {
         setEstado({ fase: 'erro', mensagem: e instanceof Error ? e.message : 'Ficheiro inválido.' })
       }
     })()
-  }, [uri])
+  }, [conteudo, erroLeitura])
 
   async function confirmar(pacote: PacoteJogo) {
     setEstado({ fase: 'a-importar' })

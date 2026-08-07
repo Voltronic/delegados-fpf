@@ -58,7 +58,13 @@ export function App() {
   }
 
   if (ficheiroRecebido) {
-    return <EcraImportarJogo uri={ficheiroRecebido.uri} onConcluido={() => setFicheiroRecebido(null)} />
+    return (
+      <EcraImportarJogo
+        conteudo={ficheiroRecebido.conteudo}
+        erroLeitura={ficheiroRecebido.erroLeitura}
+        onConcluido={() => setFicheiroRecebido(null)}
+      />
+    )
   }
 
   if (jogoAbertoId) {

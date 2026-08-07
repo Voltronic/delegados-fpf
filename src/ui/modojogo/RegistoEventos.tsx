@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { Trash2 } from 'lucide-react'
+import { ArrowLeftRight, CircleDot, Goal, Trash2 } from 'lucide-react'
 
 interface RegistoEventosProps {
   jogoId: string
@@ -18,6 +18,20 @@ interface RegistoEventosProps {
   periodoAtualId: string | undefined
   nomeEquipaVisitada: string
   nomeEquipaVisitante: string
+}
+
+/**
+ * Ícone por tipo de evento, só para poupar espaço nos botões — a etiqueta de `tiposEvento`
+ * (configurável, nunca hardcoded) continua a ser a fonte da verdade, sempre presente como
+ * `aria-label`/`title`. Um tipo desconhecido (config nova, ainda sem ícone próprio) cai no
+ * ícone genérico em vez de partir — nunca assume que só estes quatro existem.
+ */
+function IconeTipoEvento({ tipoId }: { tipoId: string }) {
+  if (tipoId === 'golo') return <Goal className="size-5" />
+  if (tipoId === 'substituicao') return <ArrowLeftRight className="size-5" />
+  if (tipoId === 'cartao-amarelo') return <span className="block h-5 w-3.5 rounded-[2px] bg-yellow-400" />
+  if (tipoId === 'cartao-vermelho') return <span className="block h-5 w-3.5 rounded-[2px] bg-red-600" />
+  return <CircleDot className="size-5" />
 }
 
 /**
@@ -48,33 +62,38 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
   }
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
-        <CardTitle>Registo de eventos</CardTitle>
+        <CardTitle className="text-sm">Registo de eventos</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           {(['visitada', 'visitante'] as const).map((equipa) => (
-            <div key={equipa} className="flex flex-col gap-2">
-              <span className="truncate text-center text-sm font-medium">
+            <div key={equipa} className="flex flex-col items-center gap-1.5">
+              <span className="w-full truncate text-center text-xs font-medium">
                 {equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}
               </span>
-              {tiposEvento.map((tipo) => (
-                <Button
-                  key={tipo.id}
-                  type="button"
-                  variant="outline"
-                  className="h-16 text-base"
-                  onClick={() => registar(tipo.id, equipa)}
-                >
-                  {tipo.etiqueta}
-                </Button>
-              ))}
+              <div className="grid grid-cols-2 gap-1.5">
+                {tiposEvento.map((tipo) => (
+                  <Button
+                    key={tipo.id}
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="size-11"
+                    aria-label={tipo.etiqueta}
+                    title={tipo.etiqueta}
+                    onClick={() => registar(tipo.id, equipa)}
+                  >
+                    <IconeTipoEvento tipoId={tipo.id} />
+                  </Button>
+                ))}
+              </div>
             </div>
           ))}
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Últimos eventos</span>
           {eventos?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem eventos registados.</p>}
           {eventos?.slice(0, 8).map((evento) => (
@@ -111,22 +130,22 @@ function LinhaEvento({ evento, etiquetaTipo, nomeEquipa, expandido, onTocar, num
 
   return (
     <div className="rounded-lg border">
-      <div className="flex items-center gap-2 p-2">
+      <div className="flex items-center gap-2 p-1.5">
         <button type="button" onClick={onTocar} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-          <span className="text-muted-foreground shrink-0 text-sm tabular-nums">{evento.tempo}</span>
-          <span className="truncate text-sm font-medium">{etiquetaTipo}</span>
+          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{evento.tempo}</span>
+          <span className="truncate text-xs font-medium">{etiquetaTipo}</span>
           <span className="text-muted-foreground truncate text-xs">{nomeEquipa}</span>
-          <span className="ml-auto shrink-0 text-sm font-semibold">{evento.numeroAtleta ?? 'Nº?'}</span>
+          <span className="ml-auto shrink-0 text-xs font-semibold">{evento.numeroAtleta ?? 'Nº?'}</span>
         </button>
-        <Button variant="ghost" size="icon" aria-label="Eliminar evento" onClick={onEliminar} className="shrink-0">
-          <Trash2 className="size-4" />
+        <Button variant="ghost" size="icon-sm" aria-label="Eliminar evento" onClick={onEliminar} className="shrink-0">
+          <Trash2 className="size-3.5" />
         </Button>
       </div>
 
       {expandido && (
-        <div className="flex flex-col gap-3 border-t p-3">
+        <div className="flex flex-col gap-2 border-t p-2">
           {numerosUsados.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {numerosUsados.map((n) => (
                 <Button
                   key={n}
@@ -144,6 +163,7 @@ function LinhaEvento({ evento, etiquetaTipo, nomeEquipa, expandido, onTocar, num
           <TecladoNumerico valor={digitos} onAlterar={setDigitos} />
           <Button
             type="button"
+            size="sm"
             disabled={!digitos}
             className={cn('self-stretch')}
             onClick={() => {

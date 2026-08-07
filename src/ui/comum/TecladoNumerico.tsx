@@ -21,20 +21,20 @@ export function TecladoNumerico({ valor, onAlterar, maxDigitos = 3 }: TecladoNum
   return (
     <div className="grid grid-cols-3 gap-2">
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-        <Button key={d} type="button" variant="outline" className="h-14 text-xl" onClick={() => tocar(d)}>
+        <Button key={d} type="button" variant="outline" className="h-11 text-base" onClick={() => tocar(d)}>
           {d}
         </Button>
       ))}
-      <Button type="button" variant="outline" className="h-14 text-xl" onClick={() => onAlterar('')} aria-label="Limpar">
-        <Delete className="size-5" />
+      <Button type="button" variant="outline" className="h-11 text-base" onClick={() => onAlterar('')} aria-label="Limpar">
+        <Delete className="size-4" />
       </Button>
-      <Button type="button" variant="outline" className="h-14 text-xl" onClick={() => tocar('0')}>
+      <Button type="button" variant="outline" className="h-11 text-base" onClick={() => tocar('0')}>
         0
       </Button>
       <Button
         type="button"
         variant="outline"
-        className="h-14 text-xl"
+        className="h-11 text-base"
         onClick={() => onAlterar(valor.slice(0, -1))}
         disabled={!valor}
         aria-label="Apagar último dígito"

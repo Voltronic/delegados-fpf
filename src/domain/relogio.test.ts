@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarMinuto, minutoDecorrido, minutoDerivado } from './relogio'
+import { formatarMinuto, formatarTempo, minutoDecorrido, minutoDerivado, segundosDerivados } from './relogio'
 import type { SegmentoJogo } from './jogo'
 
 describe('minutoDecorrido', () => {
@@ -13,6 +13,36 @@ describe('minutoDecorrido', () => {
 describe('formatarMinuto', () => {
   it('acrescenta o apóstrofo', () => {
     expect(formatarMinuto(23)).toBe("23'")
+  })
+})
+
+describe('formatarTempo', () => {
+  it('formata minutos:segundos, segundos sempre com dois dígitos', () => {
+    expect(formatarTempo(0)).toBe('0:00')
+    expect(formatarTempo(7)).toBe('0:07')
+    expect(formatarTempo(65)).toBe('1:05')
+    expect(formatarTempo(3600)).toBe('60:00')
+  })
+})
+
+describe('segundosDerivados', () => {
+  const segmentos: SegmentoJogo[] = [
+    { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+    { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+  ]
+
+  it('conta os segundos decorridos, não só minutos inteiros', () => {
+    const inicio = new Date('2026-08-15T18:00:00.000Z')
+    const agora = new Date('2026-08-15T18:00:07.000Z').getTime()
+    expect(segundosDerivados('1parte', { '1parte': inicio.toISOString() }, segmentos, agora)).toBe(7)
+  })
+
+  it('minutoDerivado é sempre segundosDerivados a dividir por 60, arredondado por baixo', () => {
+    const inicio = new Date('2026-08-15T18:00:00.000Z')
+    const agora = new Date('2026-08-15T18:23:45.000Z').getTime()
+    const periodosIniciadosEm = { '1parte': inicio.toISOString() }
+    expect(segundosDerivados('1parte', periodosIniciadosEm, segmentos, agora)).toBe(23 * 60 + 45)
+    expect(minutoDerivado('1parte', periodosIniciadosEm, segmentos, agora)).toBe(23)
   })
 })
 

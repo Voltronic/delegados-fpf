@@ -4,7 +4,7 @@ import { db } from '@/adapters/storage/db'
 import { iniciarJogo, terminarJogo, definirPeriodoAtualJogo } from '@/adapters/storage/jogos'
 import { segmentosJogo } from '@/domain/jogo'
 import { formatarDataHora } from '@/domain/formatacao'
-import { formatarMinuto, minutoDerivado } from '@/domain/relogio'
+import { formatarMinuto, formatarTempo, segundosDerivados } from '@/domain/relogio'
 import {
   atualizarServicoPrimeiroPlano,
   garantirPermissaoNotificacoes,
@@ -14,7 +14,7 @@ import {
 } from '@/adapters/nativo/servicoPrimeiroPlano'
 import { RegistoEventos } from './RegistoEventos'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Play, Square } from 'lucide-react'
 
 interface EcraModoJogoProps {
@@ -40,8 +40,11 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     return () => window.clearInterval(intervalo)
   }, [emJogo, cronometroAutomatico])
 
+  // Respeita sempre a configuração da competição (prolongamento/grandes penalidades só entram
+  // se `competicao.permiteProlongamento`/`permitePenaltis` — `segmentosJogo`, nunca hardcoded).
   const segmentos = desporto && competicao ? segmentosJogo(desporto, competicao) : []
-  const minuto = cronometroAutomatico ? minutoDerivado(jogo?.periodoAtualId, jogo?.periodosIniciadosEm, segmentos, agora) : null
+  const segundos = cronometroAutomatico ? segundosDerivados(jogo?.periodoAtualId, jogo?.periodosIniciadosEm, segmentos, agora) : null
+  const minuto = segundos === null ? null : Math.floor(segundos / 60)
 
   // Foreground service ligado ao jogo real: arranca sempre que este ecrã é montado com o jogo já
   // em curso (cobre tanto o clique em "Iniciar" como reabrir um jogo já iniciado depois de a app
@@ -111,34 +114,32 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
+    <div className="flex flex-col gap-3">
+      <Card size="sm">
         <CardHeader>
-          <CardTitle>Em jogo</CardTitle>
+          <CardTitle className="text-sm">Em jogo</CardTitle>
           <CardDescription>Iniciado às {formatarDataHora(jogo.iniciadoEm)}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {cronometroAutomatico && minuto !== null && (
-            <p className="text-center text-6xl font-bold tabular-nums">{formatarMinuto(minuto)}</p>
+          {cronometroAutomatico && segundos !== null && (
+            <CardAction>
+              <span className="text-2xl font-bold tabular-nums">{formatarTempo(segundos)}</span>
+            </CardAction>
           )}
-          <div className="flex flex-col gap-2">
-            <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Período atual</span>
-            <div className="flex flex-wrap gap-2">
-              {segmentos.map((s) => (
-                <Button
-                  key={s.id}
-                  type="button"
-                  variant={jogo.periodoAtualId === s.id ? 'default' : 'outline'}
-                  onClick={() => definirPeriodoAtualJogo(jogoId, s.id)}
-                >
-                  {s.etiqueta}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <Button size="lg" variant="destructive" className="gap-2 self-start" onClick={terminar}>
-            <Square className="size-5" />
-            Terminar jogo
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-2">
+          {segmentos.map((s) => (
+            <Button
+              key={s.id}
+              type="button"
+              size="sm"
+              variant={jogo.periodoAtualId === s.id ? 'default' : 'outline'}
+              onClick={() => definirPeriodoAtualJogo(jogoId, s.id)}
+            >
+              {s.etiqueta}
+            </Button>
+          ))}
+          <Button size="sm" variant="destructive" className="ml-auto gap-1" onClick={terminar}>
+            <Square className="size-4" />
+            Terminar
           </Button>
         </CardContent>
       </Card>
@@ -147,7 +148,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
         <RegistoEventos
           jogoId={jogoId}
           tiposEvento={desporto.tiposEvento}
-          tempoAtual={cronometroAutomatico && minuto !== null ? formatarMinuto(minuto) : ''}
+          tempoAtual={cronometroAutomatico && segundos !== null ? formatarTempo(segundos) : ''}
           periodoAtualId={jogo.periodoAtualId}
           nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}

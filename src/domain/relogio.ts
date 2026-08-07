@@ -8,13 +8,20 @@ export function formatarMinuto(minutos: number): string {
   return `${minutos}'`
 }
 
+/** "M:SS", para o relógio no ecrã (com segundos) — a notificação do foreground service continua só a minutos (`formatarMinuto`), não vale a pena atualizá-la a cada segundo. */
+export function formatarTempo(totalSegundos: number): string {
+  const minutos = Math.floor(totalSegundos / 60)
+  const segundos = totalSegundos % 60
+  return `${minutos}:${String(segundos).padStart(2, '0')}`
+}
+
 /**
- * Minuto a mostrar: soma da duração dos períodos já concluídos (os anteriores ao atual, na
+ * Segundos a mostrar: soma da duração dos períodos já concluídos (os anteriores ao atual, na
  * ordem de `segmentos`) + o tempo decorrido desde o início do período atual — nunca acumulado
  * tick a tick (regra 3), sempre recalculado a partir dos timestamps guardados. `null` quando não
  * há período atual ou ainda não foi registado o início desse período (nada a derivar).
  */
-export function minutoDerivado(
+export function segundosDerivados(
   periodoAtualId: string | undefined,
   periodosIniciadosEm: Record<string, string> | undefined,
   segmentos: SegmentoJogo[],
@@ -25,6 +32,18 @@ export function minutoDerivado(
   if (!inicioAtual) return null
   const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
   if (indiceAtual === -1) return null
-  const minutosAnteriores = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0), 0)
-  return minutosAnteriores + minutoDecorrido(new Date(inicioAtual).getTime(), agoraMs)
+  const segundosAnteriores = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+  const decorrido = Math.max(0, Math.floor((agoraMs - new Date(inicioAtual).getTime()) / 1000))
+  return segundosAnteriores + decorrido
+}
+
+/** Igual a `segundosDerivados`, arredondado a minutos — usado onde só o minuto interessa (notificação do foreground service). */
+export function minutoDerivado(
+  periodoAtualId: string | undefined,
+  periodosIniciadosEm: Record<string, string> | undefined,
+  segmentos: SegmentoJogo[],
+  agoraMs: number,
+): number | null {
+  const segundos = segundosDerivados(periodoAtualId, periodosIniciadosEm, segmentos, agoraMs)
+  return segundos === null ? null : Math.floor(segundos / 60)
 }

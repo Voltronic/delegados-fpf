@@ -116,7 +116,7 @@ const MIGRACOES: MigracaoSeed[] = [
 
       const novoItem: ItemVerificacao = {
         id: 'porta-redes',
-        etiqueta: 'Porta-redes presentes e bem colocados',
+        etiqueta: 'Portiredes presentes e bem colocados',
         condicao: { id: 'transmissao-televisiva', quando: 'sim' },
       }
       const indiceBandeirolas = futebol.catalogoVerificacoes.findIndex((i) => i.id === 'bandeirolas-competicao')
@@ -127,6 +127,18 @@ const MIGRACOES: MigracaoSeed[] = [
         ...futebol.catalogoVerificacoes.slice(posicao),
       ]
       await db.desportos.update('futebol', { catalogoVerificacoes: catalogoAtualizado })
+    },
+  },
+  {
+    // Correção de nome: "Porta-redes" não é o termo certo, é mesmo "Portiredes" — a migração
+    // anterior já pode ter corrido nalgum dispositivo com o texto errado antes desta correção.
+    id: '2026-08-08-portiredes-etiqueta',
+    aplicar: async () => {
+      const futebol = await db.desportos.get('futebol')
+      const item = futebol?.catalogoVerificacoes.find((i) => i.id === 'porta-redes')
+      if (!futebol || !item || item.etiqueta === 'Portiredes presentes e bem colocados') return
+      item.etiqueta = 'Portiredes presentes e bem colocados'
+      await db.desportos.update('futebol', { catalogoVerificacoes: futebol.catalogoVerificacoes })
     },
   },
 ]

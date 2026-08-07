@@ -16,7 +16,7 @@ export async function registarEvento(
 
 export async function atualizarEvento(
   id: string,
-  alteracao: Partial<Pick<Evento, 'tempo' | 'periodo' | 'tipo' | 'equipa' | 'numeroAtleta' | 'detalhe'>>,
+  alteracao: Partial<Pick<Evento, 'tempo' | 'periodo' | 'tipo' | 'equipa' | 'numeroAtleta' | 'numeroAtletaEntra' | 'detalhe'>>,
 ): Promise<void> {
   await db.eventos.update(id, alteracao)
 }

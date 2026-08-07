@@ -143,6 +143,8 @@ export interface Evento {
   tipo: string
   equipa: 'visitada' | 'visitante'
   numeroAtleta?: number
+  /** Só faz sentido em `tipo: 'substituicao'` — `numeroAtleta` é quem sai, isto é quem entra. */
+  numeroAtletaEntra?: number
   detalhe?: string
   criadoEm: string
 }

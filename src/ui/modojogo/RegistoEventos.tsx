@@ -55,10 +55,11 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
     if (!eventos) return []
     const vistos = new Set<number>()
     for (const e of eventos) {
-      if (e.equipa === equipa && e.numeroAtleta !== undefined) vistos.add(e.numeroAtleta)
-      if (vistos.size >= 6) break
+      if (e.equipa !== equipa) continue
+      if (e.numeroAtleta !== undefined) vistos.add(e.numeroAtleta)
+      if (e.numeroAtletaEntra !== undefined) vistos.add(e.numeroAtletaEntra)
     }
-    return [...vistos]
+    return [...vistos].slice(0, 6)
   }
 
   return (
@@ -104,6 +105,7 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
               nomeEquipa={evento.equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}
               expandido={expandidoId === evento.id}
               onTocar={() => setExpandidoId(expandidoId === evento.id ? null : evento.id)}
+              onFechar={() => setExpandidoId(null)}
               numerosUsados={numerosUsados(evento.equipa)}
               onEliminar={() => eliminarEvento(evento.id)}
             />
@@ -120,13 +122,34 @@ interface LinhaEventoProps {
   nomeEquipa: string
   expandido: boolean
   onTocar: () => void
+  onFechar: () => void
   numerosUsados: number[]
   onEliminar: () => void
 }
 
-function LinhaEvento({ evento, etiquetaTipo, nomeEquipa, expandido, onTocar, numerosUsados, onEliminar }: LinhaEventoProps) {
+/** Classes do botão "ativo" (`default` já é vermelho/primary — só a substituição precisa de vermelho/verde à parte). */
+const COR_SAI = 'bg-red-600 text-white hover:bg-red-600/90'
+const COR_ENTRA = 'bg-green-600 text-white hover:bg-green-600/90'
+
+function LinhaEvento({ evento, etiquetaTipo, nomeEquipa, expandido, onTocar, onFechar, numerosUsados, onEliminar }: LinhaEventoProps) {
+  const substituicao = evento.tipo === 'substituicao'
+  const [campoAtivo, setCampoAtivo] = useState<'sai' | 'entra'>('sai')
   const [digitos, setDigitos] = useState('')
   const [detalhe, setDetalhe] = useState(evento.detalhe ?? '')
+
+  // Substituição: aplicar "sai" avança logo para "entra" (ainda há o segundo número a fazer,
+  // não fecha); aplicar "entra" (ou o número único de qualquer outro tipo) fecha — "registar
+  // primeiro, detalhar depois", mas sem deixar o teclado aberto depois de já não haver nada a fazer.
+  function aplicar(numero: number) {
+    setDigitos('')
+    if (substituicao && campoAtivo === 'sai') {
+      atualizarEvento(evento.id, { numeroAtleta: numero })
+      setCampoAtivo('entra')
+      return
+    }
+    atualizarEvento(evento.id, substituicao ? { numeroAtletaEntra: numero } : { numeroAtleta: numero })
+    onFechar()
+  }
 
   return (
     <div className="rounded-lg border">
@@ -135,7 +158,15 @@ function LinhaEvento({ evento, etiquetaTipo, nomeEquipa, expandido, onTocar, num
           <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{evento.tempo}</span>
           <span className="truncate text-xs font-medium">{etiquetaTipo}</span>
           <span className="text-muted-foreground truncate text-xs">{nomeEquipa}</span>
-          <span className="ml-auto shrink-0 text-xs font-semibold">{evento.numeroAtleta ?? 'Nº?'}</span>
+          {substituicao ? (
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold">
+              <span className="text-red-600">{evento.numeroAtleta ?? '?'}</span>
+              <span className="text-muted-foreground">→</span>
+              <span className="text-green-600">{evento.numeroAtletaEntra ?? '?'}</span>
+            </span>
+          ) : (
+            <span className="ml-auto shrink-0 text-xs font-semibold">{evento.numeroAtleta ?? 'Nº?'}</span>
+          )}
         </button>
         <Button variant="ghost" size="icon-sm" aria-label="Eliminar evento" onClick={onEliminar} className="shrink-0">
           <Trash2 className="size-3.5" />
@@ -144,16 +175,39 @@ function LinhaEvento({ evento, etiquetaTipo, nomeEquipa, expandido, onTocar, num
 
       {expandido && (
         <div className="flex flex-col gap-2 border-t p-2">
+          {substituicao && (
+            <div className="flex gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant={campoAtivo === 'sai' ? 'default' : 'outline'}
+                className={cn('flex-1', campoAtivo === 'sai' && COR_SAI)}
+                onClick={() => {
+                  setCampoAtivo('sai')
+                  setDigitos('')
+                }}
+              >
+                Sai {evento.numeroAtleta ?? ''}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={campoAtivo === 'entra' ? 'default' : 'outline'}
+                className={cn('flex-1', campoAtivo === 'entra' && COR_ENTRA)}
+                onClick={() => {
+                  setCampoAtivo('entra')
+                  setDigitos('')
+                }}
+              >
+                Entra {evento.numeroAtletaEntra ?? ''}
+              </Button>
+            </div>
+          )}
+
           {numerosUsados.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {numerosUsados.map((n) => (
-                <Button
-                  key={n}
-                  type="button"
-                  variant={evento.numeroAtleta === n ? 'default' : 'secondary'}
-                  size="sm"
-                  onClick={() => atualizarEvento(evento.id, { numeroAtleta: n })}
-                >
+                <Button key={n} type="button" variant="outline" size="sm" onClick={() => aplicar(n)}>
                   {n}
                 </Button>
               ))}
@@ -165,13 +219,10 @@ function LinhaEvento({ evento, etiquetaTipo, nomeEquipa, expandido, onTocar, num
             type="button"
             size="sm"
             disabled={!digitos}
-            className={cn('self-stretch')}
-            onClick={() => {
-              atualizarEvento(evento.id, { numeroAtleta: Number(digitos) })
-              setDigitos('')
-            }}
+            className={cn('self-stretch', substituicao && (campoAtivo === 'sai' ? COR_SAI : COR_ENTRA))}
+            onClick={() => aplicar(Number(digitos))}
           >
-            Aplicar número {digitos || '—'}
+            Aplicar {substituicao ? (campoAtivo === 'sai' ? 'saída' : 'entrada') : 'número'} {digitos || '—'}
           </Button>
 
           <Input

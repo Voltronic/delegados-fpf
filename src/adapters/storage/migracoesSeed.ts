@@ -48,6 +48,29 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // A migração anterior só corrige `db.guioes` (o molde) — um jogo já criado tem a sua própria
+    // cópia congelada (`Jogo.guiaoCongelado`, "editar o guião original nunca altera jogos
+    // passados"), por isso não apanhava a correção mesmo depois da migração acima correr. Aqui é
+    // seguro tocar em jogos já criados só porque `textoAlternativo` é um campo completamente novo —
+    // nenhum jogo alguma vez teve forma de o editar, por isso não há edição nenhuma a arriscar
+    // sobrescrever (confirmado com o utilizador antes de escrever isto, exceção à regra geral).
+    id: '2026-08-07-protocolo-multibolas-jogos-existentes',
+    aplicar: async () => {
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Diretor de Campo')
+        const bullet = slide?.bullets.find((b) => b.texto === 'Relembrar comportamento linear')
+        if (!bullet || bullet.textoAlternativo) continue
+        bullet.textoAlternativo = {
+          condicao: { id: 'protocolo-multibolas', quando: 'sim' },
+          texto: 'Protocolo multibolas',
+          descricao: 'Relembrar o procedimento',
+        }
+        await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {
@@ -55,6 +78,11 @@ export async function aplicarMigracoesSeed(): Promise<void> {
   for (const migracao of MIGRACOES) {
     if (jaAplicadas.has(migracao.id)) continue
     await migracao.aplicar()
-    await db.seedMigracoesAplicadas.add({ id: migracao.id })
+    // `put`, não `add`: em desenvolvimento o StrictMode invoca o efeito de arranque duas vezes,
+    // e duas chamadas concorrentes marcavam a mesma migração como aplicada ao mesmo tempo — `add`
+    // rebentava com "Key already exists" na segunda escrita. Seguro fazer duas vezes seguidas
+    // (mesmo em produção, onde isto nunca duplica) porque cada migração já é idempotente por
+    // contrato (verifica se o alvo já tem a alteração antes de a aplicar).
+    await db.seedMigracoesAplicadas.put({ id: migracao.id })
   }
 }

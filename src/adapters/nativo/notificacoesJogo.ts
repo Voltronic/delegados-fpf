@@ -1,9 +1,10 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { MINUTOS_AVISO_ANTES_REUNIAO, MINUTOS_REUNIAO_ANTES_JOGO } from '@/domain/contagem'
 
 const ID_CANAL = 'reuniao-aviso'
-/** A reunião de pré-jogo começa 1h antes do jogo (`PLANO.md`) — o aviso dispara 15 min antes disso, ou seja 1h15 antes da hora do jogo. */
-const MINUTOS_ANTES_DO_JOGO = 75
+/** Mesma janela do aviso dentro da app (`AvisoReuniao.tsx`, via `domain/contagem.ts`) — 1h15 antes da hora do jogo, 15 min antes da reunião. */
+const MINUTOS_ANTES_DO_JOGO = MINUTOS_REUNIAO_ANTES_JOGO + MINUTOS_AVISO_ANTES_REUNIAO
 
 export function notificacoesJogoDisponiveis(): boolean {
   return Capacitor.getPlatform() === 'android'

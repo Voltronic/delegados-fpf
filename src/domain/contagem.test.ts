@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularContagemJogo, formatarContagemJogo } from './contagem'
+import { calcularAvisoReuniao, calcularContagemJogo, formatarAvisoReuniao, formatarContagemJogo } from './contagem'
 
 describe('calcularContagemJogo', () => {
   const dataJogo = '2026-08-15T18:00:00.000Z'
@@ -52,5 +52,40 @@ describe('formatarContagemJogo', () => {
 
   it('mostra "Terminado" quando já terminou', () => {
     expect(formatarContagemJogo({ estado: 'terminado', minutosRestantes: 0 })).toBe('Terminado')
+  })
+})
+
+describe('calcularAvisoReuniao', () => {
+  const dataJogo = '2026-08-15T18:00:00.000Z' // reunião às 17:00, aviso às 16:45
+
+  it('antes da janela do aviso: "nenhum"', () => {
+    const agora = new Date('2026-08-15T16:44:59.000Z').getTime()
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora)).toBe('nenhum')
+  })
+
+  it('dentro da janela, antes da hora da reunião: "aproxima"', () => {
+    const agora = new Date('2026-08-15T16:50:00.000Z').getTime()
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora)).toBe('aproxima')
+    expect(calcularAvisoReuniao(dataJogo, 'pre', agora)).toBe('aproxima')
+  })
+
+  it('depois da hora da reunião, ainda sem ter avançado de fase: "atrasada"', () => {
+    const agora = new Date('2026-08-15T17:05:00.000Z').getTime()
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora)).toBe('atrasada')
+  })
+
+  it('já na fase Reunião ou além: "nenhum", mesmo dentro da janela de tempo', () => {
+    const agora = new Date('2026-08-15T16:50:00.000Z').getTime()
+    expect(calcularAvisoReuniao(dataJogo, 'reuniao', agora)).toBe('nenhum')
+    expect(calcularAvisoReuniao(dataJogo, 'jogo', agora)).toBe('nenhum')
+    expect(calcularAvisoReuniao(dataJogo, 'pos', agora)).toBe('nenhum')
+  })
+})
+
+describe('formatarAvisoReuniao', () => {
+  it('"aproxima" e "atrasada" têm mensagem, "nenhum" não mostra nada', () => {
+    expect(formatarAvisoReuniao('aproxima')).toBe('A reunião de pré-jogo está prestes a começar.')
+    expect(formatarAvisoReuniao('atrasada')).toBe('A reunião de pré-jogo já devia ter começado.')
+    expect(formatarAvisoReuniao('nenhum')).toBeNull()
   })
 })

@@ -5,6 +5,7 @@ import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
 import logoFpf from '@/assets/fpf-logo.png'
 import { correspondePesquisa, formatarDataHora, rotuloFase } from '@/domain/formatacao'
 import { NovoJogoDialog } from './NovoJogoDialog'
+import { BadgeAvisoReuniao } from './BadgeAvisoReuniao'
 import { RegulamentoOverlay } from '@/ui/regulamentos/RegulamentoOverlay'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -164,6 +165,7 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
                     {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
                   </CardTitle>
                   <div className="flex shrink-0 items-center gap-1.5">
+                    <BadgeAvisoReuniao dataHoraJogo={jogo.dataHora} fase={jogo.fase} />
                     <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
                     {competicoesComRegulamento.has(jogo.competicaoId) && (
                       <Button

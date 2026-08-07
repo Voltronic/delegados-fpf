@@ -8,6 +8,7 @@ import { EcraPreJogo } from '@/ui/prejogo/EcraPreJogo'
 import { EcraReuniao } from '@/ui/reuniao/EcraReuniao'
 import { EcraModoJogo } from '@/ui/modojogo/EcraModoJogo'
 import { IndicadorEstadoJogo } from '@/ui/comum/IndicadorEstadoJogo'
+import { AvisoReuniao } from '@/ui/comum/AvisoReuniao'
 import { PainelPendentes } from '@/ui/comum/PainelPendentes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -63,6 +64,10 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
         </div>
         <IndicadorEstadoJogo dataHoraJogo={jogo.dataHora} iniciadoEm={jogo.iniciadoEm} terminadoEm={jogo.terminadoEm} />
       </header>
+
+      <div className="shrink-0 px-4 pt-4 empty:p-0">
+        <AvisoReuniao dataHoraJogo={jogo.dataHora} fase={jogo.fase} />
+      </div>
 
       <div className="shrink-0 p-4 empty:p-0">
         <PainelPendentes jogoId={jogoId} />

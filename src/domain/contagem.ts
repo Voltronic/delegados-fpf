@@ -1,3 +1,5 @@
+import type { Fase } from './jogo'
+
 export type EstadoContagemJogo = 'por-iniciar' | 'atrasado' | 'em-jogo' | 'terminado'
 
 export interface ContagemJogo {
@@ -34,4 +36,30 @@ export function formatarContagemJogo(c: ContagemJogo): string {
   const horas = Math.floor(c.minutosRestantes / 60)
   const minutos = c.minutosRestantes % 60
   return `Faltam ${horas}h${minutos.toString().padStart(2, '0')}`
+}
+
+/** A reunião de pré-jogo começa 1h antes da hora do jogo; o aviso (no ecrã e por notificação, `adapters/nativo/notificacoesJogo.ts`) dispara 15 min antes disso — uma única fonte de verdade para os dois. */
+export const MINUTOS_REUNIAO_ANTES_JOGO = 60
+export const MINUTOS_AVISO_ANTES_REUNIAO = 15
+
+export type EstadoAvisoReuniao = 'nenhum' | 'aproxima' | 'atrasada'
+
+/**
+ * Só relevante antes de o delegado ter avançado para a fase Reunião (ou além) — uma vez lá, o
+ * aviso deixa de fazer sentido, mesmo que o timestamp ainda caia dentro da janela. 'aproxima'
+ * entre o aviso e a hora da reunião; 'atrasada' se a hora da reunião já passou e a fase ainda
+ * não avançou (nunca deriva de `fase` sozinha — só a combinação com a hora real diz se é tarde).
+ */
+export function calcularAvisoReuniao(dataHoraJogoIso: string, fase: Fase, agoraMs: number): EstadoAvisoReuniao {
+  if (fase !== 'preparar' && fase !== 'pre') return 'nenhum'
+  const horaReuniaoMs = new Date(dataHoraJogoIso).getTime() - MINUTOS_REUNIAO_ANTES_JOGO * 60_000
+  const horaAvisoMs = horaReuniaoMs - MINUTOS_AVISO_ANTES_REUNIAO * 60_000
+  if (agoraMs < horaAvisoMs) return 'nenhum'
+  return agoraMs < horaReuniaoMs ? 'aproxima' : 'atrasada'
+}
+
+export function formatarAvisoReuniao(estado: EstadoAvisoReuniao): string | null {
+  if (estado === 'aproxima') return 'A reunião de pré-jogo está prestes a começar.'
+  if (estado === 'atrasada') return 'A reunião de pré-jogo já devia ter começado.'
+  return null
 }

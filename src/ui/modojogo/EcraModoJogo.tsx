@@ -9,10 +9,11 @@ import {
   retomarRelogioJogo,
   reiniciarRelogioJogo,
   definirPeriodoAtualJogo,
+  ajustarRelogioJogo,
 } from '@/adapters/storage/jogos'
 import { segmentosJogo } from '@/domain/jogo'
 import { formatarDataHora } from '@/domain/formatacao'
-import { formatarMinuto, formatarRelogioJogo, segundosDerivados } from '@/domain/relogio'
+import { formatarMinuto, formatarRelogioJogo, segundosDerivados, tempoLimiteAtingido } from '@/domain/relogio'
 import {
   atualizarServicoPrimeiroPlano,
   garantirPermissaoNotificacoes,
@@ -22,6 +23,19 @@ import {
 import { RegistoEventos } from './RegistoEventos'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Pause, Play, RotateCcw, Square } from 'lucide-react'
 
 interface EcraModoJogoProps {
@@ -35,6 +49,13 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
   const [agora, setAgora] = useState(() => Date.now())
+  // Trocar de período com o relógio a correr, ou parar antes do tempo limite da parte, não são
+  // ações do dia a dia — pedem confirmação (regra 5 do CLAUDE.md, lista fechada de confirmações).
+  const [periodoAConfirmar, setPeriodoAConfirmar] = useState<string | null>(null)
+  const [aConfirmarParagemCedo, setAConfirmarParagemCedo] = useState(false)
+  const [aAjustarRelogio, setAAjustarRelogio] = useState(false)
+  const [minutoEditado, setMinutoEditado] = useState('')
+  const [segundoEditado, setSegundoEditado] = useState('')
 
   // Terminado implica sempre pausado (`terminarJogo` também define `relogioParadoEm`) — não
   // precisa de condição própria aqui.
@@ -48,6 +69,11 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   // timestamps guardados em `periodosIniciadosEm`, nunca um contador próprio.
   useEffect(() => {
     if (!emJogo || !cronometroAutomatico) return
+    // Enquanto pausado, este efeito nem chega a correr — `agora` fica parado no último tick de
+    // antes da pausa. Sem este `setAgora` imediato, ao retomar o relógio mostrava esse valor
+    // antigo (parecia não continuar do minuto:segundo certo) até ao primeiro tick do intervalo,
+    // até 1s depois — corrigia sozinho, mas só passado esse tempo.
+    setAgora(Date.now())
     const intervalo = window.setInterval(() => setAgora(Date.now()), 1000)
     return () => window.clearInterval(intervalo)
   }, [emJogo, cronometroAutomatico])
@@ -71,7 +97,9 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   // (`startForegroundService`) já para qualquer instância anterior antes de arrancar uma nova —
   // fazer isso uma segunda vez na mesma sessão (ex.: Terminar → Retomar, que antes parava e
   // voltava a arrancar o serviço) sofria de `ForegroundServiceDidNotStartInTimeException` do
-  // Android 12+ e rebentava a app; agora só corre uma vez por jogo aberto.
+  // Android 12+ e rebentava a app; agora só corre uma vez por jogo aberto — e `iniciarServicoPrimeiroPlano`
+  // (adapter) também protege contra montar este ecrã várias vezes na mesma sessão (reabrir o
+  // jogo, trocar de jogo), que sofria do mesmo problema.
   useEffect(() => {
     if (!servicoAtivo || !cronometroAutomatico || !servicoPrimeiroPlanoDisponivel()) return
     let cancelado = false
@@ -128,6 +156,39 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const pausado = cronometroAutomatico && !terminado && !!jogo.relogioParadoEm
   const tempoAtual = cronometroAutomatico && segundos !== null ? formatarRelogioJogo(segundos, segmentos, jogo.periodoAtualId) : ''
 
+  function tentarMudarPeriodo(periodoId: string) {
+    if (periodoId === jogo!.periodoAtualId) return
+    // Só pede confirmação se o relógio estiver mesmo a correr — trocar de período antes de o
+    // relógio arrancar (ou já pausado, onde o seletor nem aparece) não perde nada.
+    if (emJogo) setPeriodoAConfirmar(periodoId)
+    else definirPeriodoAtualJogo(jogoId, periodoId)
+  }
+
+  function tentarPararRelogio() {
+    if (segundos !== null && !tempoLimiteAtingido(segundos, segmentos, jogo!.periodoAtualId)) {
+      setAConfirmarParagemCedo(true)
+    } else {
+      pausarRelogioJogo(jogoId)
+    }
+  }
+
+  function abrirAjusteRelogio() {
+    if (segundos === null) return
+    setMinutoEditado(String(Math.floor(segundos / 60)))
+    setSegundoEditado(String(segundos % 60).padStart(2, '0'))
+    setAAjustarRelogio(true)
+  }
+
+  function aplicarAjusteRelogio() {
+    const minutos = Number(minutoEditado)
+    const segs = Number(segundoEditado)
+    if (Number.isNaN(minutos) || Number.isNaN(segs) || minutos < 0 || segs < 0 || segs > 59) return
+    ajustarRelogioJogo(jogoId, minutos * 60 + segs)
+    setAAjustarRelogio(false)
+  }
+
+  const segmentoAtual = segmentos.find((s) => s.id === jogo.periodoAtualId)
+
   return (
     <div className="flex flex-col gap-3">
       <Card size="sm">
@@ -139,7 +200,18 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
           </CardDescription>
           {cronometroAutomatico && tempoAtual && (
             <CardAction>
-              <span className="text-2xl font-bold tabular-nums">{tempoAtual}</span>
+              {pausado ? (
+                <button
+                  type="button"
+                  onClick={abrirAjusteRelogio}
+                  aria-label="Ajustar o relógio"
+                  className="rounded-md text-2xl font-bold tabular-nums underline decoration-dotted underline-offset-4"
+                >
+                  {tempoAtual}
+                </button>
+              ) : (
+                <span className="text-2xl font-bold tabular-nums">{tempoAtual}</span>
+              )}
             </CardAction>
           )}
         </CardHeader>
@@ -175,7 +247,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
                     type="button"
                     size="sm"
                     variant={jogo.periodoAtualId === s.id ? 'default' : 'outline'}
-                    onClick={() => definirPeriodoAtualJogo(jogoId, s.id)}
+                    onClick={() => tentarMudarPeriodo(s.id)}
                   >
                     {s.etiqueta}
                   </Button>
@@ -194,13 +266,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
                       >
                         <RotateCcw className="size-4" />
                       </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="gap-1"
-                        onClick={() => pausarRelogioJogo(jogoId)}
-                      >
+                      <Button type="button" size="sm" variant="outline" className="gap-1" onClick={tentarPararRelogio}>
                         <Pause className="size-4" />
                         Parar relógio
                       </Button>
@@ -231,6 +297,95 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
         />
       )}
+
+      <AlertDialog open={!!periodoAConfirmar} onOpenChange={(aberto) => !aberto && setPeriodoAConfirmar(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mudar de período?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O relógio está a correr — mudar de parte agora não apaga nada, mas começa logo a contar a nova parte.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                definirPeriodoAtualJogo(jogoId, periodoAConfirmar!)
+                setPeriodoAConfirmar(null)
+              }}
+            >
+              Mudar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={aConfirmarParagemCedo} onOpenChange={setAConfirmarParagemCedo}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Parar o relógio antes do tempo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {segmentoAtual?.etiqueta} ainda não chegou aos {segmentoAtual?.duracaoMin} minutos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                pausarRelogioJogo(jogoId)
+                setAConfirmarParagemCedo(false)
+              }}
+            >
+              Parar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={aAjustarRelogio} onOpenChange={setAAjustarRelogio}>
+        <DialogContent className="sm:max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Ajustar relógio</DialogTitle>
+            <DialogDescription>{segmentoAtual?.etiqueta}, tempo decorrido nesta parte.</DialogDescription>
+          </DialogHeader>
+          <div className="flex items-end justify-center gap-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="minuto-ajustado">Minuto</Label>
+              <Input
+                id="minuto-ajustado"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={minutoEditado}
+                onChange={(e) => setMinutoEditado(e.target.value)}
+                className="h-11 w-20 text-center text-lg"
+              />
+            </div>
+            <span className="pb-3 text-xl font-bold">:</span>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="segundo-ajustado">Segundo</Label>
+              <Input
+                id="segundo-ajustado"
+                type="number"
+                min={0}
+                max={59}
+                inputMode="numeric"
+                value={segundoEditado}
+                onChange={(e) => setSegundoEditado(e.target.value)}
+                className="h-11 w-20 text-center text-lg"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setAAjustarRelogio(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={aplicarAjusteRelogio}>
+              Aplicar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -26,8 +26,10 @@ Só estas exigem confirmação explícita. Tudo o resto usa desfazer, nunca "ten
 - Eliminar um jogo
 - Resolver duplicado na importação de `.dfpf`
 - Sobrescrever configuração ao importar `.dfpfconf`
+- Mudar de período (1.ª parte/2.ª parte/etc.) com o relógio a correr numa parte diferente
+- Parar o relógio antes de a parte atual ter atingido o tempo limite (`duracaoMin`)
 
-Se surgir necessidade de uma quarta, perguntar ao utilizador antes de a acrescentar — não decidir sozinho.
+Se surgir necessidade de mais alguma, perguntar ao utilizador antes de a acrescentar — não decidir sozinho.
 
 ## `versaoEsquema`
 

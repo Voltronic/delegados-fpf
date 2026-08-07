@@ -64,6 +64,42 @@ export function formatarRelogioJogo(
   return `${minutosNominaisAteAoFim}+${formatarTempo(totalSegundos - segundosNominaisAteAoFim)}`
 }
 
+/**
+ * Verdadeiro só quando o período atual tem `duracaoMin` e o tempo decorrido NESSE período (não o
+ * total acumulado com os anteriores) já o atingiu ou ultrapassou — usado para decidir se "Parar
+ * relógio" pede confirmação (parar antes do tempo limite de uma parte é fora do normal). Períodos
+ * sem duração fixa (prolongamento, grandes penalidades) devolvem sempre verdadeiro: não têm um
+ * "tempo limite" para comparar, por isso nunca pedem essa confirmação.
+ */
+export function tempoLimiteAtingido(totalSegundos: number, segmentos: SegmentoJogo[], periodoAtualId: string | undefined): boolean {
+  const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
+  if (indiceAtual === -1) return true
+  const segmento = segmentos[indiceAtual]!
+  if (segmento.duracaoMin === undefined) return true
+  const segundosAnteriores = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+  return totalSegundos - segundosAnteriores >= segmento.duracaoMin * 60
+}
+
+/**
+ * Novo timestamp de início do período atual que faz `segundosDerivados` devolver exatamente
+ * `novoTotalSegundos` a partir de `agoraMs` (o instante do ajuste — sempre `relogioParadoEm`,
+ * só é possível ajustar com o relógio pausado). Ajuste manual do relógio: muda o timestamp
+ * guardado, nunca acumula um valor à parte (regra 3) — a pausa acumulada deste período fica sem
+ * efeito depois disto, porque o timestamp novo já reflete o valor certo sozinho (quem chama tem
+ * de limpar `pausasAcumuladasMs[periodoAtualId]` a par disto).
+ */
+export function inicioAjustado(
+  novoTotalSegundos: number,
+  periodoAtualId: string,
+  segmentos: SegmentoJogo[],
+  agoraMs: number,
+): string {
+  const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
+  const segundosAnteriores = indiceAtual === -1 ? 0 : segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+  const decorridoDesejado = novoTotalSegundos - segundosAnteriores
+  return new Date(agoraMs - decorridoDesejado * 1000).toISOString()
+}
+
 /** Igual a `segundosDerivados`, arredondado a minutos — usado onde só o minuto interessa (notificação do foreground service). */
 export function minutoDerivado(
   periodoAtualId: string | undefined,

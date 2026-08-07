@@ -3,6 +3,7 @@ import { VERSAO_ESQUEMA_ATUAL } from '@/domain/versaoEsquema'
 import { valoresIniciaisDoJogo } from '@/domain/campo'
 import { faseInicialAoAbrir, segmentosJogo } from '@/domain/jogo'
 import type { Fase, Jogo } from '@/domain/jogo'
+import { inicioAjustado } from '@/domain/relogio'
 import { agendarAlertaReuniao, cancelarAlertaReuniao } from '@/adapters/nativo/notificacoesJogo'
 
 async function encontrarOuCriarClube(nome: string): Promise<string> {
@@ -233,6 +234,29 @@ export async function retomarRelogioJogo(jogoId: string): Promise<void> {
       [periodoId]: (jogo.pausasAcumuladasMs?.[periodoId] ?? 0) + pausaMs,
     },
     atualizadoEm: agora.toISOString(),
+  })
+}
+
+/**
+ * Ajusta manualmente o relógio (minuto:segundo) do período atual — só possível com o relógio
+ * pausado (regra: mudar o valor com o relógio a correr seria ambíguo, qual seria o "agora" a
+ * usar para o cálculo). Muda o timestamp de início do período guardado (`inicioAjustado`, nunca
+ * o `relogioParadoEm`, que continua a marcar o instante da pausa em si) e limpa a pausa
+ * acumulada deste período — o timestamp novo já reflete o valor certo sozinho.
+ */
+export async function ajustarRelogioJogo(jogoId: string, novoTotalSegundos: number): Promise<void> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo?.relogioParadoEm || !jogo.periodoAtualId) return
+  const competicao = await db.competicoes.get(jogo.competicaoId)
+  const desporto = competicao && (await db.desportos.get(competicao.desportoId))
+  if (!competicao || !desporto) return
+  const segmentos = segmentosJogo(desporto, competicao)
+  const periodoId = jogo.periodoAtualId
+  const novoInicio = inicioAjustado(novoTotalSegundos, periodoId, segmentos, new Date(jogo.relogioParadoEm).getTime())
+  await db.jogos.update(jogoId, {
+    periodosIniciadosEm: { ...jogo.periodosIniciadosEm, [periodoId]: novoInicio },
+    pausasAcumuladasMs: { ...jogo.pausasAcumuladasMs, [periodoId]: 0 },
+    atualizadoEm: new Date().toISOString(),
   })
 }
 

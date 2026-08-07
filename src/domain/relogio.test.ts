@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { formatarMinuto, formatarRelogioJogo, formatarTempo, minutoDecorrido, minutoDerivado, segundosDerivados } from './relogio'
+import {
+  formatarMinuto,
+  formatarRelogioJogo,
+  formatarTempo,
+  inicioAjustado,
+  minutoDecorrido,
+  minutoDerivado,
+  segundosDerivados,
+  tempoLimiteAtingido,
+} from './relogio'
 import type { SegmentoJogo } from './jogo'
 
 describe('minutoDecorrido', () => {
@@ -143,5 +152,52 @@ describe('formatarRelogioJogo', () => {
 
   it('período desconhecido: cai para o total corrido normal', () => {
     expect(formatarRelogioJogo(90, segmentos, 'inexistente')).toBe('1:30')
+  })
+})
+
+describe('tempoLimiteAtingido', () => {
+  const segmentos: SegmentoJogo[] = [
+    { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+    { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    { id: 'prolongamento', etiqueta: 'Prolongamento' },
+  ]
+
+  it('antes do tempo limite da parte: falso', () => {
+    expect(tempoLimiteAtingido(30 * 60, segmentos, '1parte')).toBe(false)
+  })
+
+  it('exatamente no tempo limite, ou depois: verdadeiro', () => {
+    expect(tempoLimiteAtingido(45 * 60, segmentos, '1parte')).toBe(true)
+    expect(tempoLimiteAtingido(45 * 60 + 90, segmentos, '1parte')).toBe(true)
+  })
+
+  it('compara só o tempo decorrido NESSA parte, não o total acumulado', () => {
+    // 10 min na 2.ª parte (55 min totais) — bem longe do limite de 45 min da 2.ª parte.
+    expect(tempoLimiteAtingido(55 * 60, segmentos, '2parte')).toBe(false)
+  })
+
+  it('período sem duracaoMin (prolongamento): sempre verdadeiro, nunca pede confirmação para parar', () => {
+    expect(tempoLimiteAtingido(5 * 60, segmentos, 'prolongamento')).toBe(true)
+  })
+})
+
+describe('inicioAjustado', () => {
+  const segmentos: SegmentoJogo[] = [
+    { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+    { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+  ]
+
+  it('recuar o timestamp de início faz segundosDerivados devolver o novo valor pedido', () => {
+    const agora = new Date('2026-08-15T18:30:00.000Z').getTime()
+    const novoInicio = inicioAjustado(10 * 60, '1parte', segmentos, agora)
+    expect(segundosDerivados('1parte', { '1parte': novoInicio }, segmentos, agora)).toBe(10 * 60)
+  })
+
+  it('funciona também na 2.ª parte, descontando a duração nominal da 1.ª', () => {
+    const agora = new Date('2026-08-15T19:00:00.000Z').getTime()
+    const novoInicio = inicioAjustado(50 * 60, '2parte', segmentos, agora) // 45 (1.ª) + 5 min na 2.ª
+    expect(
+      segundosDerivados('2parte', { '1parte': '2026-08-15T18:00:00.000Z', '2parte': novoInicio }, segmentos, agora),
+    ).toBe(50 * 60)
   })
 })

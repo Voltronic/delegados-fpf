@@ -15,7 +15,22 @@ export async function garantirPermissaoNotificacoes(): Promise<boolean> {
   return pedido.display === 'granted'
 }
 
+// `ForegroundServicePlugin.startForegroundService` (nativo) para sempre qualquer instância
+// anterior antes de arrancar, mesmo que a "anterior" seja esta mesma app noutro jogo ou o mesmo
+// jogo remontado sem o processo ter morrido (ex.: voltar à lista e reabrir o jogo) — só há um
+// serviço/notificação (`ID_NOTIFICACAO` fixo), nunca um por jogo. Esse ciclo parar-arrancar é o
+// que dispara `ForegroundServiceDidNotStartInTimeException` no Android 12+ (ponto 112). Em vez de
+// arriscar isso sempre que este ecrã monta com um jogo já iniciado, só a primeira chamada REAL
+// desta app aberta é que arranca o serviço a sério — todas as seguintes (reabrir o mesmo jogo,
+// trocar de jogo) só atualizam a notificação já ativa, que nunca passa por stop+start.
+let servicoArrancadoNestaSessao = false
+
 export async function iniciarServicoPrimeiroPlano(minutoTexto: string): Promise<void> {
+  if (servicoArrancadoNestaSessao) {
+    await atualizarServicoPrimeiroPlano(minutoTexto)
+    return
+  }
+
   await ForegroundService.createNotificationChannel({
     id: ID_CANAL,
     name: 'Jogo em curso',
@@ -31,6 +46,7 @@ export async function iniciarServicoPrimeiroPlano(minutoTexto: string): Promise<
     smallIcon: 'ic_stat_relogio',
     silent: true,
   })
+  servicoArrancadoNestaSessao = true
 }
 
 export async function atualizarServicoPrimeiroPlano(minutoTexto: string): Promise<void> {

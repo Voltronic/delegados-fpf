@@ -21,6 +21,7 @@ import {
   servicoPrimeiroPlanoDisponivel,
 } from '@/adapters/nativo/servicoPrimeiroPlano'
 import { RegistoEventos } from './RegistoEventos'
+import { RegistoOcorrencias } from '@/ui/ocorrencias/RegistoOcorrencias'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -297,6 +298,8 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
         />
       )}
+
+      <RegistoOcorrencias jogoId={jogoId} tempoAtual={tempoAtual} periodoAtualId={jogo.periodoAtualId} />
 
       <AlertDialog open={!!periodoAConfirmar} onOpenChange={(aberto) => !aberto && setPeriodoAConfirmar(null)}>
         <AlertDialogContent>

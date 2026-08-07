@@ -103,6 +103,32 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.desportos.update('futebol', { catalogoVerificacoes: catalogoAtualizado })
     },
   },
+  {
+    // Nova verificação, só quando o jogo tem transmissão televisiva — condição nova
+    // ("transmissao-televisiva") chega sozinha a `condicoes.json` (semeadura por linha, id novo),
+    // mas o item dentro de `catalogoVerificacoes` precisa da mesma migração explícita dos pontos
+    // anteriores. Inserido logo a seguir a "Existência das bandeirolas da competição", tal como no seed.
+    id: '2026-08-07-porta-redes',
+    aplicar: async () => {
+      const futebol = await db.desportos.get('futebol')
+      if (!futebol) return
+      if (futebol.catalogoVerificacoes.some((i) => i.id === 'porta-redes')) return
+
+      const novoItem: ItemVerificacao = {
+        id: 'porta-redes',
+        etiqueta: 'Porta-redes presentes e bem colocados',
+        condicao: { id: 'transmissao-televisiva', quando: 'sim' },
+      }
+      const indiceBandeirolas = futebol.catalogoVerificacoes.findIndex((i) => i.id === 'bandeirolas-competicao')
+      const posicao = indiceBandeirolas === -1 ? futebol.catalogoVerificacoes.length : indiceBandeirolas + 1
+      const catalogoAtualizado = [
+        ...futebol.catalogoVerificacoes.slice(0, posicao),
+        novoItem,
+        ...futebol.catalogoVerificacoes.slice(posicao),
+      ]
+      await db.desportos.update('futebol', { catalogoVerificacoes: catalogoAtualizado })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

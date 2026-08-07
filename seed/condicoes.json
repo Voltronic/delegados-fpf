@@ -16,6 +16,7 @@
     { "id": "piso-fpf", "nome": "Jogo com Piso FPF e Linha LED" },
     { "id": "existe-observador", "nome": "Existe Observador", "campoOrigem": "observador", "mostrarNaReuniao": true },
     { "id": "vr", "nome": "Jogo com VR" },
-    { "id": "protocolo-multibolas", "nome": "Protocolo multibolas (apanha-bolas)" }
+    { "id": "protocolo-multibolas", "nome": "Protocolo multibolas (apanha-bolas)" },
+    { "id": "transmissao-televisiva", "nome": "Jogo com transmissão televisiva" }
   ]
 }

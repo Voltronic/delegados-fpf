@@ -57,9 +57,16 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     if (!emJogo || !cronometroAutomatico || !servicoPrimeiroPlanoDisponivel()) return
     let cancelado = false
     ;(async () => {
-      const permitido = await garantirPermissaoNotificacoes()
-      if (!permitido || cancelado) return
-      await iniciarServicoPrimeiroPlano(formatarMinuto(minuto ?? 0))
+      try {
+        const permitido = await garantirPermissaoNotificacoes()
+        if (!permitido || cancelado) return
+        await iniciarServicoPrimeiroPlano(formatarMinuto(minuto ?? 0))
+      } catch (e) {
+        // Nunca deixar uma falha do plugin nativo (ex.: arrancar o serviço uma segunda vez, ao
+        // "Retomar" depois de "Terminar") propagar por apanhar — o relógio no ecrã continua a
+        // funcionar sem a notificação, em vez de rebentar a app inteira.
+        console.error('Falha ao (re)iniciar o serviço de primeiro plano', e)
+      }
     })()
     return () => {
       cancelado = true

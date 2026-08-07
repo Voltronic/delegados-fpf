@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { adicionarDocumento, eliminarDocumento } from '@/adapters/storage/documentos'
-import { formatarDataHora } from '@/domain/formatacao'
+import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
 import type { Documento } from '@/domain/documento'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { ArrowLeft, FileText, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, FileText, Search, Trash2, Upload, X } from 'lucide-react'
 
 interface EcraDocumentosProps {
   onVoltar: () => void
@@ -22,6 +22,11 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
   const [etiqueta, setEtiqueta] = useState('')
   const [aImportar, setAImportar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [pesquisa, setPesquisa] = useState('')
+
+  const documentosFiltrados = documentos?.filter((documento) =>
+    correspondePesquisa(pesquisa, [documento.etiqueta, formatarDataHora(documento.criadoEm)]),
+  )
 
   async function adicionar(ficheiro: Blob) {
     setAImportar(true)
@@ -90,13 +95,44 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
         </CardContent>
       </Card>
 
+      {documentos !== undefined && documentos.length > 0 && (
+        <div className="relative">
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+          <Input
+            value={pesquisa}
+            onChange={(e) => setPesquisa(e.target.value)}
+            placeholder="Pesquisar documentos…"
+            aria-label="Pesquisar documentos"
+            className="bg-muted h-11 rounded-full border-none pl-10 pr-10"
+          />
+          {pesquisa && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Limpar pesquisa"
+              onClick={() => setPesquisa('')}
+              className="absolute top-1/2 right-2 -translate-y-1/2"
+            >
+              <X className="size-3.5" />
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         {documentos?.length === 0 && (
           <Card className="border-dashed">
             <CardContent className="text-muted-foreground py-10 text-center text-sm">Ainda sem documentos.</CardContent>
           </Card>
         )}
-        {documentos?.map((documento) => (
+        {documentos && documentos.length > 0 && documentosFiltrados?.length === 0 && (
+          <Card className="border-dashed">
+            <CardContent className="text-muted-foreground py-10 text-center text-sm">
+              Nenhum documento encontrado para “{pesquisa}”.
+            </CardContent>
+          </Card>
+        )}
+        {documentosFiltrados?.map((documento) => (
           <LinhaDocumento key={documento.id} documento={documento} onEliminar={() => eliminarDocumento(documento.id)} />
         ))}
       </div>

@@ -6,7 +6,8 @@ import type { Fase, Jogo } from '@/domain/jogo'
 import { inicioAjustado } from '@/domain/relogio'
 import { agendarAlertaReuniao, cancelarAlertaReuniao } from '@/adapters/nativo/notificacoesJogo'
 
-async function encontrarOuCriarClube(nome: string): Promise<string> {
+/** Exportada para reutilização em `dfpf.ts` — importar um jogo de outro dispositivo reconcilia equipas pelo nome, nunca pelo id de origem (o mesmo clube pode ter sido criado com ids diferentes em cada dispositivo, cada um por sua conta). */
+export async function encontrarOuCriarClube(nome: string): Promise<string> {
   const nomeNormalizado = nome.trim()
   const existente = await db.clubes.filter((c) => c.nome.toLowerCase() === nomeNormalizado.toLowerCase()).first()
   if (existente) return existente.id
@@ -16,7 +17,7 @@ async function encontrarOuCriarClube(nome: string): Promise<string> {
   return id
 }
 
-async function encontrarOuCriarEquipa(clubeId: string, competicaoId: string): Promise<string> {
+export async function encontrarOuCriarEquipa(clubeId: string, competicaoId: string): Promise<string> {
   const existente = await db.equipas.where({ clubeId, competicaoId }).first()
   if (existente) return existente.id
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
+import { exportarJogo } from '@/adapters/ficheiros/dfpf'
 import logoFpf from '@/assets/fpf-logo.png'
 import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
 import { calcularEstadoJogo, formatarEstadoJogo } from '@/domain/contagem'
@@ -25,7 +26,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CalendarClock, Files, FileText, MapPin, Search, Settings, Trash2, X } from 'lucide-react'
+import { CalendarClock, Files, FileText, MapPin, Search, Settings, Share2, Trash2, X } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
@@ -44,6 +45,16 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
   const [aEliminar, setAEliminar] = useState<string | null>(null)
   const [pesquisa, setPesquisa] = useState('')
   const [aVerRegulamentoDe, setAVerRegulamentoDe] = useState<string | null>(null)
+  const [erroPartilha, setErroPartilha] = useState<string | null>(null)
+
+  async function partilharJogo(jogoId: string) {
+    setErroPartilha(null)
+    try {
+      await exportarJogo(jogoId)
+    } catch (e) {
+      setErroPartilha(e instanceof Error ? e.message : 'Não foi possível partilhar o jogo.')
+    }
+  }
 
   const competicoesComRegulamento = new Set(regulamentos?.map((r) => r.competicaoId))
 
@@ -125,6 +136,8 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 pb-24">
         <NovoJogoDialog onCriado={onAbrirJogo} />
 
+      {erroPartilha && <p className="text-destructive text-sm">{erroPartilha}</p>}
+
       {jogos !== undefined && jogos.length > 0 && (
         <div className="relative">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
@@ -197,6 +210,17 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
                       terminadoEm={jogo.terminadoEm}
                       fechadoEm={jogo.fechadoEm}
                     />
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Partilhar jogo"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        partilharJogo(jogo.id)
+                      }}
+                    >
+                      <Share2 className="size-3.5" />
+                    </Button>
                     {competicoesComRegulamento.has(jogo.competicaoId) && (
                       <Button
                         variant="ghost"

@@ -1,14 +1,6 @@
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-
-function blobParaBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const leitor = new FileReader()
-    leitor.onloadend = () => resolve((leitor.result as string).split(',')[1] ?? '')
-    leitor.onerror = () => reject(leitor.error ?? new Error('Falha ao ler o ficheiro'))
-    leitor.readAsDataURL(blob)
-  })
-}
+import { blobParaBase64 } from './blobBase64'
 
 /**
  * Escreve o `Blob` na cache e abre a partilha nativa (mesmo padrão de `ficheiros/dfpf.ts`) — o

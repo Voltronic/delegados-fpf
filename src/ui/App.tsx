@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { importarSeedSeNecessario } from '@/adapters/storage/seedImport'
+import { ouvirRececaoDfpf } from '@/adapters/ficheiros/dfpf'
+import type { FicheiroDfpfRecebido } from '@/adapters/ficheiros/dfpf'
 import { ListaJogos } from '@/ui/jogos/ListaJogos'
 import { EcraJogo } from '@/ui/jogo/EcraJogo'
 import { EcraConfiguracao } from '@/ui/configuracao/EcraConfiguracao'
 import { EcraDocumentos } from '@/ui/documentos/EcraDocumentos'
+import { EcraImportarJogo } from '@/ui/importar/EcraImportarJogo'
 import logoFpf from '@/assets/fpf-logo.png'
 
 export function App() {
@@ -12,6 +15,7 @@ export function App() {
   const [jogoAbertoId, setJogoAbertoId] = useState<string | null>(null)
   const [mostrarConfiguracao, setMostrarConfiguracao] = useState(false)
   const [mostrarDocumentos, setMostrarDocumentos] = useState(false)
+  const [ficheiroRecebido, setFicheiroRecebido] = useState<FicheiroDfpfRecebido | null>(null)
 
   useEffect(() => {
     // Mínimo de 1.5s no ecrã de arranque, mesmo quando a importação do seed é instantânea (só
@@ -23,6 +27,16 @@ export function App() {
         console.error('Falha ao importar configuração inicial', e)
         setErro(e instanceof Error ? e.message : 'Falha ao importar configuração inicial')
       })
+  }, [])
+
+  // Tocar num .dfpf recebido (app aberta ou a abrir de raiz) dispara sempre este ecrã, seja qual
+  // for a fase da app — a decisão de o importar (regra 5: duplicado é uma das três confirmações
+  // fechadas) nunca deve ficar escondida atrás de outro ecrã.
+  useEffect(() => {
+    const handlePromise = ouvirRececaoDfpf(setFicheiroRecebido)
+    return () => {
+      handlePromise.then((h) => h.remove())
+    }
   }, [])
 
   if (erro) {
@@ -41,6 +55,10 @@ export function App() {
         <p className="text-muted-foreground text-sm">A preparar…</p>
       </div>
     )
+  }
+
+  if (ficheiroRecebido) {
+    return <EcraImportarJogo uri={ficheiroRecebido.uri} onConcluido={() => setFicheiroRecebido(null)} />
   }
 
   if (jogoAbertoId) {

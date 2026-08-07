@@ -19,7 +19,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Espigão: abrir a app ao tocar num ficheiro .dfpf recebido -->
+            <!-- Abrir a app ao tocar num ficheiro .dfpf recebido (partilha de jogos entre dispositivos) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

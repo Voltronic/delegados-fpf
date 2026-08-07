@@ -1,19 +1,30 @@
 import { useEffect, useState } from 'react'
-import { calcularAvisoReuniao, formatarAvisoReuniao } from '@/domain/contagem'
-import type { Fase } from '@/domain/jogo'
+import { calcularAvisoReuniao, calcularEstadoJogo, formatarAvisoReuniao } from '@/domain/contagem'
 import { concluirReuniao, dispensarAvisoAproximaReuniao } from '@/adapters/storage/jogos'
 import { AlertTriangle, X } from 'lucide-react'
 
 interface AvisoReuniaoProps {
   jogoId: string
   dataHoraJogo: string
-  fase: Fase
+  apresentacaoAtivaDesde: string | undefined
+  iniciadoEm: string | undefined
+  terminadoEm: string | undefined
+  fechadoEm: string | undefined
   reuniaoConcluidaEm: string | undefined
   avisoReuniaoDispensadoEm: string | undefined
 }
 
 /** Duplica o alerta da notificação do sistema (`adapters/nativo/notificacoesJogo.ts`) dentro da app — para quem já a tem aberta, não vale a pena esperar por uma notificação que nunca vai chegar a ver. */
-export function AvisoReuniao({ jogoId, dataHoraJogo, fase, reuniaoConcluidaEm, avisoReuniaoDispensadoEm }: AvisoReuniaoProps) {
+export function AvisoReuniao({
+  jogoId,
+  dataHoraJogo,
+  apresentacaoAtivaDesde,
+  iniciadoEm,
+  terminadoEm,
+  fechadoEm,
+  reuniaoConcluidaEm,
+  avisoReuniaoDispensadoEm,
+}: AvisoReuniaoProps) {
   const [agora, setAgora] = useState(() => Date.now())
 
   useEffect(() => {
@@ -21,7 +32,8 @@ export function AvisoReuniao({ jogoId, dataHoraJogo, fase, reuniaoConcluidaEm, a
     return () => window.clearInterval(intervalo)
   }, [])
 
-  const estado = calcularAvisoReuniao(dataHoraJogo, fase, agora, reuniaoConcluidaEm, avisoReuniaoDispensadoEm)
+  const estadoJogo = calcularEstadoJogo(dataHoraJogo, agora, apresentacaoAtivaDesde, iniciadoEm, terminadoEm, fechadoEm)
+  const estado = calcularAvisoReuniao(dataHoraJogo, estadoJogo, agora, reuniaoConcluidaEm, avisoReuniaoDispensadoEm)
   const mensagem = formatarAvisoReuniao(estado)
   if (!mensagem) return null
 

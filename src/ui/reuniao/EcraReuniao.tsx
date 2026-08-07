@@ -6,7 +6,7 @@ import { resolverSlides } from '@/domain/resolucaoGuiao'
 import { textoPessoa } from '@/domain/guiao'
 import type { Slide } from '@/domain/guiao'
 import { definirNumeroBulletDoCampo } from '@/adapters/storage/valoresCampos'
-import { concluirReuniao } from '@/adapters/storage/jogos'
+import { concluirReuniao, iniciarApresentacaoReuniao, pararApresentacaoReuniao } from '@/adapters/storage/jogos'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { ModoApresentacao } from './ModoApresentacao'
 import { Button } from '@/components/ui/button'
@@ -69,7 +69,10 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
           bibliotecaCampos={bibliotecaCampos}
           nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
-          onFechar={() => setAApresentar(false)}
+          onFechar={() => {
+            setAApresentar(false)
+            pararApresentacaoReuniao(jogoId)
+          }}
         />
       )}
 
@@ -79,6 +82,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
         onClick={() => {
           setAApresentar(true)
           concluirReuniao(jogoId)
+          iniciarApresentacaoReuniao(jogoId)
         }}
       >
         <Play className="size-5" />

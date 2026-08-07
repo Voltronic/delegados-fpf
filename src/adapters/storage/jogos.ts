@@ -124,6 +124,16 @@ export async function dispensarAvisoAproximaReuniao(jogoId: string): Promise<voi
   await db.jogos.update(jogoId, { avisoReuniaoDispensadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
 }
 
+/** Marca a apresentação da reunião como aberta — só isto conta como estado "Reunião" (`calcularEstadoJogo`), nunca a fase de navegação sozinha. */
+export async function iniciarApresentacaoReuniao(jogoId: string): Promise<void> {
+  await db.jogos.update(jogoId, { apresentacaoAtivaDesde: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
+}
+
+/** Desfaz `iniciarApresentacaoReuniao` — o estado do jogo volta a Pré-jogo (ou Preparar), nunca fica preso em "Reunião" depois de fechar a apresentação. */
+export async function pararApresentacaoReuniao(jogoId: string): Promise<void> {
+  await db.jogos.update(jogoId, { apresentacaoAtivaDesde: undefined, atualizadoEm: new Date().toISOString() })
+}
+
 /** Recalcula sempre a fase de destino ao abrir um jogo a partir da lista — nunca resume "onde ficou". */
 export async function definirFaseAoAbrir(jogoId: string): Promise<void> {
   const jogo = await db.jogos.get(jogoId)
@@ -178,6 +188,21 @@ export async function terminarJogo(jogoId: string): Promise<void> {
 export async function retomarJogo(jogoId: string): Promise<void> {
   const agora = new Date().toISOString()
   await db.jogos.update(jogoId, { terminadoEm: undefined, fase: 'jogo', atualizadoEm: agora })
+}
+
+/**
+ * Fecha o jogo por completo — a última etapa, depois de Pós-jogo (estado "Terminado",
+ * `calcularEstadoJogo`). Continua reversível (`reabrirPosJogo`), nunca uma confirmação (regra 5
+ * do `CLAUDE.md`: "fechar um jogo" não está na lista fechada). Distinto de `terminarJogo`: esse
+ * já fechou o jogo em si (relógio, fase → Pós-jogo); isto fecha todo o trabalho à volta dele.
+ */
+export async function fecharJogo(jogoId: string): Promise<void> {
+  await db.jogos.update(jogoId, { fechadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
+}
+
+/** Desfaz `fecharJogo` — volta a Pós-jogo. */
+export async function reabrirPosJogo(jogoId: string): Promise<void> {
+  await db.jogos.update(jogoId, { fechadoEm: undefined, atualizadoEm: new Date().toISOString() })
 }
 
 /**

@@ -1,17 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { atualizarFaseJogo } from '@/adapters/storage/jogos'
-import { formatarDataHora, rotuloFase } from '@/domain/formatacao'
+import { formatarDataHora } from '@/domain/formatacao'
 import { BarraNavegacaoModos } from './BarraNavegacaoModos'
 import { EcraPreparar } from '@/ui/preparar/EcraPreparar'
 import { EcraPreJogo } from '@/ui/prejogo/EcraPreJogo'
 import { EcraReuniao } from '@/ui/reuniao/EcraReuniao'
 import { EcraModoJogo } from '@/ui/modojogo/EcraModoJogo'
+import { EcraPosJogo } from '@/ui/posjogo/EcraPosJogo'
 import { IndicadorEstadoJogo } from '@/ui/comum/IndicadorEstadoJogo'
 import { AvisoReuniao } from '@/ui/comum/AvisoReuniao'
 import { PainelPendentes } from '@/ui/comum/PainelPendentes'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
 
 interface EcraJogoProps {
@@ -62,14 +62,23 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
             {formatarDataHora(jogo.dataHora)}
           </p>
         </div>
-        <IndicadorEstadoJogo dataHoraJogo={jogo.dataHora} iniciadoEm={jogo.iniciadoEm} terminadoEm={jogo.terminadoEm} />
+        <IndicadorEstadoJogo
+          dataHoraJogo={jogo.dataHora}
+          apresentacaoAtivaDesde={jogo.apresentacaoAtivaDesde}
+          iniciadoEm={jogo.iniciadoEm}
+          terminadoEm={jogo.terminadoEm}
+          fechadoEm={jogo.fechadoEm}
+        />
       </header>
 
       <div className="shrink-0 px-4 pt-4 empty:p-0">
         <AvisoReuniao
           jogoId={jogoId}
           dataHoraJogo={jogo.dataHora}
-          fase={jogo.fase}
+          apresentacaoAtivaDesde={jogo.apresentacaoAtivaDesde}
+          iniciadoEm={jogo.iniciadoEm}
+          terminadoEm={jogo.terminadoEm}
+          fechadoEm={jogo.fechadoEm}
           reuniaoConcluidaEm={jogo.reuniaoConcluidaEm}
           avisoReuniaoDispensadoEm={jogo.avisoReuniaoDispensadoEm}
         />
@@ -88,17 +97,9 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
           <EcraReuniao jogoId={jogoId} />
         ) : jogo.fase === 'jogo' ? (
           <EcraModoJogo jogoId={jogoId} />
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>{rotuloFase(jogo.fase)}</CardTitle>
-              <CardDescription>Este modo ainda vai ser construído numa fase seguinte.</CardDescription>
-            </CardHeader>
-            <CardContent className="text-muted-foreground text-sm">
-              A mudança de modo já fica guardada — fecha a app e volta a abrir este jogo para confirmar.
-            </CardContent>
-          </Card>
-        )}
+        ) : jogo.fase === 'pos' ? (
+          <EcraPosJogo jogoId={jogoId} />
+        ) : null}
       </main>
 
       <BarraNavegacaoModos ativo={jogo.fase} onMudar={(fase) => atualizarFaseJogo(jogo.id, fase)} />

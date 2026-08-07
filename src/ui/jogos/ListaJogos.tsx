@@ -3,9 +3,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { definirFaseAoAbrir, eliminarJogo } from '@/adapters/storage/jogos'
 import logoFpf from '@/assets/fpf-logo.png'
-import { correspondePesquisa, formatarDataHora, rotuloFase } from '@/domain/formatacao'
+import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
+import { calcularEstadoJogo, formatarEstadoJogo } from '@/domain/contagem'
+import type { Jogo } from '@/domain/jogo'
 import { NovoJogoDialog } from './NovoJogoDialog'
 import { BadgeAvisoReuniao } from './BadgeAvisoReuniao'
+import { BadgeEstadoJogo } from './BadgeEstadoJogo'
 import { RegulamentoOverlay } from '@/ui/regulamentos/RegulamentoOverlay'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -59,6 +62,18 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
     onAbrirJogo(jogoId)
   }
 
+  function rotuloEstado(jogo: Jogo): string {
+    const estado = calcularEstadoJogo(
+      jogo.dataHora,
+      Date.now(),
+      jogo.apresentacaoAtivaDesde,
+      jogo.iniciadoEm,
+      jogo.terminadoEm,
+      jogo.fechadoEm,
+    )
+    return formatarEstadoJogo(estado)
+  }
+
   const jogosFiltrados = jogos?.filter((jogo) =>
     correspondePesquisa(pesquisa, [
       nomeCompeticao(jogo.competicaoId),
@@ -68,7 +83,7 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
       nomeEquipa(jogo.equipaVisitanteId),
       formatarDataHora(jogo.dataHora),
       jogo.estadio,
-      rotuloFase(jogo.fase),
+      rotuloEstado(jogo),
     ]),
   )
 
@@ -168,11 +183,20 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
                     <BadgeAvisoReuniao
                       jogoId={jogo.id}
                       dataHoraJogo={jogo.dataHora}
-                      fase={jogo.fase}
+                      apresentacaoAtivaDesde={jogo.apresentacaoAtivaDesde}
+                      iniciadoEm={jogo.iniciadoEm}
+                      terminadoEm={jogo.terminadoEm}
+                      fechadoEm={jogo.fechadoEm}
                       reuniaoConcluidaEm={jogo.reuniaoConcluidaEm}
                       avisoReuniaoDispensadoEm={jogo.avisoReuniaoDispensadoEm}
                     />
-                    <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
+                    <BadgeEstadoJogo
+                      dataHoraJogo={jogo.dataHora}
+                      apresentacaoAtivaDesde={jogo.apresentacaoAtivaDesde}
+                      iniciadoEm={jogo.iniciadoEm}
+                      terminadoEm={jogo.terminadoEm}
+                      fechadoEm={jogo.fechadoEm}
+                    />
                     {competicoesComRegulamento.has(jogo.competicaoId) && (
                       <Button
                         variant="ghost"

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { calcularAvisoReuniao } from '@/domain/contagem'
-import type { Fase } from '@/domain/jogo'
+import { calcularAvisoReuniao, calcularEstadoJogo } from '@/domain/contagem'
 import { concluirReuniao, dispensarAvisoAproximaReuniao } from '@/adapters/storage/jogos'
 import { Badge } from '@/components/ui/badge'
 import { X } from 'lucide-react'
@@ -8,7 +7,10 @@ import { X } from 'lucide-react'
 interface BadgeAvisoReuniaoProps {
   jogoId: string
   dataHoraJogo: string
-  fase: Fase
+  apresentacaoAtivaDesde: string | undefined
+  iniciadoEm: string | undefined
+  terminadoEm: string | undefined
+  fechadoEm: string | undefined
   reuniaoConcluidaEm: string | undefined
   avisoReuniaoDispensadoEm: string | undefined
 }
@@ -17,7 +19,10 @@ interface BadgeAvisoReuniaoProps {
 export function BadgeAvisoReuniao({
   jogoId,
   dataHoraJogo,
-  fase,
+  apresentacaoAtivaDesde,
+  iniciadoEm,
+  terminadoEm,
+  fechadoEm,
   reuniaoConcluidaEm,
   avisoReuniaoDispensadoEm,
 }: BadgeAvisoReuniaoProps) {
@@ -28,7 +33,8 @@ export function BadgeAvisoReuniao({
     return () => window.clearInterval(intervalo)
   }, [])
 
-  const estado = calcularAvisoReuniao(dataHoraJogo, fase, agora, reuniaoConcluidaEm, avisoReuniaoDispensadoEm)
+  const estadoJogo = calcularEstadoJogo(dataHoraJogo, agora, apresentacaoAtivaDesde, iniciadoEm, terminadoEm, fechadoEm)
+  const estado = calcularAvisoReuniao(dataHoraJogo, estadoJogo, agora, reuniaoConcluidaEm, avisoReuniaoDispensadoEm)
   if (estado === 'nenhum') return null
 
   function fechar() {

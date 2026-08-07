@@ -1,4 +1,3 @@
-import type { Fase } from './jogo'
 import type { TipoCampo, ValorAssistencia } from './campo'
 
 export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
@@ -25,18 +24,6 @@ export const TIPOS_CAMPO: { valor: TipoCampo; etiqueta: string }[] = [
   { valor: 'combinado-nao-combinado', etiqueta: 'Combinado / Não combinado' },
   { valor: 'obtido-com-jogador-treinador', etiqueta: 'Obtido / Não obtido com jogador + treinador (2+2)' },
 ]
-
-const ROTULOS_FASE: Record<Fase, string> = {
-  preparar: 'Preparar',
-  pre: 'Pré-jogo',
-  reuniao: 'Reunião',
-  jogo: 'Jogo',
-  pos: 'Pós-jogo',
-}
-
-export function rotuloFase(fase: Fase): string {
-  return ROTULOS_FASE[fase]
-}
 
 export function nomeFoto(numero: number): string {
   return `foto_${numero}`

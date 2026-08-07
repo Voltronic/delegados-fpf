@@ -47,6 +47,20 @@ export interface Jogo {
   reuniaoConcluidaEm?: string
   /** O aviso "está quase a começar" foi fechado explicitamente — não volta a aparecer, mas "já devia ter começado" continua a poder aparecer mais tarde (não é o mesmo que `reuniaoConcluidaEm`). */
   avisoReuniaoDispensadoEm?: string
+  /**
+   * A apresentação em ecrã inteiro da reunião está aberta agora mesmo — só isto conta como
+   * "estado Reunião" em `calcularEstadoJogo` (`domain/contagem.ts`), nunca a fase de navegação
+   * `fase` sozinha (essa continua livre para o delegado tocar a qualquer momento, sem implicar
+   * que a reunião esteja mesmo a decorrer). Definido ao abrir a apresentação, limpo ao fechar.
+   */
+  apresentacaoAtivaDesde?: string
+  /**
+   * Jogo fechado por completo (estado "Terminado", `calcularEstadoJogo`) — a última etapa depois
+   * de Pós-jogo, uma ação explícita e reversível do delegado (`fecharJogo`/`reabrirPosJogo`),
+   * nunca inferida. Distinto de `terminadoEm`: esse já marca o fim do jogo em si (fase → Pós-jogo);
+   * isto marca o fim de TODO o trabalho à volta do jogo (relatórios, BOJ, etc.).
+   */
+  fechadoEm?: string
   /** Id de um segmento de `segmentosJogo` — em que parte do jogo estamos agora (1.ª parte, 2.ª parte, prolongamento, grandes penalidades). */
   periodoAtualId?: string
   /**
@@ -71,7 +85,7 @@ export function faseInicialAoAbrir(jogo: Pick<Jogo, 'dataHora' | 'iniciadoEm' | 
   return mesmoDiaCalendario(jogo.dataHora, agoraIso) ? 'pre' : 'preparar'
 }
 
-function mesmoDiaCalendario(a: string, b: string): boolean {
+export function mesmoDiaCalendario(a: string, b: string): boolean {
   const dataA = new Date(a)
   const dataB = new Date(b)
   return dataA.getFullYear() === dataB.getFullYear() && dataA.getMonth() === dataB.getMonth() && dataA.getDate() === dataB.getDate()

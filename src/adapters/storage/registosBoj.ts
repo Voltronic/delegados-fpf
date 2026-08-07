@@ -26,6 +26,11 @@ export async function definirFotosRegistoBoj(id: string, fotos: string[]): Promi
   await db.registosBoj.update(id, { fotos })
 }
 
+/** Elimina também as fotos anexadas ao registo — sem isto ficavam órfãs em `db.fotos`, sem nada a referenciá-las. */
 export async function eliminarRegistoBoj(id: string): Promise<void> {
-  await db.registosBoj.delete(id)
+  await db.transaction('rw', [db.registosBoj, db.fotos], async () => {
+    const registo = await db.registosBoj.get(id)
+    if (registo && registo.fotos.length > 0) await db.fotos.bulkDelete(registo.fotos)
+    await db.registosBoj.delete(id)
+  })
 }

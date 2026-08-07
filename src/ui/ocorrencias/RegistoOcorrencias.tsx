@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { GaleriaFotos } from '@/ui/comum/GaleriaFotos'
+import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Trash2 } from 'lucide-react'
 
 interface RegistoOcorrenciasProps {
@@ -17,6 +18,9 @@ interface RegistoOcorrenciasProps {
 export function RegistoOcorrencias({ jogoId, tempoAtual, periodoAtualId }: RegistoOcorrenciasProps) {
   const ocorrencias = useLiveQuery(() => db.ocorrencias.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const [descricao, setDescricao] = useState('')
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarOcorrencia(id), {
+    titulo: 'Eliminar registo?',
+  })
 
   async function adicionar() {
     if (!descricao.trim()) return
@@ -55,7 +59,7 @@ export function RegistoOcorrencias({ jogoId, tempoAtual, periodoAtualId }: Regis
                   variant="ghost"
                   size="icon"
                   aria-label="Eliminar registo"
-                  onClick={() => eliminarOcorrencia(o.id)}
+                  onClick={() => pedirConfirmacao(o.id)}
                 >
                   <Trash2 className="size-4" />
                 </Button>
@@ -65,6 +69,7 @@ export function RegistoOcorrencias({ jogoId, tempoAtual, periodoAtualId }: Regis
           ))}
         </div>
       </CardContent>
+      {dialogo}
     </Card>
   )
 }

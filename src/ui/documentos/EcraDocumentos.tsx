@@ -5,6 +5,7 @@ import { adicionarDocumento, eliminarDocumento } from '@/adapters/storage/docume
 import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
 import type { Documento } from '@/domain/documento'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
+import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -23,6 +24,9 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
   const [aImportar, setAImportar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [pesquisa, setPesquisa] = useState('')
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarDocumento(id), {
+    titulo: 'Eliminar documento?',
+  })
 
   const documentosFiltrados = documentos?.filter((documento) =>
     correspondePesquisa(pesquisa, [documento.etiqueta, formatarDataHora(documento.criadoEm)]),
@@ -133,9 +137,10 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
           </Card>
         )}
         {documentosFiltrados?.map((documento) => (
-          <LinhaDocumento key={documento.id} documento={documento} onEliminar={() => eliminarDocumento(documento.id)} />
+          <LinhaDocumento key={documento.id} documento={documento} onEliminar={() => pedirConfirmacao(documento.id)} />
         ))}
       </div>
+      {dialogo}
     </div>
   )
 }

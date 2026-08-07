@@ -10,6 +10,11 @@ export async function definirFotosOcorrencia(id: string, fotos: string[]): Promi
   await db.ocorrencias.update(id, { fotos })
 }
 
+/** Elimina também as fotos anexadas ao registo — sem isto ficavam órfãs em `db.fotos`, sem nada a referenciá-las. */
 export async function eliminarOcorrencia(id: string): Promise<void> {
-  await db.ocorrencias.delete(id)
+  await db.transaction('rw', [db.ocorrencias, db.fotos], async () => {
+    const ocorrencia = await db.ocorrencias.get(id)
+    if (ocorrencia && ocorrencia.fotos.length > 0) await db.fotos.bulkDelete(ocorrencia.fotos)
+    await db.ocorrencias.delete(id)
+  })
 }

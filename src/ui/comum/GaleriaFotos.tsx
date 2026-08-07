@@ -5,6 +5,7 @@ import { guardarFoto, eliminarFoto } from '@/adapters/storage/fotos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { nomeFoto } from '@/domain/formatacao'
 import { PreviewImagem } from './PreviewImagem'
+import { useConfirmarEliminar } from './useConfirmarEliminar'
 import { Button } from '@/components/ui/button'
 import { Camera, ImagePlus, X } from 'lucide-react'
 
@@ -20,6 +21,9 @@ export function GaleriaFotos({ jogoId, fotoIds, onAlterar }: GaleriaFotosProps) 
     [fotoIds],
   )
   const [erro, setErro] = useState<string | null>(null)
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((fotoId) => remover(fotoId), {
+    titulo: 'Eliminar foto?',
+  })
 
   async function adicionar(origem: 'camara' | 'galeria') {
     setErro(null)
@@ -41,7 +45,7 @@ export function GaleriaFotos({ jogoId, fotoIds, onAlterar }: GaleriaFotosProps) 
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
         {fotos?.map((foto) => (
-          <MiniaturaFoto key={foto.id} blob={foto.blob} numero={foto.numero} onRemover={() => remover(foto.id)} />
+          <MiniaturaFoto key={foto.id} blob={foto.blob} numero={foto.numero} onRemover={() => pedirConfirmacao(foto.id)} />
         ))}
         <Button type="button" variant="outline" size="sm" onClick={() => adicionar('camara')} className="h-16 gap-1">
           <Camera className="size-4" />
@@ -53,6 +57,7 @@ export function GaleriaFotos({ jogoId, fotoIds, onAlterar }: GaleriaFotosProps) 
         </Button>
       </div>
       {erro && <p className="text-destructive text-sm">{erro}</p>}
+      {dialogo}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
+import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,6 +22,9 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
   const [etiqueta, setEtiqueta] = useState('')
   const [aImportar, setAImportar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarAnexo(id), {
+    titulo: 'Eliminar documento?',
+  })
 
   async function adicionar(ficheiro: Blob) {
     setAImportar(true)
@@ -108,9 +112,10 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
 
         <div className="flex flex-wrap gap-3">
           {anexos?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem documentos.</p>}
-          {anexos?.map((anexo) => <MiniaturaAnexo key={anexo.id} anexo={anexo} onEliminar={() => eliminarAnexo(anexo.id)} />)}
+          {anexos?.map((anexo) => <MiniaturaAnexo key={anexo.id} anexo={anexo} onEliminar={() => pedirConfirmacao(anexo.id)} />)}
         </div>
       </CardContent>
+      {dialogo}
     </Card>
   )
 }

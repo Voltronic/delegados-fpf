@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { GaleriaFotos } from '@/ui/comum/GaleriaFotos'
+import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Trash2 } from 'lucide-react'
 
 interface RegistosBojProps {
@@ -25,6 +26,9 @@ export function RegistosBoj({ jogoId, fase }: RegistosBojProps) {
   const registos = useLiveQuery(() => db.registosBoj.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const [descricao, setDescricao] = useState('')
   const [ehAnomalia, setEhAnomalia] = useState(false)
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarRegistoBoj(id), {
+    titulo: 'Eliminar registo?',
+  })
 
   async function adicionar() {
     if (!descricao.trim()) return
@@ -82,7 +86,7 @@ export function RegistosBoj({ jogoId, fase }: RegistosBojProps) {
                     variant="ghost"
                     size="icon"
                     aria-label="Eliminar registo"
-                    onClick={() => eliminarRegistoBoj(r.id)}
+                    onClick={() => pedirConfirmacao(r.id)}
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -93,6 +97,7 @@ export function RegistosBoj({ jogoId, fase }: RegistosBojProps) {
           ))}
         </div>
       </CardContent>
+      {dialogo}
     </Card>
   )
 }

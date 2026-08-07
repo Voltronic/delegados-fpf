@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { useConfirmarEliminar } from './useConfirmarEliminar'
 import { Plus, Trash2 } from 'lucide-react'
 
 interface InputValorCampoProps {
@@ -39,12 +40,13 @@ interface ListaDeValoresProps {
 }
 
 export function ListaDeValores({ valores, tipo, onAlterar }: ListaDeValoresProps) {
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<number>(
+    (index) => onAlterar(valores.filter((_, i) => i !== index)),
+    { titulo: 'Remover linha?' },
+  )
+
   function alterarLinha(index: number, novoValor: string) {
     onAlterar(valores.map((v, i) => (i === index ? novoValor : v)))
-  }
-
-  function remover(index: number) {
-    onAlterar(valores.filter((_, i) => i !== index))
   }
 
   return (
@@ -57,7 +59,7 @@ export function ListaDeValores({ valores, tipo, onAlterar }: ListaDeValoresProps
             onChange={(e) => alterarLinha(index, e.target.value)}
             className="flex-1"
           />
-          <Button type="button" variant="ghost" size="icon" aria-label="Remover linha" onClick={() => remover(index)}>
+          <Button type="button" variant="ghost" size="icon" aria-label="Remover linha" onClick={() => pedirConfirmacao(index)}>
             <Trash2 className="size-4" />
           </Button>
         </div>
@@ -66,6 +68,7 @@ export function ListaDeValores({ valores, tipo, onAlterar }: ListaDeValoresProps
         <Plus className="size-4" />
         Adicionar
       </Button>
+      {dialogo}
     </div>
   )
 }
@@ -79,17 +82,17 @@ interface ListaDeOpcoesDeCampoProps {
 /** Como `ListaDeValores`, mas em vez de texto livre escolhe-se de entre os valores já escritos noutro campo (ex.: "Ações do clube"). */
 function ListaDeOpcoesDeCampo({ valoresSelecionados, opcoesDisponiveis, onAlterar }: ListaDeOpcoesDeCampoProps) {
   const porEscolher = opcoesDisponiveis.filter((o) => !valoresSelecionados.includes(o))
-
-  function remover(valor: string) {
-    onAlterar(valoresSelecionados.filter((v) => v !== valor))
-  }
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>(
+    (valor) => onAlterar(valoresSelecionados.filter((v) => v !== valor)),
+    { titulo: 'Remover?' },
+  )
 
   return (
     <div className="flex flex-col gap-2">
       {valoresSelecionados.map((valor) => (
         <div key={valor} className="flex items-center gap-2">
           <span className="flex-1 text-sm">{valor}</span>
-          <Button type="button" variant="ghost" size="icon" aria-label="Remover" onClick={() => remover(valor)}>
+          <Button type="button" variant="ghost" size="icon" aria-label="Remover" onClick={() => pedirConfirmacao(valor)}>
             <Trash2 className="size-4" />
           </Button>
         </div>
@@ -112,6 +115,7 @@ function ListaDeOpcoesDeCampo({ valoresSelecionados, opcoesDisponiveis, onAltera
           {opcoesDisponiveis.length === 0 ? 'Ainda sem ações registadas em "Ações do clube".' : 'Todas as ações já foram associadas.'}
         </p>
       )}
+      {dialogo}
     </div>
   )
 }

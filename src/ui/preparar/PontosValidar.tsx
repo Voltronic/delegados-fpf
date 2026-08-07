@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 
 interface PontosValidarProps {
   jogoId: string
@@ -29,6 +30,9 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
   const pontos = useLiveQuery(() => db.pontosValidar.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const sugestoes = useLiveQuery(() => sugerirPontosValidar(jogoId), [jogoId])
   const [descricao, setDescricao] = useState('')
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarPontoValidar(id), {
+    titulo: 'Eliminar ponto a validar?',
+  })
 
   const sugestoesPorAdicionar = sugestoes?.filter(
     (s) => !pontos?.some((p) => p.origem === 'jogo-anterior' && p.descricao === s.descricao),
@@ -94,7 +98,7 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
                   variant="ghost"
                   size="icon"
                   aria-label="Eliminar ponto a validar"
-                  onClick={() => eliminarPontoValidar(ponto.id)}
+                  onClick={() => pedirConfirmacao(ponto.id)}
                 >
                   <Trash2 className="size-4" />
                 </Button>
@@ -119,6 +123,7 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
           ))}
         </div>
       </CardContent>
+      {dialogo}
     </Card>
   )
 }

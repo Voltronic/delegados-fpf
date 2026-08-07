@@ -5,6 +5,7 @@ import { atualizarEvento, eliminarEvento, registarEvento } from '@/adapters/stor
 import type { TipoEvento } from '@/domain/desporto'
 import type { Evento } from '@/domain/jogo'
 import { TecladoNumerico } from '@/ui/comum/TecladoNumerico'
+import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -45,6 +46,9 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
     [jogoId],
   )
   const [expandidoId, setExpandidoId] = useState<string | null>(null)
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarEvento(id), {
+    titulo: 'Eliminar evento?',
+  })
 
   async function registar(tipo: string, equipa: 'visitada' | 'visitante') {
     const id = await registarEvento(jogoId, tempoAtual, periodoAtualId ?? '', tipo, equipa)
@@ -107,11 +111,12 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
               onTocar={() => setExpandidoId(expandidoId === evento.id ? null : evento.id)}
               onFechar={() => setExpandidoId(null)}
               numerosUsados={numerosUsados(evento.equipa)}
-              onEliminar={() => eliminarEvento(evento.id)}
+              onEliminar={() => pedirConfirmacao(evento.id)}
             />
           ))}
         </div>
       </CardContent>
+      {dialogo}
     </Card>
   )
 }

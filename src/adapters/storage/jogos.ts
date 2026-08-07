@@ -108,6 +108,22 @@ export async function atualizarFaseJogo(jogoId: string, fase: Fase): Promise<voi
   await db.jogos.update(jogoId, { fase, atualizadoEm: new Date().toISOString() })
 }
 
+/**
+ * Reunião dada como concluída — suprime para sempre o aviso de aproximação (badge/banner e a
+ * notificação do sistema, se ainda não tiver disparado). Chamado ao entrar em modo de
+ * apresentação, ou ao fechar explicitamente o aviso "já devia ter começado" — nunca inferido só
+ * de `fase`, que `faseInicialAoAbrir` pode repor ao reabrir o jogo.
+ */
+export async function concluirReuniao(jogoId: string): Promise<void> {
+  await db.jogos.update(jogoId, { reuniaoConcluidaEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
+  cancelarAlertaReuniao(jogoId).catch((e) => console.error('Falha ao cancelar o aviso de reunião', e))
+}
+
+/** Fecha só o aviso "está quase a começar" — `calcularAvisoReuniao` continua a poder mostrar "já devia ter começado" mais tarde, distinto de `concluirReuniao`. */
+export async function dispensarAvisoAproximaReuniao(jogoId: string): Promise<void> {
+  await db.jogos.update(jogoId, { avisoReuniaoDispensadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
+}
+
 /** Recalcula sempre a fase de destino ao abrir um jogo a partir da lista — nunca resume "onde ficou". */
 export async function definirFaseAoAbrir(jogoId: string): Promise<void> {
   const jogo = await db.jogos.get(jogoId)

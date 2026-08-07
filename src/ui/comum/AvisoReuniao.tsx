@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { calcularAvisoReuniao, formatarAvisoReuniao } from '@/domain/contagem'
 import type { Fase } from '@/domain/jogo'
-import { AlertTriangle } from 'lucide-react'
+import { concluirReuniao, dispensarAvisoAproximaReuniao } from '@/adapters/storage/jogos'
+import { AlertTriangle, X } from 'lucide-react'
 
 interface AvisoReuniaoProps {
+  jogoId: string
   dataHoraJogo: string
   fase: Fase
+  reuniaoConcluidaEm: string | undefined
+  avisoReuniaoDispensadoEm: string | undefined
 }
 
 /** Duplica o alerta da notificação do sistema (`adapters/nativo/notificacoesJogo.ts`) dentro da app — para quem já a tem aberta, não vale a pena esperar por uma notificação que nunca vai chegar a ver. */
-export function AvisoReuniao({ dataHoraJogo, fase }: AvisoReuniaoProps) {
+export function AvisoReuniao({ jogoId, dataHoraJogo, fase, reuniaoConcluidaEm, avisoReuniaoDispensadoEm }: AvisoReuniaoProps) {
   const [agora, setAgora] = useState(() => Date.now())
 
   useEffect(() => {
@@ -17,9 +21,15 @@ export function AvisoReuniao({ dataHoraJogo, fase }: AvisoReuniaoProps) {
     return () => window.clearInterval(intervalo)
   }, [])
 
-  const estado = calcularAvisoReuniao(dataHoraJogo, fase, agora)
+  const estado = calcularAvisoReuniao(dataHoraJogo, fase, agora, reuniaoConcluidaEm, avisoReuniaoDispensadoEm)
   const mensagem = formatarAvisoReuniao(estado)
   if (!mensagem) return null
+
+  // "Já devia ter começado" (vermelho) fecha a reunião de vez — "está quase a começar" só se dispensa a si próprio, a reunião continua por concluir.
+  function fechar() {
+    if (estado === 'atrasada') concluirReuniao(jogoId)
+    else dispensarAvisoAproximaReuniao(jogoId)
+  }
 
   return (
     <div
@@ -29,7 +39,15 @@ export function AvisoReuniao({ dataHoraJogo, fase }: AvisoReuniaoProps) {
       }`}
     >
       <AlertTriangle className="size-4 shrink-0" />
-      {mensagem}
+      <span className="flex-1">{mensagem}</span>
+      <button
+        type="button"
+        onClick={fechar}
+        aria-label="Fechar aviso"
+        className="shrink-0 rounded-full p-1 hover:bg-black/10"
+      >
+        <X className="size-4" />
+      </button>
     </div>
   )
 }

@@ -49,13 +49,24 @@ export type EstadoAvisoReuniao = 'nenhum' | 'aproxima' | 'atrasada'
  * aviso deixa de fazer sentido, mesmo que o timestamp ainda caia dentro da janela. 'aproxima'
  * entre o aviso e a hora da reunião; 'atrasada' se a hora da reunião já passou e a fase ainda
  * não avançou (nunca deriva de `fase` sozinha — só a combinação com a hora real diz se é tarde).
+ * `reuniaoConcluidaEm` vence tudo (reunião dada como concluída, ex.: ao entrar em modo de
+ * apresentação — `fase` por si só não é fiável para isto, `faseInicialAoAbrir` pode repô-la ao
+ * reabrir o jogo); `avisoAproximaDispensadoEm` só suprime o estado 'aproxima', nunca 'atrasada'.
  */
-export function calcularAvisoReuniao(dataHoraJogoIso: string, fase: Fase, agoraMs: number): EstadoAvisoReuniao {
+export function calcularAvisoReuniao(
+  dataHoraJogoIso: string,
+  fase: Fase,
+  agoraMs: number,
+  reuniaoConcluidaEm: string | undefined,
+  avisoAproximaDispensadoEm: string | undefined,
+): EstadoAvisoReuniao {
   if (fase !== 'preparar' && fase !== 'pre') return 'nenhum'
+  if (reuniaoConcluidaEm) return 'nenhum'
   const horaReuniaoMs = new Date(dataHoraJogoIso).getTime() - MINUTOS_REUNIAO_ANTES_JOGO * 60_000
   const horaAvisoMs = horaReuniaoMs - MINUTOS_AVISO_ANTES_REUNIAO * 60_000
   if (agoraMs < horaAvisoMs) return 'nenhum'
-  return agoraMs < horaReuniaoMs ? 'aproxima' : 'atrasada'
+  if (agoraMs < horaReuniaoMs) return avisoAproximaDispensadoEm ? 'nenhum' : 'aproxima'
+  return 'atrasada'
 }
 
 export function formatarAvisoReuniao(estado: EstadoAvisoReuniao): string | null {

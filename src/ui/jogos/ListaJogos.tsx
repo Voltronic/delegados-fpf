@@ -165,7 +165,13 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
                     {nomeEquipa(jogo.equipaVisitadaId)} — {nomeEquipa(jogo.equipaVisitanteId)}
                   </CardTitle>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <BadgeAvisoReuniao dataHoraJogo={jogo.dataHora} fase={jogo.fase} />
+                    <BadgeAvisoReuniao
+                      jogoId={jogo.id}
+                      dataHoraJogo={jogo.dataHora}
+                      fase={jogo.fase}
+                      reuniaoConcluidaEm={jogo.reuniaoConcluidaEm}
+                      avisoReuniaoDispensadoEm={jogo.avisoReuniaoDispensadoEm}
+                    />
                     <Badge variant="secondary">{rotuloFase(jogo.fase)}</Badge>
                     {competicoesComRegulamento.has(jogo.competicaoId) && (
                       <Button

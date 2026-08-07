@@ -6,6 +6,7 @@ import { resolverSlides } from '@/domain/resolucaoGuiao'
 import { textoPessoa } from '@/domain/guiao'
 import type { Slide } from '@/domain/guiao'
 import { definirNumeroBulletDoCampo } from '@/adapters/storage/valoresCampos'
+import { concluirReuniao } from '@/adapters/storage/jogos'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { ModoApresentacao } from './ModoApresentacao'
 import { Button } from '@/components/ui/button'
@@ -75,7 +76,10 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
       <Button
         size="lg"
         className="shadow-elevation-3 fixed right-6 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] h-14 gap-2 rounded-full pr-6 pl-5 text-base"
-        onClick={() => setAApresentar(true)}
+        onClick={() => {
+          setAApresentar(true)
+          concluirReuniao(jogoId)
+        }}
       >
         <Play className="size-5" />
         Apresentar

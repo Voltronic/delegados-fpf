@@ -66,7 +66,13 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
       </header>
 
       <div className="shrink-0 px-4 pt-4 empty:p-0">
-        <AvisoReuniao dataHoraJogo={jogo.dataHora} fase={jogo.fase} />
+        <AvisoReuniao
+          jogoId={jogoId}
+          dataHoraJogo={jogo.dataHora}
+          fase={jogo.fase}
+          reuniaoConcluidaEm={jogo.reuniaoConcluidaEm}
+          avisoReuniaoDispensadoEm={jogo.avisoReuniaoDispensadoEm}
+        />
       </div>
 
       <div className="shrink-0 p-4 empty:p-0">

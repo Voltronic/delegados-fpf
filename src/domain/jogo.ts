@@ -38,6 +38,15 @@ export interface Jogo {
    * valor derivado de timestamps, não um contador acumulado (regra 3 do `CLAUDE.md`).
    */
   pausasAcumuladasMs?: Record<string, number>
+  /**
+   * Reunião dada como concluída — suprime para sempre o aviso de aproximação (badge/banner/notificação,
+   * `calcularAvisoReuniao`), mesmo que `fase` continue em 'preparar'/'pre' (reabrir o jogo, ex.: app
+   * morta e reaberta, não avança `fase` sozinha — ver `faseInicialAoAbrir`). Definido ao entrar em modo
+   * de apresentação (`EcraReuniao.tsx`) ou ao fechar o aviso "já devia ter começado".
+   */
+  reuniaoConcluidaEm?: string
+  /** O aviso "está quase a começar" foi fechado explicitamente — não volta a aparecer, mas "já devia ter começado" continua a poder aparecer mais tarde (não é o mesmo que `reuniaoConcluidaEm`). */
+  avisoReuniaoDispensadoEm?: string
   /** Id de um segmento de `segmentosJogo` — em que parte do jogo estamos agora (1.ª parte, 2.ª parte, prolongamento, grandes penalidades). */
   periodoAtualId?: string
   /**

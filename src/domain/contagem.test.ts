@@ -60,25 +60,38 @@ describe('calcularAvisoReuniao', () => {
 
   it('antes da janela do aviso: "nenhum"', () => {
     const agora = new Date('2026-08-15T16:44:59.000Z').getTime()
-    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora)).toBe('nenhum')
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora, undefined, undefined)).toBe('nenhum')
   })
 
   it('dentro da janela, antes da hora da reunião: "aproxima"', () => {
     const agora = new Date('2026-08-15T16:50:00.000Z').getTime()
-    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora)).toBe('aproxima')
-    expect(calcularAvisoReuniao(dataJogo, 'pre', agora)).toBe('aproxima')
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora, undefined, undefined)).toBe('aproxima')
+    expect(calcularAvisoReuniao(dataJogo, 'pre', agora, undefined, undefined)).toBe('aproxima')
   })
 
   it('depois da hora da reunião, ainda sem ter avançado de fase: "atrasada"', () => {
     const agora = new Date('2026-08-15T17:05:00.000Z').getTime()
-    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora)).toBe('atrasada')
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora, undefined, undefined)).toBe('atrasada')
   })
 
   it('já na fase Reunião ou além: "nenhum", mesmo dentro da janela de tempo', () => {
     const agora = new Date('2026-08-15T16:50:00.000Z').getTime()
-    expect(calcularAvisoReuniao(dataJogo, 'reuniao', agora)).toBe('nenhum')
-    expect(calcularAvisoReuniao(dataJogo, 'jogo', agora)).toBe('nenhum')
-    expect(calcularAvisoReuniao(dataJogo, 'pos', agora)).toBe('nenhum')
+    expect(calcularAvisoReuniao(dataJogo, 'reuniao', agora, undefined, undefined)).toBe('nenhum')
+    expect(calcularAvisoReuniao(dataJogo, 'jogo', agora, undefined, undefined)).toBe('nenhum')
+    expect(calcularAvisoReuniao(dataJogo, 'pos', agora, undefined, undefined)).toBe('nenhum')
+  })
+
+  it('reunião dada como concluída: "nenhum", mesmo "atrasada" e mesmo com a fase ainda em preparar/pre', () => {
+    const agora = new Date('2026-08-15T17:05:00.000Z').getTime()
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', agora, '2026-08-15T16:50:00.000Z', undefined)).toBe('nenhum')
+  })
+
+  it('aviso "aproxima" dispensado: "nenhum" enquanto "aproxima", mas "atrasada" continua a aparecer depois', () => {
+    const dispensadoEm = '2026-08-15T16:50:00.000Z'
+    const aindaAproxima = new Date('2026-08-15T16:55:00.000Z').getTime()
+    const jaAtrasada = new Date('2026-08-15T17:05:00.000Z').getTime()
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', aindaAproxima, undefined, dispensadoEm)).toBe('nenhum')
+    expect(calcularAvisoReuniao(dataJogo, 'preparar', jaAtrasada, undefined, dispensadoEm)).toBe('atrasada')
   })
 })
 

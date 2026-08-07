@@ -1,4 +1,5 @@
 import { db } from './db'
+import { aplicarMigracoesSeed } from './migracoesSeed'
 import type { EntityTable } from 'dexie'
 import type { Desporto } from '@/domain/desporto'
 import type { Competicao, CampoObrigatorioCompeticao } from '@/domain/competicao'
@@ -95,9 +96,10 @@ function paraConfiguracaoRelatorio(bruto: ConfiguracaoRelatorioBruta): Configura
  * editáveis pelo utilizador em Configuração, e uma alteração ao ficheiro de seed nunca pode
  * sobrescrever uma edição já feita no dispositivo (regra 7 do `CLAUDE.md` — nunca apagar/substituir
  * dados em silêncio). Isto cobre linhas novas de topo (um Campo/Condição/Guião/Competição/Desporto
- * inteiro com `id` novo); não cobre alterações dentro de uma linha já existente (ex.: um item novo
- * na lista `catalogoVerificacoes` de um Desporto já semeado) — isso precisaria de uma função de
- * migração explícita por versão, ao estilo do `versaoEsquema` dos jogos, ainda por construir.
+ * inteiro com `id` novo); não cobre alterações dentro de uma linha já existente (ex.: um bullet
+ * novo dentro de um Guião já semeado, ou um item novo na lista `catalogoVerificacoes` de um
+ * Desporto já semeado) — essas passam por `aplicarMigracoesSeed` (`migracoesSeed.ts`), chamada a
+ * seguir a este import.
  */
 async function importarLinhasEmFalta<T extends { id: string }>(tabela: EntityTable<T, 'id'>, dados: T[]): Promise<void> {
   const existentes = new Set((await tabela.toCollection().primaryKeys()) as string[])
@@ -136,4 +138,6 @@ export async function importarSeedSeNecessario(): Promise<void> {
       await importarLinhasEmFalta(db.configuracoesRelatorio, configuracoesRelatorio)
     },
   )
+
+  await aplicarMigracoesSeed()
 }

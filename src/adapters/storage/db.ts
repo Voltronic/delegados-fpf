@@ -45,6 +45,7 @@ export class DelegadoFpfDB extends Dexie {
   relatorios!: EntityTable<Relatorio, 'id'>
   fotos!: EntityTable<Foto, 'id'>
   destaquesBullet!: EntityTable<DestaqueBulletCampo, 'id'>
+  seedMigracoesAplicadas!: EntityTable<{ id: string }, 'id'>
 
   constructor() {
     super('delegado-fpf')
@@ -82,6 +83,12 @@ export class DelegadoFpfDB extends Dexie {
     // Mesma lógica: tabela nova, aditiva — "documentos" gerais, sem relação com nenhum jogo.
     this.version(3).stores({
       documentos: 'id',
+    })
+
+    // Regista os ids das migrações de `migracoesSeed.ts` já aplicadas neste dispositivo — cada
+    // uma corre no máximo uma vez, mesmo em arranques seguintes.
+    this.version(4).stores({
+      seedMigracoesAplicadas: 'id',
     })
   }
 }

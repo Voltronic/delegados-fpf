@@ -296,6 +296,40 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Texto do bullet 2 do slide "Delegados ao jogo", nos três desportos. No futebol é mesmo o
+    // bullet 2 ("Apenas o treinador de pé em permanência", descrição própria); em futsal/futebol de
+    // praia o mesmo conteúdo já vinha fundido dentro da descrição do bullet 1 ("Solicitar
+    // colaboração") — estrutura diferente pré-existente, não introduzida agora, por isso a correção
+    // respeita a estrutura de cada guião em vez de a uniformizar à força. Edição de conteúdo já
+    // existente — só `db.guioes`, nunca `db.jogos`, mesma regra dos pontos 128/129/130.
+    id: '2026-08-08-delegados-treinador-permanencia',
+    aplicar: async () => {
+      const novoTexto =
+        'a dar instruções, os restantes sentados e sem se pronunciarem sobre as incidências do jogo'
+
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const bulletFutebol = guiaoFutebol?.slides
+        .find((s) => s.tema === 'Delegados ao jogo')
+        ?.bullets.find((b) => b.texto === 'Apenas o treinador de pé em permanência')
+      if (guiaoFutebol && bulletFutebol && bulletFutebol.descricao !== `A dar instruções, os restantes sentados e sem se pronunciarem sobre as incidências do jogo`) {
+        bulletFutebol.descricao = `A dar instruções, os restantes sentados e sem se pronunciarem sobre as incidências do jogo`
+        await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+      }
+
+      for (const guiaoId of ['guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        const bullet = guiao?.slides
+          .find((s) => s.tema === 'Delegados ao jogo')
+          ?.bullets.find((b) => b.texto === 'Solicitar colaboração')
+        const novaDescricaoCompleta = `Apenas o treinador de pé em permanência ${novoTexto}`
+        if (guiao && bullet && bullet.descricao !== novaDescricaoCompleta) {
+          bullet.descricao = novaDescricaoCompleta
+          await db.guioes.update(guiaoId, { slides: guiao.slides })
+        }
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

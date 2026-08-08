@@ -81,6 +81,13 @@
           "texto": "Apresentar-me e boas-vindas em nome da FPF"
         },
         {
+          "texto": "Relembrar o lema \"Elevamos o Futebol\"",
+          "descricao": "Objetivo: promover respeito e reforçar os valores de ética e integridade. Todos da organização temos um papel fundamental. Apelo: ao compromisso e fairplay no cumprimento das vossas funções para valorizarmos Futebol, Futsal e Futebol Praia"
+        },
+        {
+          "texto": "Identificar jogo e breve curiosidade"
+        },
+        {
           "texto": "Fazer referência à presença de algum elemento presente na reunião",
           "descricao": "Coordenador, avaliador, presidente de um ou dos dois clubes",
           "condicao": {
@@ -91,13 +98,6 @@
         {
           "texto": "Apresentar equipa de arbitragem e mencionar associação",
           "descricao": "E algum facto de relevância"
-        },
-        {
-          "texto": "Relembrar o lema \"Marcamos o Amanhã\"",
-          "descricao": "Objetivo: desenvolver e valorizar o futebol / futsal / futebol de praia e as suas competições (organizadas pela FPF). Todos temos um papel fundamental: todos nós ligados à organização desportiva. Apelo: ao profissionalismo, elevação e fairplay no cumprimento das vossas funções"
-        },
-        {
-          "texto": "Identificar jogo e breve curiosidade"
         },
         {
           "texto": "Agradecer receção, hospitalidade e agilidade",
@@ -224,7 +224,7 @@
       "tema": "Emergência Médica",
       "pessoa": {
         "etiqueta": "Nome / responsável",
-        "descricao": "Pode ser garantido pelas equipas",
+        "descricao": "Não estando presente, mencionar que reunirei à sua chegada",
         "campoOrigem": "responsavel-emergencia-medica",
         "textoQuandoNao": "Garantido pelas equipas médicas dos clubes"
       },

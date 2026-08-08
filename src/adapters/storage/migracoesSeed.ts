@@ -250,6 +250,52 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Os dois pontos anteriores (troca de lema + disclaimer da emergência médica) eram só do guião
+    // de futebol — o utilizador confirmou depois que ambos são para os três desportos (só o Diretor
+    // de Campo é exclusivo do futebol, slide que nem existe nos outros guiões). Futsal e futebol de
+    // praia partilham o mesmo texto de bullets nestes dois slides entre si (mas ligeiramente
+    // diferente do futebol nalguns textos, ex.: bullet de "presença" tem uma redação própria) — daí
+    // migração à parte desta, e não reaproveitar as duas anteriores. Mesma lógica de "só `db.guioes`,
+    // nunca `db.jogos`" dos pontos 128/129 — edição de conteúdo já existente em ambos os casos.
+    id: '2026-08-08-lema-emergencia-futsal-praia',
+    aplicar: async () => {
+      const novoTextoLema = 'Relembrar o lema "Elevamos o Futebol"'
+      const novaDescricaoLema =
+        'Objetivo: promover respeito e reforçar os valores de ética e integridade. Todos da organização temos um papel fundamental. Apelo: ao compromisso e fairplay no cumprimento das vossas funções para valorizarmos Futebol, Futsal e Futebol Praia'
+      const novoDisclaimerEmergencia = 'Não estando presente, mencionar que reunirei à sua chegada'
+
+      for (const guiaoId of ['guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        const slideAbertura = guiao.slides.find((s) => s.tema === 'Apresentações e abertura')
+        if (slideAbertura) {
+          const b1 = slideAbertura.bullets.find((b) => b.texto === 'Apresentar-me e boas-vindas em nome da FPF')
+          const b2 = slideAbertura.bullets.find((b) => b.texto === 'Fazer referência à presença de algum elemento presente na reunião')
+          const b3 = slideAbertura.bullets.find((b) => b.texto === 'Apresentar equipa de arbitragem e mencionar associação')
+          const b4 = slideAbertura.bullets.find((b) => b.texto === 'Relembrar o lema "Marcamos o Amanhã"' || b.texto === novoTextoLema)
+          const b5 = slideAbertura.bullets.find((b) => b.texto === 'Identificar jogo e breve curiosidade')
+          const b6 = slideAbertura.bullets.find((b) => b.texto === 'Agradecer receção, hospitalidade e agilidade')
+          const b7 = slideAbertura.bullets.find(
+            (b) => b.texto === 'Relembrar que existem procedimentos de violência, racismo, xenofobia e discriminação',
+          )
+          if (b1 && b2 && b3 && b4 && b5 && b6 && b7 && b4.texto !== novoTextoLema) {
+            b4.texto = novoTextoLema
+            b4.descricao = novaDescricaoLema
+            slideAbertura.bullets = [b1, b4, b5, b2, b3, b6, b7]
+          }
+        }
+
+        const slideEmergencia = guiao.slides.find((s) => s.tema === 'Emergência Médica')
+        if (slideEmergencia?.pessoa && slideEmergencia.pessoa.descricao !== novoDisclaimerEmergencia) {
+          slideEmergencia.pessoa.descricao = novoDisclaimerEmergencia
+        }
+
+        await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

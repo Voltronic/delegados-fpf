@@ -141,6 +141,33 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.desportos.update('futebol', { catalogoVerificacoes: futebol.catalogoVerificacoes })
     },
   },
+  {
+    // Novo bullet, só quando o jogo tem VAR, logo a seguir ao de combinar o processo de flash
+    // interview — dentro do slide "Diretor de Comunicação" do guião de futebol, já existente em
+    // qualquer dispositivo usado antes desta versão. Bullet completamente novo, nenhum jogo alguma
+    // vez teve forma de o editar — seguro corrigir também `db.jogos` (guião congelado por jogo),
+    // mesmo padrão e mesma justificação do ponto 105.
+    id: '2026-08-08-testar-var',
+    aplicar: async () => {
+      const jaTemBullet = (bullets: { texto: string }[]) => bullets.some((b) => b.texto === 'Levar o árbitro a testar o VAR')
+      const novoBullet = { texto: 'Levar o árbitro a testar o VAR', condicao: { id: 'var', quando: 'sim' as const } }
+
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slideMolde = guiaoFutebol?.slides.find((s) => s.tema === 'Diretor de Comunicação')
+      if (guiaoFutebol && slideMolde && !jaTemBullet(slideMolde.bullets)) {
+        slideMolde.bullets.push(novoBullet)
+        await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (!slide || jaTemBullet(slide.bullets)) continue
+        slide.bullets.push(novoBullet)
+        await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

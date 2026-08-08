@@ -502,6 +502,13 @@
             "id": "flash",
             "quando": "sim"
           }
+        },
+        {
+          "texto": "Levar o árbitro a testar o VAR",
+          "condicao": {
+            "id": "var",
+            "quando": "sim"
+          }
         }
       ],
       "campos": [

@@ -157,6 +157,7 @@ export function ModoApresentacao({
             {atual.slide.pessoa && (
               <p className="text-muted-foreground mb-4 text-lg break-words">
                 {textoPessoa(guiao, atual.slide, bibliotecaCampos, valoresCampos, condicoesJogo, nomeEquipaVisitada, nomeEquipaVisitante)}
+                {atual.slide.pessoa.descricao && <span className="block text-sm">{atual.slide.pessoa.descricao}</span>}
               </p>
             )}
 

@@ -200,6 +200,56 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
     },
   },
+  {
+    // Disclaimer no slide "Emergência Médica" (edição de um campo já existente, `pessoa.descricao`
+    // — nunca antes desenhado no ecrã, agora ligado em `EcraReuniao`/`ModoApresentacao`) e três
+    // alterações no slide "Diretor de Campo": descrição nova no bullet "N.º de apanha-bolas" (edição
+    // de bullet existente), descrição nova no bullet "Iluminação" (idem), e um bullet completamente
+    // novo "Questionar se VAR operacional" (só quando "Jogo com VAR" é sim). Tal como no ponto 128,
+    // as edições de conteúdo já existente (pessoa.descricao, os dois bullets com descrição nova) só
+    // corrigem `db.guioes` (o molde) — nunca `db.jogos`, "editar o guião original nunca altera jogos
+    // passados". Já o bullet novo do VAR segue o padrão do ponto 127: seguro corrigir também
+    // `db.jogos` (guião congelado por jogo), por ser um bullet que nenhum jogo alguma vez teve forma
+    // de editar.
+    id: '2026-08-08-diretor-campo-emergencia-medica',
+    aplicar: async () => {
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      if (!guiaoFutebol) return
+
+      const slideEmergencia = guiaoFutebol.slides.find((s) => s.tema === 'Emergência Médica')
+      const novoDisclaimer = 'Não estando presente, mencionar que reunirei à sua chegada'
+      if (slideEmergencia?.pessoa && slideEmergencia.pessoa.descricao !== novoDisclaimer) {
+        slideEmergencia.pessoa.descricao = novoDisclaimer
+      }
+
+      const slideDiretorCampo = guiaoFutebol.slides.find((s) => s.tema === 'Diretor de Campo')
+      const bulletApanhaBolas = slideDiretorCampo?.bullets.find((b) => b.texto === 'N.º de apanha-bolas')
+      if (bulletApanhaBolas && !bulletApanhaBolas.descricao) {
+        bulletApanhaBolas.descricao = 'Relembrar procedimento reposição multi bolas se for adotado'
+      }
+
+      const bulletIluminacao = slideDiretorCampo?.bullets.find((b) => b.texto === 'Iluminação')
+      if (bulletIluminacao && !bulletIluminacao.descricao) {
+        bulletIluminacao.descricao = 'Está operacional? Quando liga?'
+      }
+
+      const jaTemBulletVar = (bullets: { texto: string }[]) => bullets.some((b) => b.texto === 'Questionar se VAR operacional')
+      const novoBulletVar = { texto: 'Questionar se VAR operacional', condicao: { id: 'var', quando: 'sim' as const } }
+      if (slideDiretorCampo && !jaTemBulletVar(slideDiretorCampo.bullets)) {
+        slideDiretorCampo.bullets.push(novoBulletVar)
+      }
+
+      await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Diretor de Campo')
+        if (!slide || jaTemBulletVar(slide.bullets)) continue
+        slide.bullets.push(novoBulletVar)
+        await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

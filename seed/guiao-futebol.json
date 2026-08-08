@@ -232,7 +232,7 @@
       "tema": "Emergência Médica",
       "pessoa": {
         "etiqueta": "Nome / responsável",
-        "descricao": "Pode ser garantido pelas equipas",
+        "descricao": "Não estando presente, mencionar que reunirei à sua chegada",
         "campoOrigem": "responsavel-emergencia-medica",
         "textoQuandoNao": "Garantido pelas equipas médicas dos clubes"
       },
@@ -357,7 +357,8 @@
       },
       "bullets": [
         {
-          "texto": "N.º de apanha-bolas"
+          "texto": "N.º de apanha-bolas",
+          "descricao": "Relembrar procedimento reposição multi bolas se for adotado"
         },
         {
           "texto": "Relembrar comportamento linear",
@@ -376,11 +377,19 @@
           "texto": "Rega"
         },
         {
-          "texto": "Iluminação"
+          "texto": "Iluminação",
+          "descricao": "Está operacional? Quando liga?"
         },
         {
           "texto": "Placas de substituição",
           "descricao": "Digital e manual"
+        },
+        {
+          "texto": "Questionar se VAR operacional",
+          "condicao": {
+            "id": "var",
+            "quando": "sim"
+          }
         }
       ],
       "campos": [

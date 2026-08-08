@@ -111,6 +111,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                     nomeEquipa(jogo.equipaVisitadaId),
                     nomeEquipa(jogo.equipaVisitanteId),
                   )}
+                  {slide.pessoa.descricao && <span className="block text-xs">{slide.pessoa.descricao}</span>}
                 </CardDescription>
               )}
             </CardHeader>

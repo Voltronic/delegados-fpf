@@ -53,7 +53,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   }
 
   const guiao = jogo.guiaoCongelado
-  const resolvidos = resolverSlides(guiao, condicoesJogo, bibliotecaCampos)
+  const resolvidos = resolverSlides(guiao, condicoesJogo, bibliotecaCampos, jogo.competicaoId)
 
   function nomesDe(condicaoId: string): string[] {
     return condicoesJogo?.find((c) => c.condicaoId === condicaoId)?.nomes ?? []

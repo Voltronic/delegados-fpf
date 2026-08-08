@@ -357,6 +357,26 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
     },
   },
+  {
+    // Slide "VAR — indicações ao clube" só devia aparecer com "Jogo com VAR" a sim E na Liga 3
+    // Placard (jogos de outras competições com VAR não têm carrinha VAR nem TV Compound nestes
+    // moldes). Não existia forma de restringir um slide por competição — só `ItemVerificacao`
+    // (catálogo de verificações) tinha `competicoes`. `Slide` ganhou o mesmo campo (`domain/guiao.ts`),
+    // `aplicavelACompeticao` (`domain/desporto.ts`) generalizada para aceitar qualquer um dos dois
+    // tipos, e `resolverSlides` (`domain/resolucaoGuiao.ts`) ganhou um parâmetro `competicaoId`
+    // obrigatório para aplicar o corte — ao contrário de `condicao`, a competição já é sempre
+    // conhecida, não há "indeterminado" a respeitar aqui. Só `db.guioes`, edição de conteúdo já
+    // existente, mesma regra de sempre.
+    id: '2026-08-08-var-so-liga3',
+    aplicar: async () => {
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slide = guiaoFutebol?.slides.find((s) => s.tema === 'VAR — indicações ao clube')
+      if (!guiaoFutebol || !slide || slide.competicoes) return
+
+      slide.competicoes = ['liga-3-placard']
+      await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

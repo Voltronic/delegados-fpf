@@ -1,6 +1,7 @@
 import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo } from './campo'
 import type { Campo } from './campo'
+import { aplicavelACompeticao } from './desporto'
 import type { ItemVerificacao } from './desporto'
 import { textoResolvidoBullet } from './guiao'
 import type { Bullet, Guiao, Slide } from './guiao'
@@ -51,11 +52,21 @@ export function condicoesReferenciadas(guiao: Guiao, catalogoVerificacoes: ItemV
  * Os bullets de TODOS os slides são avaliados para migração, incluindo os
  * de slides que ficaram escondidos — é assim que as perguntas da Força
  * Policial chegam ao Gestor de Segurança quando não há policiamento.
+ *
+ * `competicoes` (quando definido num slide) é sempre um corte definitivo — ao contrário de
+ * `condicao`, a competição do jogo já é conhecida desde a criação, não há "indeterminado" a
+ * respeitar (regra 7 não se aplica aqui, não é uma pergunta ainda por confirmar).
  */
-export function resolverSlides(guiao: Guiao, condicoesJogo: CondicaoJogo[], bibliotecaCampos: readonly Campo[]): SlideResolvido[] {
+export function resolverSlides(
+  guiao: Guiao,
+  condicoesJogo: CondicaoJogo[],
+  bibliotecaCampos: readonly Campo[],
+  competicaoId: string,
+): SlideResolvido[] {
   const porId = new Map(guiao.slides.filter((s): s is Slide & { id: string } => s.id !== undefined).map((s) => [s.id, s]))
 
   const visiveis = guiao.slides.filter((slide) => {
+    if (!aplicavelACompeticao(slide, competicaoId)) return false
     if (slide.ordemAlternativa) return true
     return avaliarCondicao(slide.condicao, condicoesJogo) !== 'nao'
   })

@@ -44,9 +44,9 @@ export function etiquetaResolvidaVerificacao(item: ItemVerificacao, condicoesJog
   return item.etiqueta
 }
 
-/** Se um item do catálogo de verificações faz sentido na competição do jogo — sem `competicoes`, faz sempre. */
-export function aplicavelACompeticao(item: ItemVerificacao, competicaoId: string): boolean {
-  return !item.competicoes || item.competicoes.includes(competicaoId)
+/** Se algo restrito por `competicoes` (um item do catálogo de verificações, um slide do guião) faz sentido na competição do jogo — sem `competicoes`, faz sempre. */
+export function aplicavelACompeticao(alvo: { competicoes?: string[] }, competicaoId: string): boolean {
+  return !alvo.competicoes || alvo.competicoes.includes(competicaoId)
 }
 
 export interface Desporto {

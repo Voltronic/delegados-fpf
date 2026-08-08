@@ -332,6 +332,7 @@
         "id": "var",
         "quando": "sim"
       },
+      "competicoes": ["liga-3-placard"],
       "bullets": [
         {
           "texto": "Segurança da carrinha VAR",

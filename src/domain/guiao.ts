@@ -82,6 +82,8 @@ export interface Slide {
   tipo?: 'apenas-dados'
   pessoa?: PessoaSlide
   condicao?: ReferenciaCondicao
+  /** Quando definido, o slide só aparece em jogos de uma destas competições — ver `aplicavelACompeticao` em `domain/desporto.ts`. */
+  competicoes?: string[]
   ordemAlternativa?: OrdemAlternativaSlide
   avisoDestacado?: string
   bullets: Bullet[]

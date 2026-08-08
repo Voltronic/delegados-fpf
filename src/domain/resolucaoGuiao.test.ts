@@ -97,7 +97,7 @@ describe('condicoesReferenciadas', () => {
 
 describe('resolverSlides', () => {
   it('com policiamento a sim: Força Policial visível, Gestor de Segurança na posição normal, sem bullets migrados', () => {
-    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'sim')], [])
+    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'sim')], [], 'comp-teste')
     const temas = resolvidos.map((r) => r.slide.tema)
     expect(temas).toEqual(['Dados do jogo', 'Segurança (Força Policial)', 'Gestor de Segurança'])
 
@@ -110,7 +110,7 @@ describe('resolverSlides', () => {
   })
 
   it('com policiamento a não: Força Policial desaparece, Gestor de Segurança sobe para a posição 3 e recebe as perguntas migradas — as de posicao "antes" antes dos bullets próprios, as de posicao por omissão ("depois") a seguir', () => {
-    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'nao')], [])
+    const resolvidos = resolverSlides(guiao, [condicaoJogo('policiamento', 'nao')], [], 'comp-teste')
     const temas = resolvidos.map((r) => r.slide.tema)
     expect(temas).toEqual(['Dados do jogo', 'Gestor de Segurança'])
 
@@ -124,7 +124,7 @@ describe('resolverSlides', () => {
   })
 
   it('com policiamento indeterminado: Força Policial fica visível (nunca esconde por indeterminação) e Gestor de Segurança fica na posição por omissão', () => {
-    const resolvidos = resolverSlides(guiao, [], [])
+    const resolvidos = resolverSlides(guiao, [], [], 'comp-teste')
     const temas = resolvidos.map((r) => r.slide.tema)
     expect(temas).toEqual(['Dados do jogo', 'Segurança (Força Policial)', 'Gestor de Segurança'])
 
@@ -150,7 +150,7 @@ describe('resolverSlides', () => {
         },
       ],
     }
-    const resolvidos = resolverSlides(guiaoComBulletCondicional, [condicaoJogo('var', 'nao')], [])
+    const resolvidos = resolverSlides(guiaoComBulletCondicional, [condicaoJogo('var', 'nao')], [], 'comp-teste')
     expect(resolvidos).toHaveLength(1)
     expect(resolvidos[0]!.bullets.map((b) => b.texto)).toEqual(['Pergunta normal'])
   })
@@ -177,13 +177,13 @@ describe('resolverSlides', () => {
       ],
     }
 
-    const comSim = resolverSlides(guiaoComCampoCondicional, [condicaoJogo('transmissao', 'sim')], biblioteca)
+    const comSim = resolverSlides(guiaoComCampoCondicional, [condicaoJogo('transmissao', 'sim')], biblioteca, 'comp-teste')
     expect(comSim[0]!.campos.map((c) => c.id)).toEqual(['transmissao', 'transmissao-tipo'])
 
-    const comNao = resolverSlides(guiaoComCampoCondicional, [condicaoJogo('transmissao', 'nao')], biblioteca)
+    const comNao = resolverSlides(guiaoComCampoCondicional, [condicaoJogo('transmissao', 'nao')], biblioteca, 'comp-teste')
     expect(comNao[0]!.campos.map((c) => c.id)).toEqual(['transmissao'])
 
-    const comIndeterminado = resolverSlides(guiaoComCampoCondicional, [], biblioteca)
+    const comIndeterminado = resolverSlides(guiaoComCampoCondicional, [], biblioteca, 'comp-teste')
     expect(comIndeterminado[0]!.campos.map((c) => c.id)).toEqual(['transmissao', 'transmissao-tipo'])
   })
 
@@ -212,16 +212,41 @@ describe('resolverSlides', () => {
       ],
     }
 
-    const comSim = resolverSlides(guiaoComTextoAlternativo, [condicaoJogo('protocolo-multibolas', 'sim')], [])
+    const comSim = resolverSlides(guiaoComTextoAlternativo, [condicaoJogo('protocolo-multibolas', 'sim')], [], 'comp-teste')
     expect(comSim[0]!.bullets[0]).toMatchObject({ texto: 'Protocolo multibolas', descricao: 'Relembrar o procedimento' })
 
-    const comNao = resolverSlides(guiaoComTextoAlternativo, [condicaoJogo('protocolo-multibolas', 'nao')], [])
+    const comNao = resolverSlides(guiaoComTextoAlternativo, [condicaoJogo('protocolo-multibolas', 'nao')], [], 'comp-teste')
     expect(comNao[0]!.bullets[0]).toMatchObject({ texto: 'Relembrar comportamento linear', descricao: 'Durante todo o jogo' })
 
-    const comIndeterminado = resolverSlides(guiaoComTextoAlternativo, [], [])
+    const comIndeterminado = resolverSlides(guiaoComTextoAlternativo, [], [], 'comp-teste')
     expect(comIndeterminado[0]!.bullets[0]).toMatchObject({
       texto: 'Relembrar comportamento linear',
       descricao: 'Durante todo o jogo',
     })
+  })
+
+  it('um slide com `competicoes` só aparece na(s) competição(ões) listada(s), mesmo com a condição a sim', () => {
+    const guiaoComSlideRestrito: Guiao = {
+      id: 'g5',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        { ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [] },
+        {
+          ordem: 2,
+          tema: 'VAR — indicações ao clube',
+          condicao: { id: 'var', quando: 'sim' },
+          competicoes: ['liga-3-placard'],
+          bullets: [],
+          campos: [],
+        },
+      ],
+    }
+
+    const naLiga3 = resolverSlides(guiaoComSlideRestrito, [condicaoJogo('var', 'sim')], [], 'liga-3-placard')
+    expect(naLiga3.map((r) => r.slide.tema)).toEqual(['Dados do jogo', 'VAR — indicações ao clube'])
+
+    const noutraCompeticao = resolverSlides(guiaoComSlideRestrito, [condicaoJogo('var', 'sim')], [], 'liga-portugal')
+    expect(noutraCompeticao.map((r) => r.slide.tema)).toEqual(['Dados do jogo'])
   })
 })

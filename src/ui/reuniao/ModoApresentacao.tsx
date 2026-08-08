@@ -215,10 +215,16 @@ export function ModoApresentacao({
       </div>
 
       <div
-        className="flex items-center justify-end gap-3 border-t p-4"
-        style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+        className="flex items-center gap-3 border-t p-4"
+        style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
       >
-        <Button variant="outline" size="lg" disabled={indiceSeguro === 0} onClick={() => irPara(indiceSeguro - 1)} className="gap-1">
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={indiceSeguro === 0}
+          onClick={() => irPara(indiceSeguro - 1)}
+          className="h-12 flex-1 gap-1"
+        >
           <ChevronLeft className="size-5" />
           Anterior
         </Button>
@@ -227,7 +233,7 @@ export function ModoApresentacao({
           size="lg"
           disabled={indiceSeguro === resolvidos.length - 1}
           onClick={() => irPara(indiceSeguro + 1)}
-          className="gap-1"
+          className="h-12 flex-1 gap-1"
         >
           Seguinte
           <ChevronRight className="size-5" />

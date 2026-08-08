@@ -72,6 +72,20 @@
     },
     {
       "ordem": 2,
+      "tema": "Confirmação das Presenças",
+      "bullets": [
+        { "texto": "Árbitro ou seu representante (4.º Árbitro)" },
+        { "texto": "Delegados ao jogo dos clubes" },
+        { "texto": "Comandante da Força de Segurança (PSP/GNR)" },
+        { "texto": "Representante dos Serviços de Emergência Médica" },
+        { "texto": "Gestor de Segurança (Coordenador de Segurança ou PCS, conforme o caso)" },
+        { "texto": "Diretor de Campo e Diretores de Imprensa (em especial o da equipa visitada)" },
+        { "texto": "Outros agentes relevantes (ex: Técnico do VAR), se aplicável" }
+      ],
+      "campos": []
+    },
+    {
+      "ordem": 3,
       "tema": "Apresentações e abertura",
       "bullets": [
         {
@@ -159,7 +173,7 @@
       ]
     },
     {
-      "ordem": 3,
+      "ordem": 4,
       "tema": "Segurança (Força Policial)",
       "condicao": {
         "id": "policiamento",
@@ -228,7 +242,7 @@
       "id": "forca-policial"
     },
     {
-      "ordem": 4,
+      "ordem": 5,
       "tema": "Emergência Médica",
       "pessoa": {
         "etiqueta": "Nome / responsável",
@@ -326,7 +340,7 @@
       ]
     },
     {
-      "ordem": 5,
+      "ordem": 6,
       "tema": "VAR — indicações ao clube",
       "condicao": {
         "id": "var",
@@ -350,7 +364,7 @@
       "campos": []
     },
     {
-      "ordem": 6,
+      "ordem": 7,
       "tema": "Diretor de Campo",
       "pessoa": {
         "etiqueta": "Nome",
@@ -415,7 +429,7 @@
       ]
     },
     {
-      "ordem": 7,
+      "ordem": 8,
       "tema": "Gestor de Segurança",
       "pessoa": {
         "etiqueta": "Nome",
@@ -456,8 +470,8 @@
           "id": "policiamento",
           "quando": "nao"
         },
-        "ordem": 3,
-        "nota": "Sem policiamento não há slide de força policial: o Gestor de Segurança ocupa a posição 3 e recebe a pergunta que migra."
+        "ordem": 4,
+        "nota": "Sem policiamento não há slide de força policial: o Gestor de Segurança ocupa a posição 4 e recebe a pergunta que migra."
       },
       "condicao": {
         "id": "policiamento",
@@ -465,7 +479,7 @@
       }
     },
     {
-      "ordem": 8,
+      "ordem": 9,
       "tema": "Diretor de Comunicação",
       "condicao": {
         "id": "diretor-imprensa",
@@ -536,7 +550,7 @@
       ]
     },
     {
-      "ordem": 9,
+      "ordem": 10,
       "tema": "Delegados ao jogo",
       "pessoa": {
         "etiqueta": "Nome",
@@ -580,7 +594,7 @@
       ]
     },
     {
-      "ordem": 10,
+      "ordem": 11,
       "tema": "Countdown e arbitragem",
       "pessoa": {
         "etiqueta": "Nome do árbitro",

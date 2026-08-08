@@ -377,6 +377,83 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
     },
   },
+  {
+    // Novo slide "Confirmação das Presenças", logo a seguir a "Dados do jogo", nos três desportos —
+    // checklist estático de quem deve estar presente na reunião preparatória. Insere-se ANTES de
+    // todos os outros slides (exceto "Dados do jogo"), por isso o `ordem` de todos os slides
+    // seguintes tem de subir uma posição — incluindo o `ordemAlternativa.ordem` do "Gestor de
+    // Segurança" (a posição que ocupa quando não há policiamento, hoje a mesma do slide "Segurança
+    // (Força Policial)"). Só `db.guioes` (o molde) — ao contrário de bullets/campos novos dentro de
+    // um slide já existente (pontos 127/134), aqui até slides já existentes mudam de posição, e
+    // `ordem` já é editável pelo utilizador (reordenar slides em Configuração renumera tudo
+    // sequencialmente, `EditorGuiao.tsx`) — arriscado demais presumir que um jogo já criado não
+    // tinha uma ordem personalizada, por isso `db.jogos` fica sempre intocado aqui, sem exceção.
+    // Slides identificados por tema (tolerante a algum não existir, ex.: "VAR"/"Diretor de Campo"
+    // só no futebol); a posição de cada um dentro do array não importa, `resolverSlides` ordena
+    // sempre pelo `ordem` final.
+    id: '2026-08-08-confirmacao-presencas',
+    aplicar: async () => {
+      const bulletsPresencas = [
+        { texto: 'Árbitro ou seu representante (4.º Árbitro)' },
+        { texto: 'Delegados ao jogo dos clubes' },
+        { texto: 'Comandante da Força de Segurança (PSP/GNR)' },
+        { texto: 'Representante dos Serviços de Emergência Médica' },
+        { texto: 'Gestor de Segurança (Coordenador de Segurança ou PCS, conforme o caso)' },
+        { texto: 'Diretor de Campo e Diretores de Imprensa (em especial o da equipa visitada)' },
+        { texto: 'Outros agentes relevantes (ex: Técnico do VAR), se aplicável' },
+      ]
+
+      // [tema, novo ordem] — cada guião só tem os temas que já tinha; os que faltam são ignorados.
+      const novaOrdemPorGuiao: Record<string, [string, number][]> = {
+        'guiao-futebol': [
+          ['Apresentações e abertura', 3],
+          ['Segurança (Força Policial)', 4],
+          ['Emergência Médica', 5],
+          ['VAR — indicações ao clube', 6],
+          ['Diretor de Campo', 7],
+          ['Gestor de Segurança', 8],
+          ['Diretor de Comunicação', 9],
+          ['Delegados ao jogo', 10],
+          ['Countdown e arbitragem', 11],
+        ],
+        'guiao-futsal': [
+          ['Apresentações e abertura', 3],
+          ['Segurança (Força Policial)', 4],
+          ['Emergência Médica', 5],
+          ['Gestor de Segurança', 6],
+          ['Diretor de Comunicação', 7],
+          ['Delegados ao jogo', 8],
+          ['Countdown e arbitragem', 9],
+        ],
+        'guiao-futebol-praia': [
+          ['Apresentações e abertura', 3],
+          ['Segurança (Força Policial)', 4],
+          ['Emergência Médica', 5],
+          ['Gestor de Segurança', 6],
+          ['Diretor de Comunicação', 7],
+          ['Delegados ao jogo', 8],
+          ['Countdown e arbitragem', 9],
+        ],
+      }
+
+      for (const [guiaoId, novaOrdem] of Object.entries(novaOrdemPorGuiao)) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        if (guiao.slides.some((s) => s.tema === 'Confirmação das Presenças')) continue
+
+        guiao.slides.push({ ordem: 2, tema: 'Confirmação das Presenças', bullets: bulletsPresencas, campos: [] })
+        for (const [tema, ordem] of novaOrdem) {
+          const slide = guiao.slides.find((s) => s.tema === tema)
+          if (slide) slide.ordem = ordem
+        }
+        const gestor = guiao.slides.find((s) => s.tema === 'Gestor de Segurança')
+        const forcaPolicial = guiao.slides.find((s) => s.tema === 'Segurança (Força Policial)')
+        if (gestor?.ordemAlternativa && forcaPolicial) gestor.ordemAlternativa.ordem = forcaPolicial.ordem
+
+        await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

@@ -73,8 +73,22 @@
       ]
     },
     {
-      "id": "abertura",
       "ordem": 2,
+      "tema": "Confirmação das Presenças",
+      "bullets": [
+        { "texto": "Árbitro ou seu representante (4.º Árbitro)" },
+        { "texto": "Delegados ao jogo dos clubes" },
+        { "texto": "Comandante da Força de Segurança (PSP/GNR)" },
+        { "texto": "Representante dos Serviços de Emergência Médica" },
+        { "texto": "Gestor de Segurança (Coordenador de Segurança ou PCS, conforme o caso)" },
+        { "texto": "Diretor de Campo e Diretores de Imprensa (em especial o da equipa visitada)" },
+        { "texto": "Outros agentes relevantes (ex: Técnico do VAR), se aplicável" }
+      ],
+      "campos": []
+    },
+    {
+      "id": "abertura",
+      "ordem": 3,
       "tema": "Apresentações e abertura",
       "bullets": [
         {
@@ -148,7 +162,7 @@
     },
     {
       "id": "forca-policial",
-      "ordem": 3,
+      "ordem": 4,
       "tema": "Segurança (Força Policial)",
       "condicao": {
         "id": "policiamento",
@@ -217,7 +231,7 @@
     },
     {
       "id": "emergencia-medica",
-      "ordem": 4,
+      "ordem": 5,
       "tema": "Emergência Médica",
       "pessoa": {
         "etiqueta": "Nome / responsável",
@@ -315,7 +329,7 @@
     },
     {
       "id": "gestor-seguranca",
-      "ordem": 5,
+      "ordem": 6,
       "tema": "Gestor de Segurança",
       "condicao": {
         "id": "policiamento",
@@ -326,7 +340,7 @@
           "id": "policiamento",
           "quando": "nao"
         },
-        "ordem": 3
+        "ordem": 4
       },
       "pessoa": {
         "etiqueta": "Nome",
@@ -370,7 +384,7 @@
     },
     {
       "id": "diretor-imprensa",
-      "ordem": 6,
+      "ordem": 7,
       "tema": "Diretor de Comunicação",
       "condicao": {
         "id": "diretor-imprensa",
@@ -439,7 +453,7 @@
     },
     {
       "id": "delegados",
-      "ordem": 7,
+      "ordem": 8,
       "tema": "Delegados ao jogo",
       "pessoa": {
         "etiqueta": "Nome",
@@ -480,7 +494,7 @@
     },
     {
       "id": "countdown-arbitragem",
-      "ordem": 8,
+      "ordem": 9,
       "tema": "Countdown e arbitragem",
       "pessoa": {
         "etiqueta": "Nome do árbitro",

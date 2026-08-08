@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { campoPreenchido } from '@/domain/pendentes'
@@ -173,21 +173,27 @@ export function ModoApresentacao({
                   const nomes = bullet.condicao ? nomesDeCondicao(bullet.condicao.id) : []
                   const ativo = index === bulletAtivo
                   return (
-                    <li
-                      key={index}
-                      onClick={() => setBulletAtivo(index)}
-                      className={cn(
-                        'flex cursor-pointer gap-3 rounded-md px-2 py-1 break-words transition-colors',
-                        ativo ? 'bg-primary/10 font-semibold text-foreground' : 'text-muted-foreground/60',
+                    <Fragment key={index}>
+                      {bullet.notaAntes && (
+                        <p className="text-muted-foreground pl-9 text-base italic break-words opacity-80">{bullet.notaAntes}</p>
                       )}
-                    >
-                      <span className={cn('shrink-0', ativo ? 'text-primary font-bold' : 'text-muted-foreground/50')}>{index + 1}.</span>
-                      <span>
-                        {bullet.texto}
-                        {bullet.descricao && <span className="block text-base font-normal opacity-80">{bullet.descricao}</span>}
-                        {nomes.length > 0 && <span className="block text-base font-normal opacity-80">Nomes: {nomes.join(', ')}</span>}
-                      </span>
-                    </li>
+                      <li
+                        onClick={() => setBulletAtivo(index)}
+                        className={cn(
+                          'flex cursor-pointer gap-3 rounded-md px-2 py-1 break-words transition-colors',
+                          ativo ? 'bg-primary/10 font-semibold text-foreground' : 'text-muted-foreground/60',
+                        )}
+                      >
+                        <span className={cn('shrink-0', ativo ? 'text-primary font-bold' : 'text-muted-foreground/50')}>
+                          {index + 1}.
+                        </span>
+                        <span>
+                          {bullet.texto}
+                          {bullet.descricao && <span className="block text-base font-normal opacity-80">{bullet.descricao}</span>}
+                          {nomes.length > 0 && <span className="block text-base font-normal opacity-80">Nomes: {nomes.join(', ')}</span>}
+                        </span>
+                      </li>
+                    </Fragment>
                   )
                 })}
               </ol>

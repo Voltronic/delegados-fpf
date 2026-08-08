@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { avaliarCondicao } from '@/domain/condicaoJogo'
@@ -127,11 +127,16 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                     {bullets.map((bullet, index) => {
                       const nomes = bullet.condicao ? nomesDe(bullet.condicao.id) : []
                       return (
-                        <li key={index}>
-                          {bullet.texto}
-                          {bullet.descricao && <span className="text-muted-foreground"> — {bullet.descricao}</span>}
-                          {nomes.length > 0 && <span className="text-muted-foreground block text-xs">Nomes: {nomes.join(', ')}</span>}
-                        </li>
+                        <Fragment key={index}>
+                          {bullet.notaAntes && (
+                            <p className="text-muted-foreground pl-0.5 text-xs italic">{bullet.notaAntes}</p>
+                          )}
+                          <li>
+                            {bullet.texto}
+                            {bullet.descricao && <span className="text-muted-foreground"> — {bullet.descricao}</span>}
+                            {nomes.length > 0 && <span className="text-muted-foreground block text-xs">Nomes: {nomes.join(', ')}</span>}
+                          </li>
+                        </Fragment>
                       )
                     })}
                   </ol>

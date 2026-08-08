@@ -330,6 +330,33 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Correção ao ponto 129: o texto "Relembrar procedimento reposição multi bolas se for adotado"
+    // tinha ficado como `descricao` do bullet "N.º de apanha-bolas" (bullet 1) — testado ao vivo,
+    // reportado como incorretamente associado a esse bullet. Devia antes aparecer entre o bullet 1 e
+    // o 2, sem pertencer a nenhum dos dois — não existia mecanismo para isso, por isso `Bullet` ganhou
+    // um campo novo, `notaAntes` (`domain/guiao.ts`), desenhado antes do bullet a que está associado
+    // (não numerado, sem contar para a numeração — `EcraReuniao`/`ModoApresentacao` renderizam-no como
+    // um parágrafo à parte, fora do `<li>`/da contagem). Só `db.guioes`, nunca `db.jogos`, mesma regra
+    // de sempre (edição de conteúdo já existente).
+    id: '2026-08-08-nota-apanha-bolas-notaAntes',
+    aplicar: async () => {
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slide = guiaoFutebol?.slides.find((s) => s.tema === 'Diretor de Campo')
+      if (!guiaoFutebol || !slide) return
+
+      const bulletApanhaBolas = slide.bullets.find((b) => b.texto === 'N.º de apanha-bolas')
+      const bulletComportamentoLinear = slide.bullets.find((b) => b.texto === 'Relembrar comportamento linear')
+      const novaNota = 'Relembrar procedimento reposição multi bolas se for adotado'
+      if (!bulletComportamentoLinear || bulletComportamentoLinear.notaAntes === novaNota) return
+
+      if (bulletApanhaBolas?.descricao === novaNota) {
+        delete bulletApanhaBolas.descricao
+      }
+      bulletComportamentoLinear.notaAntes = novaNota
+      await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

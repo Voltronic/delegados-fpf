@@ -357,12 +357,12 @@
       },
       "bullets": [
         {
-          "texto": "N.º de apanha-bolas",
-          "descricao": "Relembrar procedimento reposição multi bolas se for adotado"
+          "texto": "N.º de apanha-bolas"
         },
         {
           "texto": "Relembrar comportamento linear",
           "descricao": "Durante todo o jogo",
+          "notaAntes": "Relembrar procedimento reposição multi bolas se for adotado",
           "textoAlternativo": {
             "condicao": { "id": "protocolo-multibolas", "quando": "sim" },
             "texto": "Protocolo multibolas",

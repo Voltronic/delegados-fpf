@@ -35,6 +35,8 @@ export interface Bullet {
   slideAlternativo?: SlideAlternativo
   textoAlternativo?: TextoAlternativoBullet
   seccao?: string
+  /** Nota solta a mostrar antes deste bullet, sem número próprio — não pertence a este nem ao bullet anterior. */
+  notaAntes?: string
 }
 
 /** `bullet.texto`/`bullet.descricao`, trocados pelo `textoAlternativo` quando a condição resolver "sim" — usado ao resolver os slides, para a UI nunca ter de saber que a troca existe. */

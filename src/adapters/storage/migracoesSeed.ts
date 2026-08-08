@@ -168,6 +168,38 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Troca de lema ("Marcamos o Amanhã" → "Elevamos o Futebol", texto e descrição novos) e
+    // reordenação de bullets no slide "Apresentações e abertura" do guião de futebol. Ao contrário
+    // do ponto anterior, isto é uma edição de conteúdo de bullets já existentes (não um bullet
+    // novo) — por isso, ao contrário do ponto 105/anterior, só corrige `db.guioes` (o molde), nunca
+    // `db.jogos`: "editar o guião original nunca altera jogos passados" (CLAUDE.md). Jogos já
+    // criados mantêm o lema e a ordem com que foram preparados.
+    id: '2026-08-08-lema-elevamos-futebol',
+    aplicar: async () => {
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slide = guiaoFutebol?.slides.find((s) => s.tema === 'Apresentações e abertura')
+      if (!guiaoFutebol || !slide) return
+
+      const novoTexto = 'Relembrar o lema "Elevamos o Futebol"'
+      const b1 = slide.bullets.find((b) => b.texto === 'Apresentar-me e boas-vindas em nome da FPF')
+      const b2 = slide.bullets.find((b) => b.texto === 'Fazer referência a alguma presença')
+      const b3 = slide.bullets.find((b) => b.texto === 'Apresentar equipa de arbitragem e mencionar associação')
+      const b4 = slide.bullets.find((b) => b.texto === 'Relembrar o lema "Marcamos o Amanhã"' || b.texto === novoTexto)
+      const b5 = slide.bullets.find((b) => b.texto === 'Identificar jogo e breve curiosidade')
+      const b6 = slide.bullets.find((b) => b.texto === 'Agradecer receção, hospitalidade e agilidade')
+      const b7 = slide.bullets.find(
+        (b) => b.texto === 'Relembrar que existem procedimentos de violência, racismo, xenofobia e discriminação',
+      )
+      if (!b1 || !b2 || !b3 || !b4 || !b5 || !b6 || !b7 || b4.texto === novoTexto) return
+
+      b4.texto = novoTexto
+      b4.descricao =
+        'Objetivo: promover respeito e reforçar os valores de ética e integridade. Todos da organização temos um papel fundamental. Apelo: ao compromisso e fairplay no cumprimento das vossas funções para valorizarmos Futebol, Futsal e Futebol Praia'
+      slide.bullets = [b1, b4, b5, b2, b3, b6, b7]
+      await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

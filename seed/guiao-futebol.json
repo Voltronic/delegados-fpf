@@ -78,6 +78,14 @@
           "texto": "Apresentar-me e boas-vindas em nome da FPF"
         },
         {
+          "texto": "Relembrar o lema \"Elevamos o Futebol\"",
+          "descricao": "Objetivo: promover respeito e reforçar os valores de ética e integridade. Todos da organização temos um papel fundamental. Apelo: ao compromisso e fairplay no cumprimento das vossas funções para valorizarmos Futebol, Futsal e Futebol Praia"
+        },
+        {
+          "texto": "Identificar jogo e breve curiosidade",
+          "descricao": "Um prazer fazer parte da história"
+        },
+        {
           "texto": "Fazer referência a alguma presença",
           "descricao": "Coordenador, presidente de um ou dos dois clubes",
           "condicao": {
@@ -88,14 +96,6 @@
         {
           "texto": "Apresentar equipa de arbitragem e mencionar associação",
           "descricao": "E algum facto de relevância"
-        },
-        {
-          "texto": "Relembrar o lema \"Marcamos o Amanhã\"",
-          "descricao": "Objetivo: valorizar competições. Todos da organização temos um papel fundamental. Apelo: ao compromisso e fairplay no cumprimento das vossas funções"
-        },
-        {
-          "texto": "Identificar jogo e breve curiosidade",
-          "descricao": "Um prazer fazer parte da história"
         },
         {
           "texto": "Agradecer receção, hospitalidade e agilidade",

@@ -6,11 +6,11 @@ import { ListaCampos } from './campos/ListaCampos'
 import { ListaCompeticoes } from './competicoes/ListaCompeticoes'
 import { ListaGuioes } from './guioes/ListaGuioes'
 import { ListaConfiguracoesRelatorio } from './frases/ListaConfiguracoesRelatorio'
-import { exportarConfiguracao } from '@/adapters/ficheiros/dfpfconf'
+import { exportarConfiguracao, textoConfiguracao } from '@/adapters/ficheiros/dfpfconf'
 import { EcraImportarConfiguracao } from '@/ui/importar/EcraImportarConfiguracao'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ArrowLeft, Share2, Upload } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Share2, Upload } from 'lucide-react'
 
 interface EcraConfiguracaoProps {
   onVoltar: () => void
@@ -22,6 +22,7 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
     null,
   )
   const [erroPartilha, setErroPartilha] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState(false)
 
   async function partilharConfiguracao() {
     setErroPartilha(null)
@@ -29,6 +30,17 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
       await exportarConfiguracao()
     } catch (e) {
       setErroPartilha(e instanceof Error ? e.message : 'Não foi possível partilhar a configuração.')
+    }
+  }
+
+  async function copiarConfiguracao() {
+    setErroPartilha(null)
+    try {
+      await navigator.clipboard.writeText(await textoConfiguracao())
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2000)
+    } catch (e) {
+      setErroPartilha(e instanceof Error ? e.message : 'Não foi possível copiar a configuração.')
     }
   }
 
@@ -92,6 +104,15 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
           title="Partilhar configuração"
         >
           <Share2 className="size-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={copiarConfiguracao}
+          aria-label="Copiar texto da configuração"
+          title="Copiar texto da configuração"
+        >
+          {copiado ? <Check className="size-5 text-green-600" /> : <Copy className="size-5" />}
         </Button>
       </div>
 

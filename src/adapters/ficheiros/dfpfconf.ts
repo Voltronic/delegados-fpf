@@ -79,6 +79,11 @@ function nomeFicheiroConfiguracao(): string {
   return `configuracao-delegado-fpf-${data}.dfpfconf`
 }
 
+/** Texto do `.dfpfconf` atual, para copiar (ex.: colar diretamente numa conversa) em vez de partilhar como ficheiro. */
+export async function textoConfiguracao(): Promise<string> {
+  return JSON.stringify(await montarPacoteConfiguracao())
+}
+
 /** Exporta toda a configuração e abre a partilha nativa do Android — mesmo padrão do `exportarJogo`. */
 export async function exportarConfiguracao(): Promise<void> {
   const pacote = await montarPacoteConfiguracao()

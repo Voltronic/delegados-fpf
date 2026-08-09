@@ -587,6 +587,8 @@ Dois pedidos do utilizador, testados ao vivo (`cloudflared` no telemóvel + brow
 
 167. **Ordem dos blocos do ecrã Pós-jogo trocada — "Controlo da Disciplina" primeiro, o bloco "Pós-jogo"/"Terminado" (Fechar jogo) por último.** Só reordenação em `EcraPosJogo.tsx`, sem alteração de comportamento — 228 testes continuam a passar, `tsc` limpo.
 
+168. **"Acompanhar media"/"Acompanhar controlo antidopagem" trocam de rótulos "Sim"/"Não" para "Ocorreu"/"Não ocorreu"** — pedido direto do utilizador, comportamento igual ao de sempre ("Não ocorreu" continua a exigir o motivo, tal como "Não" já exigia). Só troca de `tipo` (`sim-nao-com-texto-se-nao` → `ocorreu-com-texto`, criado no ponto 165) em `seed/campos.json` — não precisou de código novo nenhum, o tipo já existe e já tem o aviso em tempo real (ponto 158). Nova migração `2026-08-09-tipo-ocorreu-com-texto` (mesmo padrão do ponto 154, que já trocou o tipo destes dois campos uma vez) — não toca em `db.valoresCampos` já gravados; um jogo com um destes já respondido no formato antigo (`estado: 'sim' | 'nao'`) simplesmente volta a aparecer por responder, sem rebentar. Sem alteração de domínio nem de testes — 228 continuam a passar, `tsc` limpo. Testado ao vivo pendente.
+
 ## Próxima sessão
 
 **F1.5 — Configuração está completa. F2 — Modo Reunião está completa. F3 — Modo Jogo: 1.º e 2.º incrementos feitos** (ciclo de vida; relógio + eventos, futebol — ver pontos 19 e 107). Antes de continuar, reler este ficheiro; o plano em `C:\Users\brunopereira\.claude\plans\harmonic-discovering-codd.md` não é sobre a F3 (é sobre o botão "Guardar" nos Pendentes, já implementado) — ignorar ou substituir.

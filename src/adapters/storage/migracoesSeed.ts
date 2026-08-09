@@ -700,6 +700,27 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // "Acompanhar media"/"Acompanhar controlo antidopagem" trocam de rótulos "Sim"/"Não" para
+    // "Ocorreu"/"Não ocorreu" — mesmo comportamento de sempre (motivo obrigatório só na resposta
+    // negativa), só o tipo muda de `sim-nao-com-texto-se-nao` para `ocorreu-com-texto` (mesmo
+    // padrão do ponto 154, que já trocou o tipo destes dois campos uma vez). Não toca em
+    // `db.valoresCampos` já gravados — um jogo com um destes já respondido no formato antigo
+    // (`estado: 'sim' | 'nao'`) simplesmente volta a aparecer por responder, sem rebentar (o
+    // `estado` gravado deixa de bater certo com `'ocorreu' | 'nao-ocorreu'`, nunca lido às cegas).
+    id: '2026-08-09-tipo-ocorreu-com-texto',
+    aplicar: async () => {
+      const acompanharMedia = await db.campos.get('acompanhar-media')
+      if (acompanharMedia && acompanharMedia.tipo !== 'ocorreu-com-texto') {
+        await db.campos.update('acompanhar-media', { tipo: 'ocorreu-com-texto' })
+      }
+
+      const acompanharAntidopagem = await db.campos.get('acompanhar-controlo-antidopagem')
+      if (acompanharAntidopagem && acompanharAntidopagem.tipo !== 'ocorreu-com-texto') {
+        await db.campos.update('acompanhar-controlo-antidopagem', { tipo: 'ocorreu-com-texto' })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

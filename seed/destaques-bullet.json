@@ -1,0 +1,529 @@
+{
+  "destaques": [
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "aa1",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "aa2",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "acoes-clube",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "acoes-fpf",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "alteracao-maquete",
+      "bulletId": "validar-equipamentos-e-coletes-dos-suplentes"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "apanha-bolas",
+      "bulletId": "n-de-apanha-bolas"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "apanha-bolas-min",
+      "bulletId": "n-de-apanha-bolas"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "arbitro-nome-associacao",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "avar",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "coletes-apanha-bolas",
+      "bulletId": "cor-dos-coletes-dos-apanha-bolas"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "competicao",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "cor-coletes",
+      "bulletId": "validar-equipamentos-e-coletes-dos-suplentes"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "countdown-formacao",
+      "bulletId": "relembrar-minutos-da-identificacao-e-formacao-no-tunel"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "countdown-identificacao",
+      "bulletId": "relembrar-minutos-da-identificacao-e-formacao-no-tunel"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "curiosidade",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "dae-localizacao",
+      "bulletId": "localizacao-do-desfibrilhador-dae-e-quem-manuseia"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "dae-manuseia",
+      "bulletId": "localizacao-do-desfibrilhador-dae-e-quem-manuseia"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "elementos-tecnicos-balneario",
+      "bulletId": "confirmar-elementos-tecnicos-ao-balneario-ao-intervalo"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "em-entidade",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "em-localizacao",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "em-num-elementos",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "em-num-macas",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "flash-local",
+      "bulletId": "relembrar-procedimento-para-flash-interview-e-questionar-local-onde-se-vai-realizar"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "iluminacao",
+      "bulletId": "iluminacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "jornada",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "local-aquecimento",
+      "bulletId": "mencionar-local-de-aquecimento-dos-jogadores"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "localizacao-ambulancia",
+      "bulletId": "n-de-ambulancias-sua-localizacao-relembrar-acessos-disponiveis-em-caso-de-emergencia"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "num-ambulancias",
+      "bulletId": "n-de-ambulancias-sua-localizacao-relembrar-acessos-disponiveis-em-caso-de-emergencia"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "num-ards",
+      "bulletId": "n-de-ards-pcss"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "num-pcss",
+      "bulletId": "n-de-ards-pcss"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "observador",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "placas-substituicao",
+      "bulletId": "placas-de-substituicao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "policiamento-obrigatorio",
+      "bulletId": "n-de-efetivos"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "quarto-arbitro",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "rega",
+      "bulletId": "rega"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "var",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "visitado",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol",
+      "campoId": "visitante",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "acoes-clube-antes",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "acoes-clube-final",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "acoes-fpf",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "alteracao-maquete",
+      "bulletId": "validar-equipamentos-e-coletes-dos-suplentes"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "apanha-bolas",
+      "bulletId": "n-de-apanha-bolas"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "arbitro-nome-associacao",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "competicao",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "cor-coletes",
+      "bulletId": "validar-equipamentos-e-coletes-dos-suplentes"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "countdown-formacao",
+      "bulletId": "countdown-relembrar-minutos-e-local-da-identificacao-formacao-no-tunel-e-minutos-de-silencio-ou-outras-ativacoes"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "countdown-identificacao",
+      "bulletId": "countdown-relembrar-minutos-e-local-da-identificacao-formacao-no-tunel-e-minutos-de-silencio-ou-outras-ativacoes"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "countdown-local-identificacao",
+      "bulletId": "countdown-relembrar-minutos-e-local-da-identificacao-formacao-no-tunel-e-minutos-de-silencio-ou-outras-ativacoes"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "cronometrista",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "curiosidade",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "dae-localizacao",
+      "bulletId": "localizacao-do-desfibrilhador-dae-e-quem-manuseia"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "dae-manuseia",
+      "bulletId": "localizacao-do-desfibrilhador-dae-e-quem-manuseia"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "elementos-tecnicos-balneario",
+      "bulletId": "elementos-tecnicos-ao-balneario-ao-intervalo"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "em-entidade",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "em-localizacao",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "em-num-elementos",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "em-num-macas",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "flash-local",
+      "bulletId": "relembrar-procedimento-para-flash-interview-e-questionar-local-onde-se-vai-realizar"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "jornada",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "local-aquecimento",
+      "bulletId": "mencionar-local-de-aquecimento-dos-jogadores"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "localizacao-ambulancia",
+      "bulletId": "ambulancias-sua-localizacao-relembrar-acessos-disponiveis-em-caso-de-emergencia"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "num-ambulancias",
+      "bulletId": "ambulancias-sua-localizacao-relembrar-acessos-disponiveis-em-caso-de-emergencia"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "num-ards",
+      "bulletId": "n-de-ards-pcss"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "num-pcss",
+      "bulletId": "n-de-ards-pcss"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "observador",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "policiamento-obrigatorio",
+      "bulletId": "n-de-efetivos"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "rega-sim-nao",
+      "bulletId": "rega"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "segundo-arbitro",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "terceiro-arbitro",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "visitado",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
+      "campoId": "visitante",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "acoes-clube-antes",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "acoes-clube-final",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "acoes-fpf",
+      "bulletId": "vao-existir-acoes-promocionais"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "alteracao-maquete",
+      "bulletId": "validar-equipamentos-e-coletes-dos-suplentes"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "arbitro-nome-associacao",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "competicao",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "cor-coletes",
+      "bulletId": "validar-equipamentos-e-coletes-dos-suplentes"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "countdown-formacao",
+      "bulletId": "countdown-relembrar-minutos-da-identificacao-formacao-no-tunel-e-minutos-de-silencio-ou-outras-ativacoes"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "countdown-identificacao",
+      "bulletId": "countdown-relembrar-minutos-da-identificacao-formacao-no-tunel-e-minutos-de-silencio-ou-outras-ativacoes"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "cronometrista",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "curiosidade",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "dae-localizacao",
+      "bulletId": "localizacao-do-desfibrilhador-dae-e-quem-manuseia"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "dae-manuseia",
+      "bulletId": "localizacao-do-desfibrilhador-dae-e-quem-manuseia"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "elementos-tecnicos-balneario",
+      "bulletId": "elementos-tecnicos-ao-balneario-ao-intervalo"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "em-entidade",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "em-localizacao",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "em-num-elementos",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "em-num-macas",
+      "bulletId": "entidade-n-de-elementos-localizacao-n-de-macas"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "flash-local",
+      "bulletId": "relembrar-procedimento-para-flash-interview-e-questionar-local-onde-se-vai-realizar"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "jornada",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "local-aquecimento",
+      "bulletId": "mencionar-local-de-aquecimento-dos-jogadores"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "localizacao-ambulancia",
+      "bulletId": "ambulancias-sua-localizacao-relembrar-acessos-disponiveis-em-caso-de-emergencia"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "num-ambulancias",
+      "bulletId": "ambulancias-sua-localizacao-relembrar-acessos-disponiveis-em-caso-de-emergencia"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "num-ards",
+      "bulletId": "n-de-ards-pcss"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "num-pcss",
+      "bulletId": "n-de-ards-pcss"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "observador",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "policiamento-obrigatorio",
+      "bulletId": "n-de-efetivos"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "quarto-arbitro",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "segundo-arbitro",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "tecnico-limpeza",
+      "bulletId": "quem-sera-o-tecnico-de-limpeza"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "terceiro-arbitro",
+      "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "visitado",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "visitante",
+      "bulletId": "identificar-jogo-e-breve-curiosidade"
+    }
+  ]
+}

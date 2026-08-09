@@ -52,6 +52,17 @@ describe('resolverCampo', () => {
     const ref: ReferenciaCampo = { campoRef: 'assistencia' }
     expect(resolverCampo(ref, bibliotecaComMomento)).toMatchObject({ momento: 'jogo' })
   })
+
+  it('nunca herda universal do campo base, mesmo quando este é universal: true', () => {
+    // O `mvp` real (`seed/campos.json`) é `universal: true` para a sua aparição como Procedimento
+    // — mas quando resolvido aqui (referenciado por um guião ou por `camposObrigatorios` de
+    // competição), é sempre uma aparição à parte, nunca a universal (essa vem só do ciclo próprio
+    // de `calcularPendentes` sobre a biblioteca, nunca de `resolverCampo`). Sem isto, `pendentes.ts`
+    // classificava "MVP atribuído" como Procedimento em vez de Campo da competição.
+    const bibliotecaUniversal: Campo[] = [{ id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'sim-nao', universal: true }]
+    const ref: ReferenciaCampo = { campoRef: 'mvp', momento: 'pos' }
+    expect(resolverCampo(ref, bibliotecaUniversal)).toMatchObject({ universal: false })
+  })
 })
 
 describe('nomesCapturados', () => {

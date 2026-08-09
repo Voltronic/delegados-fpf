@@ -398,6 +398,46 @@ describe('calcularPendentes', () => {
     expect(pendentes[0]).toMatchObject({ categoria: 'campos-competicao', descricao: 'MVP atribuído', bloqueiaFecho: true })
   })
 
+  it('campo obrigatório da competição cujo base é universal (ex.: mvp) fica em campos-competicao, nunca em procedimentos', () => {
+    // Mesma forma do `mvp` real em `seed/campos.json`: `universal: true` para a aparição como
+    // Procedimento "Receber SMS do MVP" (durante o jogo), mas também referenciado como obrigatório
+    // de competição para "MVP atribuído" no pós-jogo — as duas aparições não podem ser confundidas
+    // (testado ao vivo: "MVP atribuído" aparecia em Procedimentos em vez de Campos da competição).
+    const bibliotecaCampos: Campo[] = [
+      {
+        id: 'mvp',
+        etiqueta: 'MVP atribuído',
+        tipo: 'sim-nao',
+        momento: 'jogo',
+        universal: true,
+        etiquetaUniversal: 'Receber SMS do MVP',
+      },
+    ]
+    const competicao: Competicao = {
+      id: 'c1',
+      nome: 'Competição de teste',
+      epoca: '',
+      desportoId: 'futebol',
+      permiteEmpate: true,
+      permiteProlongamento: false,
+      permitePenaltis: false,
+      camposObrigatorios: [{ campoRef: 'mvp', momento: 'pos', obrigatorio: true }],
+    }
+    const pendentes = calcularPendentes(
+      baseParams({
+        guiao: { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] },
+        competicao,
+        bibliotecaCampos,
+      }),
+    )
+    // Duas aparições distintas do mesmo campoId: o Procedimento universal ("Receber SMS do MVP",
+    // durante o jogo) e o obrigatório de competição ("MVP atribuído", pós-jogo) — nunca a mesma.
+    const procedimento = pendentes.find((p) => p.categoria === 'procedimentos')
+    const daCompeticao = pendentes.find((p) => p.categoria === 'campos-competicao')
+    expect(procedimento).toMatchObject({ descricao: 'Receber SMS do MVP', momento: 'jogo' })
+    expect(daCompeticao).toMatchObject({ descricao: 'MVP atribuído', momento: 'pos' })
+  })
+
   it('campoRef da competição sem correspondência na biblioteca não aparece como pendente nem rebenta', () => {
     const competicao: Competicao = {
       id: 'c1',

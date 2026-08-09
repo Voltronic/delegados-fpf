@@ -120,6 +120,15 @@ export interface ReferenciaCampo {
  * Junta o campo base da biblioteca com os overrides do sítio onde é usado (override
  * vence quando definido). `null` quando o `campoRef` não existe na biblioteca — falha
  * graciosa, um erro de seed não deve rebentar os pendentes.
+ *
+ * `universal` fica sempre `false` no resultado, mesmo que o campo base seja `universal: true`
+ * (ex.: `mvp`, referenciado por um `camposObrigatorios` de competição como "MVP atribuído" no
+ * pós-jogo, mas também `universal` para a sua outra aparição como Procedimento "Receber SMS do
+ * MVP") — essa outra aparição vem sempre do ciclo próprio de `calcularPendentes` que lê
+ * `bibliotecaCampos` diretamente, nunca de uma `ReferenciaCampo` resolvida aqui. Sem isto, o
+ * `campo.universal` do base "vazava" para esta referência e fazia `pendentes.ts` cair sempre em
+ * "Procedimentos", mesmo quando o campo estava a ser trazido como obrigatório de competição
+ * (testado ao vivo: "MVP atribuído" aparecia como Procedimento em vez de Campo da competição).
  */
 export function resolverCampo(ref: ReferenciaCampo, biblioteca: readonly Campo[]): Campo | null {
   const base = biblioteca.find((c) => c.id === ref.campoRef)
@@ -135,6 +144,7 @@ export function resolverCampo(ref: ReferenciaCampo, biblioteca: readonly Campo[]
     confirmacaoPos: ref.confirmacaoPos ?? base.confirmacaoPos,
     condicao: ref.condicao ?? base.condicao,
     permiteDefinirNaReuniao: ref.permiteDefinirNaReuniao ?? base.permiteDefinirNaReuniao,
+    universal: false,
   }
 }
 

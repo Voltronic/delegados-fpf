@@ -92,12 +92,24 @@ const TEXTOS_AVISO_RESULTADO: Record<MomentoAvisoResultado, { titulo: string; co
  * Agenda o aviso para enviar a mensagem de resultado no Matchcenter, a um instante absoluto já
  * calculado (`instanteTempoLimite`, `domain/relogio.ts`) — nunca se esse instante já tiver
  * passado. Reagendável em segurança: agendar com o mesmo `id` substitui o anterior, nunca duplica.
+ *
+ * Só CONSULTA a permissão (`checkPermissions`), nunca a PEDE aqui — ao contrário de
+ * `agendarAlertaReuniao`. Isto é chamado a partir de `iniciarJogo`/`definirPeriodoAtualJogo`/etc.
+ * (`adapters/storage/jogos.ts`), exatamente no mesmo instante em que `EcraModoJogo.tsx` monta e
+ * pede a SUA própria permissão de notificações para o serviço de primeiro plano — duas chamadas
+ * `requestPermissions()` de plugins nativos diferentes ao mesmo tempo é a mesma classe de crash já
+ * documentada no ponto 118 (`ForegroundServiceDidNotStartInTimeException`, chamadas nativas
+ * concorrentes ao clicar "Iniciar jogo"). Pedir a permissão só acontece em `agendarAlertaReuniao`
+ * (ao criar o jogo, sem nada concorrente nesse momento); se ainda não tiver sido concedida por essa
+ * via, este aviso fica por agendar, sem incomodar — reagenda-se sozinho na próxima mudança do
+ * relógio, já sem risco de concorrência.
  */
 export async function agendarAvisoResultado(jogoId: string, numero: string, momento: MomentoAvisoResultado, instanteIso: string): Promise<void> {
   if (!notificacoesJogoDisponiveis()) return
   if (new Date(instanteIso).getTime() <= Date.now()) return
 
-  const permitido = await garantirPermissaoNotificacoesJogo()
+  const estado = await LocalNotifications.checkPermissions()
+  const permitido = estado.display === 'granted'
   if (!permitido) return
 
   await LocalNotifications.createChannel({

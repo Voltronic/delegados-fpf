@@ -212,7 +212,7 @@ export async function iniciarJogo(jogoId: string): Promise<void> {
     periodosIniciadosEm: primeiroSegmento ? { ...jogo.periodosIniciadosEm, [primeiroSegmento.id]: agora } : jogo.periodosIniciadosEm,
     atualizadoEm: agora,
   })
-  await reagendarAvisosMatchcenter(jogoId)
+  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
 }
 
 /**
@@ -231,7 +231,7 @@ export async function terminarJogo(jogoId: string): Promise<void> {
     relogioParadoEm: jogo.relogioParadoEm ?? agora,
     atualizadoEm: agora,
   })
-  await reagendarAvisosMatchcenter(jogoId)
+  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
 }
 
 /**
@@ -265,7 +265,7 @@ export async function reabrirPosJogo(jogoId: string): Promise<void> {
  */
 export async function pausarRelogioJogo(jogoId: string): Promise<void> {
   await db.jogos.update(jogoId, { relogioParadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
-  await reagendarAvisosMatchcenter(jogoId)
+  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
 }
 
 /**
@@ -300,7 +300,7 @@ export async function retomarRelogioJogo(jogoId: string): Promise<void> {
       relogioParadoEm: undefined,
       atualizadoEm: agora.toISOString(),
     })
-    await reagendarAvisosMatchcenter(jogoId)
+    reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
     return
   }
 
@@ -314,7 +314,7 @@ export async function retomarRelogioJogo(jogoId: string): Promise<void> {
     },
     atualizadoEm: agora.toISOString(),
   })
-  await reagendarAvisosMatchcenter(jogoId)
+  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
 }
 
 /**
@@ -338,7 +338,7 @@ export async function ajustarRelogioJogo(jogoId: string, novoTotalSegundos: numb
     pausasAcumuladasMs: { ...jogo.pausasAcumuladasMs, [periodoId]: 0 },
     atualizadoEm: new Date().toISOString(),
   })
-  await reagendarAvisosMatchcenter(jogoId)
+  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
 }
 
 /**
@@ -364,7 +364,7 @@ export async function reiniciarRelogioJogo(jogoId: string): Promise<void> {
     relogioParadoEm: undefined,
     atualizadoEm: agora,
   })
-  await reagendarAvisosMatchcenter(jogoId)
+  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
 }
 
 /**
@@ -382,7 +382,7 @@ export async function definirPeriodoAtualJogo(jogoId: string, periodoId: string)
     periodosIniciadosEm: jaIniciado ? jogo.periodosIniciadosEm : { ...jogo.periodosIniciadosEm, [periodoId]: agora },
     atualizadoEm: agora,
   })
-  await reagendarAvisosMatchcenter(jogoId)
+  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
 }
 
 export async function eliminarJogo(jogoId: string): Promise<void> {

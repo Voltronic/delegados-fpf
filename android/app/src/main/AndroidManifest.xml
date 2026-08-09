@@ -30,6 +30,18 @@
                 <data android:pathPattern=".*\\.dfpf" />
                 <data android:host="*" />
             </intent-filter>
+
+            <!-- Abrir a app ao tocar num ficheiro .dfpfconf recebido (partilha de configuração entre dispositivos) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.dfpfconf" />
+                <data android:host="*" />
+            </intent-filter>
         </activity>
 
         <provider

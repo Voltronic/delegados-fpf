@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { importarSeedSeNecessario } from '@/adapters/storage/seedImport'
 import { ouvirRececaoDfpf } from '@/adapters/ficheiros/dfpf'
 import type { FicheiroDfpfRecebido } from '@/adapters/ficheiros/dfpf'
+import { ouvirRececaoDfpfconf } from '@/adapters/ficheiros/dfpfconf'
+import type { FicheiroDfpfconfRecebido } from '@/adapters/ficheiros/dfpfconf'
 import { ListaJogos } from '@/ui/jogos/ListaJogos'
 import { EcraJogo } from '@/ui/jogo/EcraJogo'
 import { EcraConfiguracao } from '@/ui/configuracao/EcraConfiguracao'
 import { EcraDocumentos } from '@/ui/documentos/EcraDocumentos'
 import { EcraImportarJogo } from '@/ui/importar/EcraImportarJogo'
+import { EcraImportarConfiguracao } from '@/ui/importar/EcraImportarConfiguracao'
 import logoFpf from '@/assets/fpf-logo.png'
 
 export function App() {
@@ -16,6 +19,7 @@ export function App() {
   const [mostrarConfiguracao, setMostrarConfiguracao] = useState(false)
   const [mostrarDocumentos, setMostrarDocumentos] = useState(false)
   const [ficheiroRecebido, setFicheiroRecebido] = useState<FicheiroDfpfRecebido | null>(null)
+  const [configuracaoRecebida, setConfiguracaoRecebida] = useState<FicheiroDfpfconfRecebido | null>(null)
 
   useEffect(() => {
     // Mínimo de 1.5s no ecrã de arranque, mesmo quando a importação do seed é instantânea (só
@@ -34,6 +38,13 @@ export function App() {
   // fechadas) nunca deve ficar escondida atrás de outro ecrã.
   useEffect(() => {
     const handlePromise = ouvirRececaoDfpf(setFicheiroRecebido)
+    return () => {
+      handlePromise.then((h) => h.remove())
+    }
+  }, [])
+
+  useEffect(() => {
+    const handlePromise = ouvirRececaoDfpfconf(setConfiguracaoRecebida)
     return () => {
       handlePromise.then((h) => h.remove())
     }
@@ -63,6 +74,16 @@ export function App() {
         conteudo={ficheiroRecebido.conteudo}
         erroLeitura={ficheiroRecebido.erroLeitura}
         onConcluido={() => setFicheiroRecebido(null)}
+      />
+    )
+  }
+
+  if (configuracaoRecebida) {
+    return (
+      <EcraImportarConfiguracao
+        conteudo={configuracaoRecebida.conteudo}
+        erroLeitura={configuracaoRecebida.erroLeitura}
+        onConcluido={() => setConfiguracaoRecebida(null)}
       />
     )
   }

@@ -261,6 +261,13 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { valor: { estado: 'sim', motivo: null }, estado: 'preenchido' })).toBe(true)
   })
 
+  it('ocorreu-com-texto: não ocorreu exige motivo, ocorreu não exige nada', () => {
+    const campo: Campo = { id: 'controlo-disciplina-arbitragem', etiqueta: 'Controlo da disciplina', tipo: 'ocorreu-com-texto' }
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao-ocorreu', motivo: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao-ocorreu', motivo: 'Equipa de arbitragem indisponível' }, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: { estado: 'ocorreu', motivo: null }, estado: 'preenchido' })).toBe(true)
+  })
+
   it('enviado-com-texto: não enviado exige motivo, enviado não exige nada', () => {
     const campo: Campo = { id: 'enviar-mensagem-matchcenter-intervalo', etiqueta: 'Enviar mensagem', tipo: 'enviado-com-texto' }
     expect(valorTemConteudo(campo, { valor: { estado: 'nao-enviado', motivo: null }, estado: 'preenchido' })).toBe(false)
@@ -453,6 +460,14 @@ describe('resumoValorCampo', () => {
     const campo: Campo = { id: 'enviar-mensagem-matchcenter-intervalo', etiqueta: 'Enviar mensagem', tipo: 'enviado-com-texto' }
     expect(resumoValorCampo(campo, { estado: 'enviado', motivo: null })).toBe('Enviado')
     expect(resumoValorCampo(campo, { estado: 'nao-enviado', motivo: 'Falha no matchcenter' })).toBe('Não enviado — Falha no matchcenter')
+  })
+
+  it('ocorreu-com-texto: "Ocorreu" ou "Não ocorreu — <motivo>"', () => {
+    const campo: Campo = { id: 'controlo-disciplina-arbitragem', etiqueta: 'Controlo da disciplina', tipo: 'ocorreu-com-texto' }
+    expect(resumoValorCampo(campo, { estado: 'ocorreu', motivo: null })).toBe('Ocorreu')
+    expect(resumoValorCampo(campo, { estado: 'nao-ocorreu', motivo: 'Equipa de arbitragem indisponível' })).toBe(
+      'Não ocorreu — Equipa de arbitragem indisponível',
+    )
   })
 
   it('obtido-com-jogador-treinador: "Obtido — <4 nomes>" ou "Não obtido"', () => {

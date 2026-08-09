@@ -9,6 +9,7 @@ import {
   type ValorMediaLocal,
   type ValorMvp,
   type ValorObtidoComJogadorTreinador,
+  type ValorOcorreuComTexto,
   type ValorPoliciamento,
   type ValorSimNaoComJogadores,
   type ValorSimNaoComNumero,
@@ -761,6 +762,41 @@ export function InputValorCampo({
                 placeholder="Motivo…"
                 value={atual.motivo ?? ''}
                 onChange={(e) => onAlterar({ estado: 'nao-enviado', motivo: e.target.value })}
+              />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    case 'ocorreu-com-texto': {
+      const vazio: { estado: 'ocorreu' | 'nao-ocorreu' | null; motivo: string | null } = { estado: null, motivo: null }
+      const atual = (valor as ValorOcorreuComTexto | undefined) ?? vazio
+      function alterarEstado(estado: 'ocorreu' | 'nao-ocorreu') {
+        onAlterar({ estado, motivo: estado === 'nao-ocorreu' ? atual.motivo : null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'ocorreu' ? 'default' : 'outline'} onClick={() => alterarEstado('ocorreu')}>
+              Ocorreu
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={atual.estado === 'nao-ocorreu' ? 'default' : 'outline'}
+              onClick={() => alterarEstado('nao-ocorreu')}
+            >
+              Não ocorreu
+            </Button>
+          </div>
+          {atual.estado === 'nao-ocorreu' && (
+            <div className="flex flex-col gap-1">
+              <Input
+                placeholder="Motivo…"
+                value={atual.motivo ?? ''}
+                onChange={(e) => onAlterar({ estado: 'nao-ocorreu', motivo: e.target.value })}
               />
               {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
             </div>

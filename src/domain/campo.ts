@@ -43,6 +43,8 @@ export type TipoCampo =
   | 'sim-nao-com-texto-se-nao'
   /** Como `entregue-com-texto`, mas com rótulos "Enviado"/"Não enviado" (ex.: mensagens de resultado no matchcenter — o motivo de não ter sido enviada só faz sentido quando "Não enviado"). */
   | 'enviado-com-texto'
+  /** Como `entregue-com-texto`, mas com rótulos "Ocorreu"/"Não ocorreu" (ex.: Controlo da disciplina com a equipa de arbitragem — o motivo de não ter ocorrido só faz sentido quando "Não ocorreu"). */
+  | 'ocorreu-com-texto'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -239,6 +241,12 @@ export interface ValorEnviadoComTexto {
   motivo: string | null
 }
 
+/** Valor de um campo `tipo: 'ocorreu-com-texto'` — `motivo` só faz sentido (e só é exigido) com `estado: 'nao-ocorreu'`. */
+export interface ValorOcorreuComTexto {
+  estado: 'ocorreu' | 'nao-ocorreu'
+  motivo: string | null
+}
+
 /**
  * Valor de um campo `tipo: 'mvp'` — o mesmo registo é usado em dois sítios (mesmo `campoId`,
  * regra já usada por "Diretor de Comunicação"): "Receber SMS do MVP" (Procedimento universal,
@@ -289,6 +297,7 @@ export interface ValorCampo {
     | ValorObtidoComJogadorTreinador
     | ValorSimNaoComTextoSeNao
     | ValorEnviadoComTexto
+    | ValorOcorreuComTexto
     | null
   nome?: string
   estado: EstadoValorCampo
@@ -507,6 +516,12 @@ export function valorTemConteudo(
     if (valor.estado === 'nao-enviado') return !!valor.motivo?.trim()
     return valor.estado === 'enviado'
   }
+  if (campo.tipo === 'ocorreu-com-texto') {
+    const valor = v.valor as ValorOcorreuComTexto | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'nao-ocorreu') return !!valor.motivo?.trim()
+    return valor.estado === 'ocorreu'
+  }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const valor = v.valor as ValorObtidoComJogadorTreinador | null
     if (!valor || typeof valor !== 'object') return false
@@ -545,6 +560,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
   'obtido-com-jogador-treinador',
   'sim-nao-com-texto-se-nao',
   'enviado-com-texto',
+  'ocorreu-com-texto',
 ]
 
 /**
@@ -603,6 +619,10 @@ export function resumoValorCampo(campo: Campo, valor: ValorCampo['valor'] | unde
   if (campo.tipo === 'enviado-com-texto') {
     const v = valor as ValorEnviadoComTexto
     return v.estado === 'enviado' ? 'Enviado' : `Não enviado — ${v.motivo ?? ''}`
+  }
+  if (campo.tipo === 'ocorreu-com-texto') {
+    const v = valor as ValorOcorreuComTexto
+    return v.estado === 'ocorreu' ? 'Ocorreu' : `Não ocorreu — ${v.motivo ?? ''}`
   }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const v = valor as ValorObtidoComJogadorTreinador

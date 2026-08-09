@@ -532,6 +532,14 @@
       "universal": true,
       "ordem": 7,
       "condicao": { "id": "controlo-antidopagem", "quando": "sim" }
+    },
+    {
+      "id": "controlo-disciplina-arbitragem",
+      "etiqueta": "Controlo da disciplina com equipa de arbitragem",
+      "tipo": "ocorreu-com-texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 8
     }
   ]
 }

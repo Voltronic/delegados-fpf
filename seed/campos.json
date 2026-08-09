@@ -506,6 +506,15 @@
       "universal": true,
       "ordem": 6,
       "condicao": { "id": "flash", "quando": "sim" }
+    },
+    {
+      "id": "acompanhar-controlo-antidopagem",
+      "etiqueta": "Acompanhar controlo antidopagem",
+      "tipo": "sim-nao",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 7,
+      "condicao": { "id": "controlo-antidopagem", "quando": "sim" }
     }
   ]
 }

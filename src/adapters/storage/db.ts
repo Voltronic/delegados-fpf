@@ -2,14 +2,13 @@ import Dexie, { type EntityTable } from 'dexie'
 import type { Desporto } from '@/domain/desporto'
 import type { Clube, Competicao, Equipa } from '@/domain/competicao'
 import type { Condicao } from '@/domain/condicao'
-import type { Guiao } from '@/domain/guiao'
+import type { DestaqueBulletCampo, Guiao } from '@/domain/guiao'
 import type { Regulamento } from '@/domain/regulamento'
 import type { Documento } from '@/domain/documento'
 import type { ConfiguracaoRelatorio } from '@/domain/fraseModelo'
 import type {
   Anexo,
   CondicaoJogo,
-  DestaqueBulletCampo,
   Evento,
   Foto,
   Jogo,
@@ -44,7 +43,7 @@ export class DelegadoFpfDB extends Dexie {
   ocorrencias!: EntityTable<Ocorrencia, 'id'>
   relatorios!: EntityTable<Relatorio, 'id'>
   fotos!: EntityTable<Foto, 'id'>
-  destaquesBullet!: EntityTable<DestaqueBulletCampo, 'id'>
+  destaquesBulletGuiao!: EntityTable<DestaqueBulletCampo, 'id'>
   seedMigracoesAplicadas!: EntityTable<{ id: string }, 'id'>
 
   constructor() {
@@ -89,6 +88,18 @@ export class DelegadoFpfDB extends Dexie {
     // uma corre no máximo uma vez, mesmo em arranques seguintes.
     this.version(4).stores({
       seedMigracoesAplicadas: 'id',
+    })
+
+    // `destaquesBullet` (associação campo→bullet, por JOGO) retirada — pedido explícito do
+    // utilizador para deixar de repetir a mesma configuração em todos os jogos: passa a ser por
+    // GUIÃO (`destaquesBulletGuiao`), partilhada por todos os jogos desse desporto, já criados ou
+    // futuros. Dados antigos (por jogo) descartados sem migração — um `numeroBullet` guardado
+    // antes era só uma posição (1, 2, 3…), sem forma fiável de saber a que bullet correspondia
+    // sem repetir a mesma ambiguidade que este ponto resolve (posições mudam por reordenação ou
+    // por bullets condicionais); nas poucas associações já feitas em testes, basta redefini-las.
+    this.version(5).stores({
+      destaquesBullet: null,
+      destaquesBulletGuiao: 'id, guiaoId, [guiaoId+campoId]',
     })
   }
 }

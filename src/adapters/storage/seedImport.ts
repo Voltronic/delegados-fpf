@@ -6,6 +6,7 @@ import type { Competicao, CampoObrigatorioCompeticao } from '@/domain/competicao
 import type { Condicao } from '@/domain/condicao'
 import type { Campo } from '@/domain/campo'
 import type { Guiao } from '@/domain/guiao'
+import { atribuirIdsBullets } from '@/domain/guiao'
 import type { FraseModelo, Fragmento, ConfiguracaoRelatorio } from '@/domain/fraseModelo'
 
 import desportosSeed from '../../../seed/desportos.json'
@@ -55,7 +56,10 @@ function paraGuiao(bruto: GuiaoBruto): Guiao {
     id: bruto.id,
     nome: bruto.nome,
     desportoId: bruto.desporto,
-    slides: bruto.slides as Guiao['slides'],
+    // Ids estáveis por bullet, atribuídos já na primeira instalação — nunca ficam por atribuir à
+    // espera de alguém abrir o editor (ao contrário dos ids de slide), porque a associação
+    // campo→bullet (Reunião) precisa deles logo no primeiro jogo, não só na Configuração.
+    slides: atribuirIdsBullets(bruto.slides as Guiao['slides']),
   }
 }
 

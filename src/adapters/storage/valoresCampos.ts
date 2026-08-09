@@ -72,20 +72,21 @@ export async function definirConfirmacaoComposta(
 }
 
 /**
- * Associa (ou desassocia) um campo a um bullet do mesmo slide — `numeroBullet` a `null` volta ao
- * comportamento por omissão (campo sempre visível na apresentação), apagando a linha em vez de a
- * deixar com um valor vazio: sem linha nenhuma é o próprio estado "sempre visível", não há um
+ * Associa (ou desassocia) um campo a um bullet — por guião, não por jogo: definir ou alterar uma
+ * vez aplica-se a todos os jogos desse desporto, já criados ou futuros. `bulletId` a `null` volta
+ * ao comportamento por omissão (campo sempre visível na apresentação), apagando a linha em vez de
+ * a deixar com um valor vazio: sem linha nenhuma é o próprio estado "sempre visível", não há um
  * terceiro estado a guardar.
  */
-export async function definirNumeroBulletDoCampo(jogoId: string, campoId: string, numeroBullet: number | null): Promise<void> {
-  const existente = await db.destaquesBullet.where('[jogoId+campoId]').equals([jogoId, campoId]).first()
-  if (numeroBullet === null) {
-    if (existente) await db.destaquesBullet.delete(existente.id)
+export async function definirBulletDestaqueDoCampo(guiaoId: string, campoId: string, bulletId: string | null): Promise<void> {
+  const existente = await db.destaquesBulletGuiao.where('[guiaoId+campoId]').equals([guiaoId, campoId]).first()
+  if (bulletId === null) {
+    if (existente) await db.destaquesBulletGuiao.delete(existente.id)
     return
   }
   if (existente) {
-    await db.destaquesBullet.update(existente.id, { numeroBullet })
+    await db.destaquesBulletGuiao.update(existente.id, { bulletId })
   } else {
-    await db.destaquesBullet.add({ id: crypto.randomUUID(), jogoId, campoId, numeroBullet })
+    await db.destaquesBulletGuiao.add({ id: crypto.randomUUID(), guiaoId, campoId, bulletId })
   }
 }

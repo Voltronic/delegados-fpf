@@ -342,7 +342,6 @@ export async function eliminarJogo(jogoId: string): Promise<void> {
       db.ocorrencias,
       db.relatorios,
       db.fotos,
-      db.destaquesBullet,
     ],
     async () => {
       await Promise.all([
@@ -356,7 +355,6 @@ export async function eliminarJogo(jogoId: string): Promise<void> {
         db.ocorrencias.where('jogoId').equals(jogoId).delete(),
         db.relatorios.where('jogoId').equals(jogoId).delete(),
         db.fotos.where('jogoId').equals(jogoId).delete(),
-        db.destaquesBullet.where('jogoId').equals(jogoId).delete(),
       ])
       await db.jogos.delete(jogoId)
     },

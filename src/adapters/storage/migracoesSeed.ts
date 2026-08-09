@@ -1,5 +1,6 @@
 import { db } from './db'
 import type { ItemVerificacao } from '@/domain/desporto'
+import { atribuirIdsBullets } from '@/domain/guiao'
 
 interface MigracaoSeed {
   id: string
@@ -451,6 +452,29 @@ const MIGRACOES: MigracaoSeed[] = [
         if (gestor?.ordemAlternativa && forcaPolicial) gestor.ordemAlternativa.ordem = forcaPolicial.ordem
 
         await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Ids estáveis por bullet (`Bullet.id`, `domain/guiao.ts`) — sem eles, a nova associação
+    // campo→bullet por guião (pedido do utilizador para deixar de repetir a mesma configuração em
+    // todos os jogos) não tem forma de saber a que bullet um campo está associado. Ao contrário
+    // das outras migrações desta lista, isto não é conteúdo (texto/ordem) — é só metadados
+    // estruturais, por isso seguro corrigir os DOIS ao mesmo tempo: `db.guioes` (molde) E
+    // `db.jogos` (guião congelado por jogo, para a apresentação de jogos já criados também
+    // funcionar). `atribuirIdsBullets` é idempotente (só atribui a quem ainda não tem), por isso
+    // seguro correr sobre guiões/jogos que o utilizador já tenha editado entretanto.
+    id: '2026-08-09-ids-bullets',
+    aplicar: async () => {
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        await db.guioes.update(guiaoId, { slides: atribuirIdsBullets(guiao.slides) })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        await db.jogos.update(jogo.id, { guiaoCongelado: { ...jogo.guiaoCongelado, slides: atribuirIdsBullets(jogo.guiaoCongelado.slides) } })
       }
     },
   },

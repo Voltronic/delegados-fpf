@@ -8,7 +8,6 @@ import { VERSAO_ESQUEMA_ATUAL, compararVersaoEsquema } from '@/domain/versaoEsqu
 import type {
   Anexo,
   CondicaoJogo,
-  DestaqueBulletCampo,
   Evento,
   Foto,
   Jogo,
@@ -48,7 +47,6 @@ export interface PacoteJogo {
   ocorrencias: Ocorrencia[]
   relatorios: Relatorio[]
   fotos: (Omit<Foto, 'blob'> & { blob: FicheiroBlob })[]
-  destaquesBullet: DestaqueBulletCampo[]
 }
 
 async function nomeClubeDaEquipa(equipaId: string): Promise<string> {
@@ -74,7 +72,6 @@ async function montarPacoteJogo(jogoId: string): Promise<PacoteJogo> {
     ocorrencias,
     relatorios,
     fotos,
-    destaquesBullet,
   ] = await Promise.all([
     nomeClubeDaEquipa(jogo.equipaVisitadaId),
     nomeClubeDaEquipa(jogo.equipaVisitanteId),
@@ -88,7 +85,6 @@ async function montarPacoteJogo(jogoId: string): Promise<PacoteJogo> {
     db.ocorrencias.where('jogoId').equals(jogoId).toArray(),
     db.relatorios.where('jogoId').equals(jogoId).toArray(),
     db.fotos.where('jogoId').equals(jogoId).toArray(),
-    db.destaquesBullet.where('jogoId').equals(jogoId).toArray(),
   ])
 
   return {
@@ -108,7 +104,6 @@ async function montarPacoteJogo(jogoId: string): Promise<PacoteJogo> {
     ocorrencias,
     relatorios,
     fotos: await Promise.all(fotos.map(async (f) => ({ ...f, blob: { base64: await blobParaBase64(f.blob), tipo: f.blob.type } }))),
-    destaquesBullet,
   }
 }
 
@@ -203,7 +198,6 @@ export async function importarPacoteJogo(pacote: PacoteJogo): Promise<void> {
       db.ocorrencias,
       db.relatorios,
       db.fotos,
-      db.destaquesBullet,
     ],
     async () => {
       // Limpa tudo o que já existisse localmente para este jogo antes de reescrever — sem isto,
@@ -221,7 +215,6 @@ export async function importarPacoteJogo(pacote: PacoteJogo): Promise<void> {
         db.ocorrencias.where('jogoId').equals(jogoId).delete(),
         db.relatorios.where('jogoId').equals(jogoId).delete(),
         db.fotos.where('jogoId').equals(jogoId).delete(),
-        db.destaquesBullet.where('jogoId').equals(jogoId).delete(),
       ])
       await Promise.all([
         db.jogos.put(jogo),
@@ -235,7 +228,6 @@ export async function importarPacoteJogo(pacote: PacoteJogo): Promise<void> {
         db.ocorrencias.bulkPut(pacote.ocorrencias),
         db.relatorios.bulkPut(pacote.relatorios),
         db.fotos.bulkPut(pacote.fotos.map((f) => ({ ...f, blob: base64ParaBlob(f.blob.base64, f.blob.tipo) }))),
-        db.destaquesBullet.bulkPut(pacote.destaquesBullet),
       ])
     },
   )

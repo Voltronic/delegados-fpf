@@ -4,8 +4,8 @@ import { db } from '@/adapters/storage/db'
 import { avaliarCondicao } from '@/domain/condicaoJogo'
 import { resolverSlides } from '@/domain/resolucaoGuiao'
 import { textoPessoa } from '@/domain/guiao'
-import type { Slide } from '@/domain/guiao'
-import { definirNumeroBulletDoCampo } from '@/adapters/storage/valoresCampos'
+import type { Bullet, Slide } from '@/domain/guiao'
+import { definirBulletDestaqueDoCampo } from '@/adapters/storage/valoresCampos'
 import { concluirReuniao, iniciarApresentacaoReuniao, pararApresentacaoReuniao } from '@/adapters/storage/jogos'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { ModoApresentacao } from './ModoApresentacao'
@@ -38,12 +38,22 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
-  const destaquesBullet = useLiveQuery(() => db.destaquesBullet.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const destaquesBullet = useLiveQuery(
+    () => db.destaquesBulletGuiao.where('guiaoId').equals(jogo?.guiaoCongelado.id ?? '').toArray(),
+    [jogo?.guiaoCongelado.id],
+  )
 
   if (!jogo || !condicoesJogo || !valoresCampos || !bibliotecaCampos || !destaquesBullet) return null
 
-  function numeroBulletDe(campoId: string): number | null {
-    return destaquesBullet!.find((d) => d.campoId === campoId)?.numeroBullet ?? null
+  // Posição do bullet associado ao campo, DENTRO DESTE JOGO — a associação em si guarda o id do
+  // bullet (`DestaqueBulletCampo.bulletId`), nunca uma posição, precisamente para sobreviver a
+  // reordenações e a bullets condicionais (o mesmo bullet pode estar numa posição diferente, ou
+  // nem aparecer, consoante as condições deste jogo em concreto).
+  function numeroBulletDe(campoId: string, bullets: Bullet[]): number | null {
+    const bulletId = destaquesBullet!.find((d) => d.campoId === campoId)?.bulletId
+    if (!bulletId) return null
+    const indice = bullets.findIndex((b) => b.id === bulletId)
+    return indice === -1 ? null : indice + 1
   }
 
   function nomeEquipa(equipaId: string): string {
@@ -160,10 +170,12 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                             min={1}
                             max={bullets.length}
                             placeholder="—"
-                            value={numeroBulletDe(campo.id) ?? ''}
-                            onChange={(e) =>
-                              definirNumeroBulletDoCampo(jogoId, campo.id, e.target.value === '' ? null : Number(e.target.value))
-                            }
+                            value={numeroBulletDe(campo.id, bullets) ?? ''}
+                            onChange={(e) => {
+                              const numero = e.target.value === '' ? null : Number(e.target.value)
+                              const bulletId = numero === null ? null : (bullets[numero - 1]?.id ?? null)
+                              definirBulletDestaqueDoCampo(guiao.id, campo.id, bulletId)
+                            }}
                             className="h-9 w-12 px-1 text-center"
                           />
                         </div>

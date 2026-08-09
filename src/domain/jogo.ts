@@ -133,20 +133,6 @@ export interface PontoValidar {
   desfecho?: DesfechoPontoValidar
 }
 
-/**
- * Associação (por jogo) entre um campo da Reunião e o bullet do slide a que pertence — definida
- * na Reunião normal, usada só no modo apresentação: sem linha para um campo, esse campo aparece
- * sempre; com linha, só aparece enquanto o bullet `numeroBullet` (1-based, o número visível "1.",
- * "2.", ...) estiver em destaque. Existe para reduzir quantos campos aparecem ao mesmo tempo no
- * painel lateral da apresentação (um ecrã de tablet só cabe tantos sem sair dos limites).
- */
-export interface DestaqueBulletCampo {
-  id: string
-  jogoId: string
-  campoId: string
-  numeroBullet: number
-}
-
 export type EstadoVerificacao = 'ok' | 'anomalia' | 'na'
 
 export interface Verificacao {

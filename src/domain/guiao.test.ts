@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { atribuirIdsSlides, textoPessoa } from './guiao'
-import type { Guiao, Slide } from './guiao'
+import { atribuirIdsBullets, atribuirIdsSlides, textoPessoa } from './guiao'
+import type { Bullet, Guiao, Slide } from './guiao'
 import type { Campo, ValorCampo } from './campo'
 import type { CondicaoJogo } from './jogo'
 
 function slide(parcial: Partial<Slide>): Slide {
   return { ordem: 1, tema: 'Tema', bullets: [], campos: [], ...parcial }
+}
+
+function bullet(parcial: Partial<Bullet>): Bullet {
+  return { texto: 'Texto', ...parcial }
 }
 
 describe('atribuirIdsSlides', () => {
@@ -30,6 +34,31 @@ describe('atribuirIdsSlides', () => {
       slide({ tema: 'Segurança' }),
     ])
     expect(resultado.map((s) => s.id)).toEqual(['seguranca', 'seguranca-2'])
+  })
+})
+
+describe('atribuirIdsBullets', () => {
+  it('mantém o id de um bullet que já o tem', () => {
+    const resultado = atribuirIdsBullets([slide({ bullets: [bullet({ id: 'ja-tem-id', texto: 'Outra coisa' })] })])
+    expect(resultado[0]!.bullets[0]!.id).toBe('ja-tem-id')
+  })
+
+  it('gera um id a partir do texto para um bullet sem id', () => {
+    const resultado = atribuirIdsBullets([slide({ bullets: [bullet({ texto: 'Relembrar comportamento linear' })] })])
+    expect(resultado[0]!.bullets[0]!.id).toBe('relembrar-comportamento-linear')
+  })
+
+  it('desambigua textos repetidos, mesmo em slides diferentes — únicos em todo o guião', () => {
+    const resultado = atribuirIdsBullets([
+      slide({ tema: 'A', bullets: [bullet({ texto: 'Confirmar' })] }),
+      slide({ tema: 'B', bullets: [bullet({ texto: 'Confirmar' })] }),
+    ])
+    expect(resultado.flatMap((s) => s.bullets.map((b) => b.id))).toEqual(['confirmar', 'confirmar-2'])
+  })
+
+  it('não mexe no texto nem noutros campos do bullet, só acrescenta o id', () => {
+    const resultado = atribuirIdsBullets([slide({ bullets: [bullet({ texto: 'Rega', descricao: 'Confirmar' })] })])
+    expect(resultado[0]!.bullets[0]).toMatchObject({ texto: 'Rega', descricao: 'Confirmar', id: 'rega' })
   })
 })
 

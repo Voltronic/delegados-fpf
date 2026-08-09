@@ -29,6 +29,13 @@ export interface TextoAlternativoBullet {
 }
 
 export interface Bullet {
+  /**
+   * Identificador estável, derivado do texto original uma única vez (`atribuirIdsBullets`) e
+   * depois disso fixo para sempre — mesmo que `texto` seja editado mais tarde, ou o bullet mude
+   * de posição/slide. Usado por `DestaqueBulletCampo` para associar um campo a "aquele bullet",
+   * nunca a uma posição numérica (que pode mudar por reordenação ou por bullets condicionais).
+   */
+  id?: string
   texto: string
   descricao?: string
   condicao?: ReferenciaCondicao
@@ -37,6 +44,22 @@ export interface Bullet {
   seccao?: string
   /** Nota solta a mostrar antes deste bullet, sem número próprio — não pertence a este nem ao bullet anterior. */
   notaAntes?: string
+}
+
+/**
+ * Associação (por guião) entre um campo da Reunião e o bullet a que pertence — definida na
+ * Reunião normal, usada só no modo apresentação: sem linha para um campo, esse campo aparece
+ * sempre; com linha, só aparece enquanto o bullet `bulletId` estiver em destaque. Existe para
+ * reduzir quantos campos aparecem ao mesmo tempo no painel lateral da apresentação (um ecrã de
+ * tablet só cabe tantos sem sair dos limites). Por guião, não por jogo — definir ou alterar uma
+ * vez aplica-se a todos os jogos desse desporto, já criados ou futuros (pedido explícito: sem
+ * isto, era preciso repetir a mesma configuração em cada jogo novo).
+ */
+export interface DestaqueBulletCampo {
+  id: string
+  guiaoId: string
+  campoId: string
+  bulletId: string
 }
 
 /** `bullet.texto`/`bullet.descricao`, trocados pelo `textoAlternativo` quando a condição resolver "sim" — usado ao resolver os slides, para a UI nunca ter de saber que a troca existe. */
@@ -116,6 +139,31 @@ export function atribuirIdsSlides(slides: Slide[]): Slide[] {
     idsUsados.add(id)
     return { ...slide, id }
   })
+}
+
+/**
+ * Dá um id a todos os bullets que ainda não têm (derivado do texto atual, no momento em que é
+ * atribuído — nunca recalculado depois disso, mesmo que o texto mude mais tarde). Únicos em todo
+ * o guião, não só dentro do slide — um bullet pode migrar de slide (`slideAlternativo`), por isso
+ * `DestaqueBulletCampo.bulletId` nunca precisa de saber em que slide o bullet está agora.
+ */
+export function atribuirIdsBullets(slides: Slide[]): Slide[] {
+  const idsUsados = new Set(slides.flatMap((s) => s.bullets.filter((b) => b.id).map((b) => b.id!)))
+  return slides.map((slide) => ({
+    ...slide,
+    bullets: slide.bullets.map((bullet) => {
+      if (bullet.id) return bullet
+      const base = slugificar(bullet.texto) || 'bullet'
+      let id = base
+      let sufixo = 2
+      while (idsUsados.has(id)) {
+        id = `${base}-${sufixo}`
+        sufixo += 1
+      }
+      idsUsados.add(id)
+      return { ...bullet, id }
+    }),
+  }))
 }
 
 function formatarNomes(

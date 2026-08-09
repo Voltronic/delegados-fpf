@@ -35,7 +35,7 @@ export function ModoApresentacao({
   const valoresCampos = useLiveQuery(() => db.valoresCampos.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const verificacoes = useLiveQuery(() => db.verificacoes.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
-  const destaquesBullet = useLiveQuery(() => db.destaquesBullet.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const destaquesBullet = useLiveQuery(() => db.destaquesBulletGuiao.where('guiaoId').equals(guiao.id).toArray(), [guiao.id])
   const inicioXRef = useRef<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -82,7 +82,7 @@ export function ModoApresentacao({
   // que têm muitos campos de uma vez.
   const camposVisiveis = atual.campos.filter((campo) => {
     const destaque = destaquesBullet.find((d) => d.campoId === campo.id)
-    return !destaque || destaque.numeroBullet === bulletAtivo + 1
+    return !destaque || destaque.bulletId === atual.bullets[bulletAtivo]?.id
   })
 
   function irPara(novoIndice: number) {

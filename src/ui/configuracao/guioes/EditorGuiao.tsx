@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { atualizarGuiao } from '@/adapters/storage/guioes'
-import { atribuirIdsSlides } from '@/domain/guiao'
+import { atribuirIdsBullets, atribuirIdsSlides } from '@/domain/guiao'
 import type { Guiao, Slide } from '@/domain/guiao'
 import { EditorSlide } from './EditorSlide'
 import { Button } from '@/components/ui/button'
@@ -31,7 +31,7 @@ export function EditorGuiao({ guiaoId, onVoltar }: EditorGuiaoProps) {
   useEffect(() => {
     if (!carregado && guiaoExistente) {
       setNome(guiaoExistente.nome)
-      setSlides(atribuirIdsSlides(guiaoExistente.slides))
+      setSlides(atribuirIdsBullets(atribuirIdsSlides(guiaoExistente.slides)))
       setCarregado(true)
     }
   }, [carregado, guiaoExistente])
@@ -65,7 +65,7 @@ export function EditorGuiao({ guiaoId, onVoltar }: EditorGuiaoProps) {
     setAGuardar(true)
     setErro(null)
     try {
-      const dados: Omit<Guiao, 'id' | 'desportoId'> = { nome: nome.trim(), slides }
+      const dados: Omit<Guiao, 'id' | 'desportoId'> = { nome: nome.trim(), slides: atribuirIdsBullets(slides) }
       await atualizarGuiao(guiaoId, dados)
       onVoltar()
     } catch (e) {

@@ -592,6 +592,34 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Desfaz o ponto anterior — pedido mal interpretado: "procedimento pós-jogo" não era um
+    // bullet da Reunião, era algo do ecrã de Pós-jogo em si, sem relação nenhuma com o guião
+    // ("não te pedi para criar um bullet point... não tem nada a ver com a reunião"). O bullet
+    // já tinha chegado a correr no dispositivo de teste (migrações nunca repetem, e a lista de
+    // migrações nunca se apaga — mesmo uma enganada fica registada), por isso a remoção também
+    // precisa de ser uma migração própria, não basta editar o seed.
+    id: '2026-08-09-desfazer-acompanhar-media',
+    aplicar: async () => {
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        const slide = guiao?.slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (!guiao || !slide) continue
+        const antes = slide.bullets.length
+        slide.bullets = slide.bullets.filter((b) => b.texto !== 'Acompanhar media')
+        if (slide.bullets.length !== antes) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (!slide) continue
+        const antes = slide.bullets.length
+        slide.bullets = slide.bullets.filter((b) => b.texto !== 'Acompanhar media')
+        if (slide.bullets.length !== antes) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

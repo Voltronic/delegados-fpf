@@ -109,6 +109,7 @@ export function CampoComNome({
         <InputValorCampo
           campo={campo}
           valor={valor}
+          jogoId={jogoId}
           opcoesDeCampo={opcoesDeCampo}
           onAlterar={(valor) => definirValorCampo(jogoId, campo.id, valor, equipa, nomeDe(equipa))}
           nomeEquipaVisitada={nomeEquipaVisitada}

@@ -243,6 +243,13 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { valor: { estado: 'entregue', motivo: null }, estado: 'preenchido' })).toBe(true)
   })
 
+  it('sim-nao-com-texto-se-nao: não exige motivo, sim não exige nada', () => {
+    const campo: Campo = { id: 'acompanhar-media', etiqueta: 'Acompanhar media', tipo: 'sim-nao-com-texto-se-nao' }
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao', motivo: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao', motivo: 'Sem media presente' }, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: { estado: 'sim', motivo: null }, estado: 'preenchido' })).toBe(true)
+  })
+
   it('obtido-com-jogador-treinador: obtido exige os 4 nomes, não obtido não exige nada', () => {
     const campo: Campo = { id: 'flash-interview', etiqueta: 'Flash interview', tipo: 'obtido-com-jogador-treinador' }
     expect(
@@ -416,6 +423,12 @@ describe('resumoValorCampo', () => {
     const campo: Campo = { id: 'pedir-trofeu', etiqueta: 'Pedir troféu', tipo: 'entregue-com-texto' }
     expect(resumoValorCampo(campo, { estado: 'entregue', motivo: null })).toBe('Entregue')
     expect(resumoValorCampo(campo, { estado: 'nao-entregue', motivo: 'Clube não tinha' })).toBe('Não entregue — Clube não tinha')
+  })
+
+  it('sim-nao-com-texto-se-nao: "Sim" ou "Não — <motivo>"', () => {
+    const campo: Campo = { id: 'acompanhar-media', etiqueta: 'Acompanhar media', tipo: 'sim-nao-com-texto-se-nao' }
+    expect(resumoValorCampo(campo, { estado: 'sim', motivo: null })).toBe('Sim')
+    expect(resumoValorCampo(campo, { estado: 'nao', motivo: 'Sem media presente' })).toBe('Não — Sem media presente')
   })
 
   it('obtido-com-jogador-treinador: "Obtido — <4 nomes>" ou "Não obtido"', () => {

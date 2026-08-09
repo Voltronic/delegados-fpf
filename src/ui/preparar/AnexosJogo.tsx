@@ -121,7 +121,7 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
   )
 }
 
-function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () => void }) {
+export function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
   const [aVerGrande, setAVerGrande] = useState(false)
   const ePdf = anexo.ficheiro.type === 'application/pdf'

@@ -11,9 +11,11 @@ import type {
   ValorSimNaoComJogadores,
   ValorSimNaoComNumero,
   ValorSimNaoComTexto,
+  ValorSimNaoComTextoSeNao,
   ValorSimNaoMalUsado,
   ValorSimReuniaoComNumero,
 } from '@/domain/campo'
+import { AnexosCampo } from './AnexosCampo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,6 +28,8 @@ interface InputValorCampoProps {
   campo: Campo
   valor: ValorCampo['valor'] | undefined
   onAlterar: (valor: ValorCampo['valor']) => void
+  /** Necessário só em `tipo: 'entregue-com-texto'` com `campo.maxAnexos` definido (`AnexosCampo`, novos anexos ficam ligados a este jogo). */
+  jogoId: string
   /** Só usado quando `campo.opcoesDeCampo` está definido — valores atuais desse outro campo. */
   opcoesDeCampo?: string[]
   /** Só usado em `tipo: 'mvp'`, para identificar a equipa do jogador pelo nome do clube. */
@@ -124,6 +128,7 @@ export function InputValorCampo({
   campo,
   valor,
   onAlterar,
+  jogoId,
   opcoesDeCampo,
   nomeEquipaVisitada = 'Visitada',
   nomeEquipaVisitante = 'Visitante',
@@ -620,10 +625,14 @@ export function InputValorCampo({
     }
 
     case 'entregue-com-texto': {
-      const vazio: { estado: 'entregue' | 'nao-entregue' | null; motivo: string | null } = { estado: null, motivo: null }
+      const vazio: { estado: 'entregue' | 'nao-entregue' | null; motivo: string | null; anexos: string[] | undefined } = {
+        estado: null,
+        motivo: null,
+        anexos: undefined,
+      }
       const atual = (valor as ValorEntregueComTexto | undefined) ?? vazio
       function alterarEstado(estado: 'entregue' | 'nao-entregue') {
-        onAlterar({ estado, motivo: estado === 'nao-entregue' ? atual.motivo : null })
+        onAlterar({ estado, motivo: estado === 'nao-entregue' ? atual.motivo : null, anexos: atual.anexos })
       }
       return (
         <div className="flex flex-col gap-2">
@@ -644,7 +653,43 @@ export function InputValorCampo({
             <Input
               placeholder="Motivo…"
               value={atual.motivo ?? ''}
-              onChange={(e) => onAlterar({ estado: 'nao-entregue', motivo: e.target.value })}
+              onChange={(e) => onAlterar({ estado: 'nao-entregue', motivo: e.target.value, anexos: atual.anexos })}
+            />
+          )}
+          {atual.estado === 'entregue' && !!campo.maxAnexos && (
+            <AnexosCampo
+              jogoId={jogoId}
+              etiquetaBase={campo.etiqueta}
+              anexoIds={atual.anexos ?? []}
+              max={campo.maxAnexos}
+              onAlterar={(anexos) => onAlterar({ estado: 'entregue', motivo: null, anexos })}
+            />
+          )}
+        </div>
+      )
+    }
+
+    case 'sim-nao-com-texto-se-nao': {
+      const vazio: { estado: 'sim' | 'nao' | null; motivo: string | null } = { estado: null, motivo: null }
+      const atual = (valor as ValorSimNaoComTextoSeNao | undefined) ?? vazio
+      function alterarEstado(estado: 'sim' | 'nao') {
+        onAlterar({ estado, motivo: estado === 'nao' ? atual.motivo : null })
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+          </div>
+          {atual.estado === 'nao' && (
+            <Input
+              placeholder="Motivo…"
+              value={atual.motivo ?? ''}
+              onChange={(e) => onAlterar({ estado: 'nao', motivo: e.target.value })}
             />
           )}
         </div>

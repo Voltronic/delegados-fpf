@@ -478,7 +478,8 @@
       "tipo": "entregue-com-texto",
       "momento": "pre",
       "universal": true,
-      "ordem": 3
+      "ordem": 3,
+      "maxAnexos": 2
     },
     {
       "id": "combinar-flash-superflash",
@@ -501,7 +502,7 @@
     {
       "id": "acompanhar-media",
       "etiqueta": "Acompanhar media",
-      "tipo": "sim-nao",
+      "tipo": "sim-nao-com-texto-se-nao",
       "momento": "pos",
       "universal": true,
       "ordem": 6,
@@ -510,7 +511,7 @@
     {
       "id": "acompanhar-controlo-antidopagem",
       "etiqueta": "Acompanhar controlo antidopagem",
-      "tipo": "sim-nao",
+      "tipo": "sim-nao-com-texto-se-nao",
       "momento": "pos",
       "universal": true,
       "ordem": 7,

@@ -620,6 +620,33 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // "Acompanhar media" e "Acompanhar controlo antidopagem" (pontos 147/153) passam de `sim-nao`
+    // simples a `sim-nao-com-texto-se-nao` (pede o motivo quando a resposta é "Não"); "Pedir/Enviar
+    // lineups" ganha `maxAnexos: 2` (fotografias/documentos comprovativos quando "Entregue"). Estes
+    // três campos já estavam semeados neste dispositivo (`db.campos` usa semeadura por linha, que
+    // nunca atualiza uma linha já existente) — sem esta migração, o novo comportamento só chegava a
+    // instalações de raiz. Não toca em `db.valoresCampos` já gravados (nenhum uso real ainda,
+    // testado ao vivo só nesta sessão) — se algum jogo já tiver "Acompanhar media" respondido como
+    // `true`/`false` (o formato antigo), o campo mostra-se por responder outra vez, nunca rebenta.
+    id: '2026-08-09-tipo-campos-motivo-anexos',
+    aplicar: async () => {
+      const acompanharMedia = await db.campos.get('acompanhar-media')
+      if (acompanharMedia && acompanharMedia.tipo !== 'sim-nao-com-texto-se-nao') {
+        await db.campos.update('acompanhar-media', { tipo: 'sim-nao-com-texto-se-nao' })
+      }
+
+      const acompanharAntidopagem = await db.campos.get('acompanhar-controlo-antidopagem')
+      if (acompanharAntidopagem && acompanharAntidopagem.tipo !== 'sim-nao-com-texto-se-nao') {
+        await db.campos.update('acompanhar-controlo-antidopagem', { tipo: 'sim-nao-com-texto-se-nao' })
+      }
+
+      const lineups = await db.campos.get('pedir-enviar-lineups')
+      if (lineups && lineups.maxAnexos !== 2) {
+        await db.campos.update('pedir-enviar-lineups', { maxAnexos: 2 })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

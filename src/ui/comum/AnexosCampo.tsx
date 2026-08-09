@@ -1,0 +1,104 @@
+import { useRef, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '@/adapters/storage/db'
+import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
+import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
+import { MiniaturaAnexo } from '@/ui/preparar/AnexosJogo'
+import { useConfirmarEliminar } from './useConfirmarEliminar'
+import { Button } from '@/components/ui/button'
+import { Camera, FileText, ImagePlus } from 'lucide-react'
+
+interface AnexosCampoProps {
+  jogoId: string
+  /** Etiqueta base do anexo (ex.: a etiqueta do campo) — com um número a seguir quando há mais do que um. */
+  etiquetaBase: string
+  anexoIds: string[]
+  max: number
+  onAlterar: (anexoIds: string[]) => void
+}
+
+/**
+ * Fotografias ou documentos anexados à resposta de UM campo específico (ex.: comprovativo de
+ * lineups entregues) — reaproveita a mesma tabela `db.anexos` dos documentos gerais do jogo
+ * (`AnexosJogo.tsx`), só limitada a `max` entradas e sem etiqueta livre (gerada automaticamente).
+ */
+export function AnexosCampo({ jogoId, etiquetaBase, anexoIds, max, onAlterar }: AnexosCampoProps) {
+  const anexos = useLiveQuery(
+    () => db.anexos.where('id').anyOf(anexoIds.length > 0 ? anexoIds : ['__nenhum__']).toArray(),
+    [anexoIds],
+  )
+  const inputPdfRef = useRef<HTMLInputElement>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>(
+    async (anexoId) => {
+      await eliminarAnexo(anexoId)
+      onAlterar(anexoIds.filter((id) => id !== anexoId))
+    },
+    { titulo: 'Eliminar anexo?' },
+  )
+
+  const cheio = anexoIds.length >= max
+
+  async function adicionar(ficheiro: Blob) {
+    setErro(null)
+    try {
+      const etiqueta = anexoIds.length > 0 ? `${etiquetaBase} ${anexoIds.length + 1}` : etiquetaBase
+      const id = await adicionarAnexo(jogoId, etiqueta, ficheiro)
+      onAlterar([...anexoIds, id])
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível adicionar o anexo')
+    }
+  }
+
+  async function adicionarFoto(origem: 'camara' | 'galeria') {
+    try {
+      const blob = origem === 'camara' ? await capturarFotoComCamara() : await escolherFotoDaGaleria()
+      await adicionar(blob)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível obter a foto')
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {!cheio && (
+        <>
+          <input
+            ref={inputPdfRef}
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={(e) => {
+              const ficheiro = e.target.files?.[0]
+              e.target.value = ''
+              if (ficheiro) adicionar(ficheiro)
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => adicionarFoto('camara')} className="gap-1">
+              <Camera className="size-4" />
+              Câmara
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => adicionarFoto('galeria')} className="gap-1">
+              <ImagePlus className="size-4" />
+              Galeria
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => inputPdfRef.current?.click()} className="gap-1">
+              <FileText className="size-4" />
+              PDF
+            </Button>
+          </div>
+        </>
+      )}
+      {erro && <p className="text-destructive text-sm">{erro}</p>}
+      {anexos && anexos.length > 0 && (
+        <div className="flex flex-wrap gap-3">
+          {anexos.map((anexo) => (
+            <MiniaturaAnexo key={anexo.id} anexo={anexo} onEliminar={() => pedirConfirmacao(anexo.id)} />
+          ))}
+        </div>
+      )}
+      {dialogo}
+    </div>
+  )
+}

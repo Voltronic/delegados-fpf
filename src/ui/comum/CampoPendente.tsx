@@ -82,6 +82,7 @@ function LinhaPendente({
       <InputValorCampo
         campo={campo}
         valor={valor}
+        jogoId={jogoId}
         opcoesDeCampo={opcoesDeCampo}
         onAlterar={alterarValor}
         nomeEquipaVisitada={nomeEquipaVisitada}

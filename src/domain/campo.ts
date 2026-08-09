@@ -39,6 +39,8 @@ export type TipoCampo =
   | 'combinado-nao-combinado'
   /** Obtido/Não obtido — como `sim-nao-com-jogadores`, mas com jogador + treinador de cada equipa (não 2 jogadores), revelados juntos quando Obtido (ex.: quem vai à Flash interview). */
   | 'obtido-com-jogador-treinador'
+  /** Como `entregue-com-texto`, mas com rótulos "Sim"/"Não" em vez de "Entregue"/"Não entregue" (ex.: Acompanhar media — o motivo de não ter sido feito só faz sentido quando "Não"). */
+  | 'sim-nao-com-texto-se-nao'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -85,6 +87,13 @@ export interface Campo {
    * MVP" fosse "Não", o que nunca foi pedido — só a aparição como Procedimento deve depender disso).
    */
   condicaoUniversal?: ReferenciaCondicao
+  /**
+   * Só faz sentido em campos `tipo: 'entregue-com-texto'` — quantas fotografias ou documentos
+   * (`AnexosCampo`, reaproveita `db.anexos`) podem ser anexados à resposta quando "Entregue" (ex.:
+   * comprovativo de lineups entregues). Sem isto (undefined/0), nenhuma capacidade de anexar —
+   * pedido explícito só para "Pedir/Enviar lineups", não para todos os campos deste tipo.
+   */
+  maxAnexos?: number
 }
 
 /**
@@ -195,9 +204,20 @@ export interface ValorObtidoComJogadorTreinador {
   treinadorVisitante: string | null
 }
 
-/** Valor de um campo `tipo: 'entregue-com-texto'` — `motivo` só faz sentido (e só é exigido) com `estado: 'nao-entregue'`. */
+/**
+ * Valor de um campo `tipo: 'entregue-com-texto'` — `motivo` só faz sentido (e só é exigido) com
+ * `estado: 'nao-entregue'`. `anexos` (ids de `db.anexos`) só faz sentido com `estado: 'entregue'`
+ * e só em campos com `Campo.maxAnexos` definido (ex.: comprovativo de lineups entregues).
+ */
 export interface ValorEntregueComTexto {
   estado: 'entregue' | 'nao-entregue'
+  motivo: string | null
+  anexos?: string[]
+}
+
+/** Valor de um campo `tipo: 'sim-nao-com-texto-se-nao'` — `motivo` só faz sentido (e só é exigido) com `estado: 'nao'`. */
+export interface ValorSimNaoComTextoSeNao {
+  estado: 'sim' | 'nao'
   motivo: string | null
 }
 
@@ -249,6 +269,7 @@ export interface ValorCampo {
     | ValorSimNaoComJogadores
     | ValorEntregueComTexto
     | ValorObtidoComJogadorTreinador
+    | ValorSimNaoComTextoSeNao
     | null
   nome?: string
   estado: EstadoValorCampo
@@ -329,6 +350,10 @@ export function valorComEstado(campo: Campo, valorAtual: ValorCampo['valor'] | u
   }
   if (campo.tipo === 'sim-nao-com-texto') {
     const atual = (valorAtual as ValorSimNaoComTexto | null) ?? { estado: 'nao', texto: null }
+    return { ...atual, estado }
+  }
+  if (campo.tipo === 'sim-nao-com-texto-se-nao') {
+    const atual = (valorAtual as ValorSimNaoComTextoSeNao | null) ?? { estado: 'nao', motivo: null }
     return { ...atual, estado }
   }
   if (campo.tipo === 'sim-nao-com-numero') {
@@ -448,6 +473,12 @@ export function valorTemConteudo(
     if (valor.estado === 'nao-entregue') return !!valor.motivo?.trim()
     return valor.estado === 'entregue'
   }
+  if (campo.tipo === 'sim-nao-com-texto-se-nao') {
+    const valor = v.valor as ValorSimNaoComTextoSeNao | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'nao') return !!valor.motivo?.trim()
+    return valor.estado === 'sim'
+  }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const valor = v.valor as ValorObtidoComJogadorTreinador | null
     if (!valor || typeof valor !== 'object') return false
@@ -484,6 +515,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
   'entregue-com-texto',
   'combinado-nao-combinado',
   'obtido-com-jogador-treinador',
+  'sim-nao-com-texto-se-nao',
 ]
 
 /**
@@ -534,6 +566,10 @@ export function resumoValorCampo(campo: Campo, valor: ValorCampo['valor'] | unde
   if (campo.tipo === 'entregue-com-texto') {
     const v = valor as ValorEntregueComTexto
     return v.estado === 'entregue' ? 'Entregue' : `Não entregue — ${v.motivo ?? ''}`
+  }
+  if (campo.tipo === 'sim-nao-com-texto-se-nao') {
+    const v = valor as ValorSimNaoComTextoSeNao
+    return v.estado === 'sim' ? 'Sim' : `Não — ${v.motivo ?? ''}`
   }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const v = valor as ValorObtidoComJogadorTreinador

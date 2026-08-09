@@ -225,29 +225,34 @@ export async function pausarRelogioJogo(jogoId: string): Promise<void> {
  * Auto-recuperação: um jogo já iniciado devia ter sempre `periodoAtualId` definido, mas um bug
  * em `reiniciarRelogioJogo` (corrigido a par disto) podia deixá-lo `undefined` — nesse caso
  * "Continuar" não fazia mesmo nada, em silêncio (testado ao vivo, reportado como "às vezes clico
- * e não faz nada"). Em vez de voltar a falhar em silêncio para jogos já afetados, escolhe o
- * primeiro período do desporto/competição.
+ * e não faz nada"). Este caso arranca o período do zero, agora mesmo — nunca creditar a
+ * `pausaMs` (o tempo desde `relogioParadoEm`, potencialmente horas, herdado de antes do bug) a um
+ * período que está só agora a começar: fazia o relógio ficar preso a 0:00 até decorrer, a sério,
+ * esse tempo todo outra vez (testado ao vivo, reportado logo a seguir à correção anterior).
  */
 export async function retomarRelogioJogo(jogoId: string): Promise<void> {
   const jogo = await db.jogos.get(jogoId)
   if (!jogo?.relogioParadoEm) return
+  const agora = new Date()
 
-  let periodoId = jogo.periodoAtualId
-  let periodosIniciadosEm = jogo.periodosIniciadosEm
-  if (!periodoId) {
+  if (!jogo.periodoAtualId) {
     const competicao = await db.competicoes.get(jogo.competicaoId)
     const desporto = competicao && (await db.desportos.get(competicao.desportoId))
     const primeiroSegmento = desporto && competicao ? segmentosJogo(desporto, competicao)[0] : undefined
     if (!primeiroSegmento) return
-    periodoId = primeiroSegmento.id
-    periodosIniciadosEm = { ...periodosIniciadosEm, [periodoId]: new Date().toISOString() }
+    await db.jogos.update(jogoId, {
+      periodoAtualId: primeiroSegmento.id,
+      periodosIniciadosEm: { ...jogo.periodosIniciadosEm, [primeiroSegmento.id]: agora.toISOString() },
+      pausasAcumuladasMs: { ...jogo.pausasAcumuladasMs, [primeiroSegmento.id]: 0 },
+      relogioParadoEm: undefined,
+      atualizadoEm: agora.toISOString(),
+    })
+    return
   }
 
-  const agora = new Date()
+  const periodoId = jogo.periodoAtualId
   const pausaMs = agora.getTime() - new Date(jogo.relogioParadoEm).getTime()
   await db.jogos.update(jogoId, {
-    periodoAtualId: periodoId,
-    periodosIniciadosEm,
     relogioParadoEm: undefined,
     pausasAcumuladasMs: {
       ...jogo.pausasAcumuladasMs,

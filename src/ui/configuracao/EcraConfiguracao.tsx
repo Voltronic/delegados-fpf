@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Clipboard } from '@capacitor/clipboard'
+import { db } from '@/adapters/storage/db'
 import logoFpf from '@/assets/fpf-logo.png'
 import { ListaDesportos } from './desportos/ListaDesportos'
 import { ListaCondicoes } from './condicoes/ListaCondicoes'
@@ -7,7 +8,7 @@ import { ListaCampos } from './campos/ListaCampos'
 import { ListaCompeticoes } from './competicoes/ListaCompeticoes'
 import { ListaGuioes } from './guioes/ListaGuioes'
 import { ListaConfiguracoesRelatorio } from './frases/ListaConfiguracoesRelatorio'
-import { exportarConfiguracao, textoConfiguracao } from '@/adapters/ficheiros/dfpfconf'
+import { exportarConfiguracao } from '@/adapters/ficheiros/dfpfconf'
 import { EcraImportarConfiguracao } from '@/ui/importar/EcraImportarConfiguracao'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -34,15 +35,17 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
     }
   }
 
-  // Plugin nativo (`@capacitor/clipboard`), não `navigator.clipboard.writeText` — testado ao vivo,
-  // reportado como "falha ao copiar". A API web exige um gesto do utilizador ainda "fresco" no
-  // momento da chamada; `textoConfiguracao()` lê várias tabelas e converte Blobs para base64
-  // primeiro, e por essa altura o Android já não considera o clique recente o suficiente. O
-  // plugin fala diretamente com o `ClipboardManager` do Android, sem essa restrição.
+  // TEMPORÁRIO — só para extrair as associações campo→bullet já configuradas neste dispositivo e
+  // as gravar como valores por omissão no seed. Copiar o `.dfpfconf` completo (ponto 149) falhava
+  // mesmo com o plugin nativo (ponto 150): a área de transferência do Android tem um limite de
+  // tamanho (~1MB) e o pacote completo inclui documentos/regulamentos em base64, que o ultrapassa
+  // facilmente — testado ao vivo, reportado como "check verde mas falha ao copiar" (a escrita no
+  // clipboard falha ao nível do sistema, sem o plugin conseguir detetar isso). Este botão volta a
+  // "Partilhar configuração" (`textoConfiguracao`) assim que os dados tiverem sido extraídos.
   async function copiarConfiguracao() {
     setErroPartilha(null)
     try {
-      await Clipboard.write({ string: await textoConfiguracao() })
+      await Clipboard.write({ string: JSON.stringify(await db.destaquesBulletGuiao.toArray()) })
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2000)
     } catch (e) {

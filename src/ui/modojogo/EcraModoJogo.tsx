@@ -13,7 +13,7 @@ import {
 } from '@/adapters/storage/jogos'
 import { segmentosJogo } from '@/domain/jogo'
 import { formatarDataHora } from '@/domain/formatacao'
-import { formatarMinuto, formatarRelogioJogo, segundosDerivados, tempoLimiteAtingido } from '@/domain/relogio'
+import { formatarMinuto, formatarMinutoJogo, formatarRelogioJogo, segundosDerivados, tempoLimiteAtingido } from '@/domain/relogio'
 import {
   atualizarServicoPrimeiroPlano,
   garantirPermissaoNotificacoes,
@@ -89,7 +89,9 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const segundos = cronometroAutomatico
     ? segundosDerivados(jogo?.periodoAtualId, jogo?.periodosIniciadosEm, segmentos, agoraEfetivo, jogo?.pausasAcumuladasMs)
     : null
-  const minuto = segundos === null ? null : Math.floor(segundos / 60)
+  // Minuto a registar (notificação, registo de eventos) — nunca "M:SS", sempre a convenção do
+  // futebol (0:00 a 0:59 é o 1', não o 0'; ver `formatarMinutoJogo`).
+  const minutoAtual = segundos === null ? '' : formatarMinutoJogo(segundos, segmentos, jogo?.periodoAtualId)
 
   // Foreground service ligado ao jogo real: arranca sempre que este ecrã é montado com o jogo já
   // iniciado (cobre tanto o clique em "Iniciar" como reabrir o jogo depois de a app ter sido
@@ -108,7 +110,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
       try {
         const permitido = await garantirPermissaoNotificacoes()
         if (!permitido || cancelado) return
-        await iniciarServicoPrimeiroPlano(formatarMinuto(minuto ?? 0))
+        await iniciarServicoPrimeiroPlano(minutoAtual || formatarMinuto(1))
       } catch (e) {
         console.error('Falha ao iniciar o serviço de primeiro plano', e)
       }
@@ -116,14 +118,14 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     return () => {
       cancelado = true
     }
-    // `minuto` fica de fora de propósito: só isto arranca o serviço (uma vez), a atualização a
-    // cada segundo é o efeito seguinte — repetir este aqui reiniciava o serviço a cada tick.
+    // `minutoAtual` fica de fora de propósito: só isto arranca o serviço (uma vez), a atualização
+    // a cada segundo é o efeito seguinte — repetir este aqui reiniciava o serviço a cada tick.
   }, [servicoAtivo, cronometroAutomatico])
 
   useEffect(() => {
-    if (!emJogo || !cronometroAutomatico || minuto === null || !servicoPrimeiroPlanoDisponivel()) return
-    atualizarServicoPrimeiroPlano(formatarMinuto(minuto)).catch(() => {})
-  }, [minuto, emJogo, cronometroAutomatico])
+    if (!emJogo || !cronometroAutomatico || !minutoAtual || !servicoPrimeiroPlanoDisponivel()) return
+    atualizarServicoPrimeiroPlano(minutoAtual).catch(() => {})
+  }, [minutoAtual, emJogo, cronometroAutomatico])
 
   if (!jogo || !competicao || !desporto) return null
 
@@ -292,7 +294,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
         <RegistoEventos
           jogoId={jogoId}
           tiposEvento={desporto.tiposEvento}
-          tempoAtual={tempoAtual}
+          tempoAtual={minutoAtual}
           periodoAtualId={jogo.periodoAtualId}
           nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}

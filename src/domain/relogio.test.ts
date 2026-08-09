@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatarMinuto,
+  formatarMinutoJogo,
   formatarRelogioJogo,
   formatarTempo,
   inicioAjustado,
@@ -152,6 +153,44 @@ describe('formatarRelogioJogo', () => {
 
   it('período desconhecido: cai para o total corrido normal', () => {
     expect(formatarRelogioJogo(90, segmentos, 'inexistente')).toBe('1:30')
+  })
+})
+
+describe('formatarMinutoJogo', () => {
+  const segmentos: SegmentoJogo[] = [
+    { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+    { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    { id: 'prolongamento', etiqueta: 'Prolongamento' },
+  ]
+
+  it('dos 0:00 aos 0:59 é o 1.º minuto, nunca o "minuto 0" — arredonda sempre para cima', () => {
+    expect(formatarMinutoJogo(0, segmentos, '1parte')).toBe("1'")
+    expect(formatarMinutoJogo(5, segmentos, '1parte')).toBe("1'")
+    expect(formatarMinutoJogo(59, segmentos, '1parte')).toBe("1'")
+    expect(formatarMinutoJogo(60, segmentos, '1parte')).toBe("2'")
+  })
+
+  it('exatamente ao fim do tempo nominal, ainda mostra o minuto nominal (não entrou em desconto)', () => {
+    expect(formatarMinutoJogo(45 * 60, segmentos, '1parte')).toBe("45'")
+    expect(formatarMinutoJogo(45 * 60 - 1, segmentos, '1parte')).toBe("45'")
+  })
+
+  it('passado o fim nominal da 1.ª parte, mostra 45+desconto', () => {
+    expect(formatarMinutoJogo(45 * 60 + 1, segmentos, '1parte')).toBe("45+1'")
+    expect(formatarMinutoJogo(45 * 60 + 60, segmentos, '1parte')).toBe("45+2'")
+  })
+
+  it('passado o fim nominal da 2.ª parte (cumulativo 90), mostra 90+desconto', () => {
+    expect(formatarMinutoJogo(90 * 60 + 30, segmentos, '2parte')).toBe("90+1'")
+    expect(formatarMinutoJogo(91 * 60 + 1, segmentos, '2parte')).toBe("90+2'")
+  })
+
+  it('período sem duracaoMin (prolongamento): nunca entra em desconto, mostra sempre o minuto corrido', () => {
+    expect(formatarMinutoJogo(200 * 60, segmentos, 'prolongamento')).toBe("201'")
+  })
+
+  it('período desconhecido: cai para o minuto corrido normal', () => {
+    expect(formatarMinutoJogo(90, segmentos, 'inexistente')).toBe("2'")
   })
 })
 

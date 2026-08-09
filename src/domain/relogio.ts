@@ -65,6 +65,28 @@ export function formatarRelogioJogo(
 }
 
 /**
+ * Minuto a registar (registo de eventos, notificação) — nunca "M:SS", só o minuto, e sempre pela
+ * convenção do futebol: dos 0:00 aos 0:59 é o minuto 1', dos 1:00 aos 1:59 é o 2', e por aí fora
+ * (arredonda sempre para cima, nunca para baixo — o segundo 0:00 já pertence ao 1.º minuto a
+ * decorrer, não a um "minuto 0" que não existe nesta notação). Mesma notação de desconto que
+ * `formatarRelogioJogo` ("45+2'", nunca um total corrido tipo "47'"), incluindo a mesma fronteira
+ * exata no fim nominal (45:00 mostra "45'", só 45:01 em diante entra em "45+1'").
+ */
+export function formatarMinutoJogo(totalSegundos: number, segmentos: SegmentoJogo[], periodoAtualId: string | undefined): string {
+  const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
+  if (indiceAtual === -1) return formatarMinuto(Math.floor(totalSegundos / 60) + 1)
+  const segmento = segmentos[indiceAtual]!
+  if (segmento.duracaoMin === undefined) return formatarMinuto(Math.floor(totalSegundos / 60) + 1)
+  const minutosNominaisAteAoFim = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0), 0) + segmento.duracaoMin
+  const segundosNominaisAteAoFim = minutosNominaisAteAoFim * 60
+  if (totalSegundos <= segundosNominaisAteAoFim) {
+    return formatarMinuto(Math.min(Math.floor(totalSegundos / 60) + 1, minutosNominaisAteAoFim))
+  }
+  const descontoMinuto = Math.floor((totalSegundos - segundosNominaisAteAoFim) / 60) + 1
+  return `${minutosNominaisAteAoFim}+${descontoMinuto}'`
+}
+
+/**
  * Verdadeiro só quando o período atual tem `duracaoMin` e o tempo decorrido NESSE período (não o
  * total acumulado com os anteriores) já o atingiu ou ultrapassou — usado para decidir se "Parar
  * relógio" pede confirmação (parar antes do tempo limite de uma parte é fora do normal). Períodos

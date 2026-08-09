@@ -31,6 +31,16 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
 
   return (
     <div className="flex flex-col gap-3">
+      {desporto?.registaEventos && competicao && (
+        <ControloDisciplina
+          jogoId={jogoId}
+          tiposEvento={desporto.tiposEvento}
+          segmentos={segmentosJogo(desporto, competicao)}
+          nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
+          nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
+        />
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>{fechado ? 'Terminado' : 'Pós-jogo'}</CardTitle>
@@ -54,16 +64,6 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
           )}
         </CardContent>
       </Card>
-
-      {desporto?.registaEventos && competicao && (
-        <ControloDisciplina
-          jogoId={jogoId}
-          tiposEvento={desporto.tiposEvento}
-          segmentos={segmentosJogo(desporto, competicao)}
-          nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
-          nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
-        />
-      )}
     </div>
   )
 }

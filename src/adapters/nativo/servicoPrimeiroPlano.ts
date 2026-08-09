@@ -24,29 +24,48 @@ export async function garantirPermissaoNotificacoes(): Promise<boolean> {
 // desta app aberta é que arranca o serviço a sério — todas as seguintes (reabrir o mesmo jogo,
 // trocar de jogo) só atualizam a notificação já ativa, que nunca passa por stop+start.
 let servicoArrancadoNestaSessao = false
+// Guarda a promessa do arranque em curso — sem isto, duas chamadas próximas no tempo (ex.: trocar
+// de separador logo a seguir a "Iniciar jogo", antes da 1.ª chamada terminar) liam as duas
+// `servicoArrancadoNestaSessao` ainda a `false` (só passa a `true` depois do `await` terminar) e
+// arrancavam o serviço nativo em simultâneo — o mesmo crash que isto tudo tenta evitar. Testado ao
+// vivo, reportado como "às vezes rebenta ao arrancar o tempo".
+let arranquePendente: Promise<void> | null = null
 
 export async function iniciarServicoPrimeiroPlano(minutoTexto: string): Promise<void> {
   if (servicoArrancadoNestaSessao) {
     await atualizarServicoPrimeiroPlano(minutoTexto)
     return
   }
+  if (arranquePendente) {
+    await arranquePendente
+    await atualizarServicoPrimeiroPlano(minutoTexto)
+    return
+  }
 
-  await ForegroundService.createNotificationChannel({
-    id: ID_CANAL,
-    name: 'Jogo em curso',
-    description: 'Minuto do jogo em curso, sempre visível enquanto a app regista eventos.',
-    importance: Importance.Low,
-  })
+  arranquePendente = (async () => {
+    await ForegroundService.createNotificationChannel({
+      id: ID_CANAL,
+      name: 'Jogo em curso',
+      description: 'Minuto do jogo em curso, sempre visível enquanto a app regista eventos.',
+      importance: Importance.Low,
+    })
 
-  await ForegroundService.startForegroundService({
-    id: ID_NOTIFICACAO,
-    notificationChannelId: ID_CANAL,
-    title: 'Delegado FPF — jogo em curso',
-    body: minutoTexto,
-    smallIcon: 'ic_stat_relogio',
-    silent: true,
-  })
-  servicoArrancadoNestaSessao = true
+    await ForegroundService.startForegroundService({
+      id: ID_NOTIFICACAO,
+      notificationChannelId: ID_CANAL,
+      title: 'Delegado FPF — jogo em curso',
+      body: minutoTexto,
+      smallIcon: 'ic_stat_relogio',
+      silent: true,
+    })
+    servicoArrancadoNestaSessao = true
+  })()
+
+  try {
+    await arranquePendente
+  } finally {
+    arranquePendente = null
+  }
 }
 
 export async function atualizarServicoPrimeiroPlano(minutoTexto: string): Promise<void> {

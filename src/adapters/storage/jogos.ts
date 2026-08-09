@@ -291,13 +291,22 @@ export async function ajustarRelogioJogo(jogoId: string, novoTotalSegundos: numb
  * `periodoAtualId` (nunca `undefined`) — punha-o a `undefined` antes, o que deixava "Continuar"
  * sem período nenhum para retomar (silenciosamente sem efeito, testado ao vivo); reiniciar o
  * relógio é sobre o TEMPO, não sobre esquecer que período estava selecionado.
+ *
+ * O período atual recomeça já, agora mesmo (timestamp fresco) — sem isto, o relógio ficava sem
+ * `periodosIniciadosEm[periodoAtualId]` nenhum, e como o ecrã continua a mostrar "em jogo" (nunca
+ * pausado por isto), `segundosDerivados` devolvia sempre `null` e o relógio desaparecia por
+ * completo do ecrã, sem forma de o voltar a arrancar (o botão do período já selecionado não faz
+ * nada ao voltar a tocar-lhe — testado ao vivo, reportado logo a seguir à correção anterior).
  */
 export async function reiniciarRelogioJogo(jogoId: string): Promise<void> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
+  const agora = new Date().toISOString()
   await db.jogos.update(jogoId, {
-    periodosIniciadosEm: {},
+    periodosIniciadosEm: jogo.periodoAtualId ? { [jogo.periodoAtualId]: agora } : {},
     pausasAcumuladasMs: {},
     relogioParadoEm: undefined,
-    atualizadoEm: new Date().toISOString(),
+    atualizadoEm: agora,
   })
 }
 

@@ -1,19 +1,20 @@
-import type {
-  Campo,
-  EstadoSimNaoMalUsado,
-  ValorAssistencia,
-  ValorCampo,
-  ValorEntregueComTexto,
-  ValorMediaLocal,
-  ValorMvp,
-  ValorObtidoComJogadorTreinador,
-  ValorPoliciamento,
-  ValorSimNaoComJogadores,
-  ValorSimNaoComNumero,
-  ValorSimNaoComTexto,
-  ValorSimNaoComTextoSeNao,
-  ValorSimNaoMalUsado,
-  ValorSimReuniaoComNumero,
+import {
+  valorTemConteudo,
+  type Campo,
+  type EstadoSimNaoMalUsado,
+  type ValorAssistencia,
+  type ValorCampo,
+  type ValorEntregueComTexto,
+  type ValorMediaLocal,
+  type ValorMvp,
+  type ValorObtidoComJogadorTreinador,
+  type ValorPoliciamento,
+  type ValorSimNaoComJogadores,
+  type ValorSimNaoComNumero,
+  type ValorSimNaoComTexto,
+  type ValorSimNaoComTextoSeNao,
+  type ValorSimNaoMalUsado,
+  type ValorSimReuniaoComNumero,
 } from '@/domain/campo'
 import { AnexosCampo } from './AnexosCampo'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,16 @@ interface InputValorCampoProps {
   /** Só usado em `tipo: 'mvp'`, para identificar a equipa do jogador pelo nome do clube. */
   nomeEquipaVisitada?: string
   nomeEquipaVisitante?: string
+}
+
+/**
+ * Aviso genérico para quando escolher uma opção (Sim/Anomalia/Entregue/...) revela um campo extra
+ * obrigatório e esse campo ainda não está preenchido — mesma frase já usada em `CampoPendente.tsx`
+ * ao tentar gravar, aqui mostrado em tempo real, em qualquer sítio onde este componente apareça
+ * (painel de Pendentes e ecrãs de Reunião), não só ao gravar.
+ */
+function AvisoCampoIncompleto() {
+  return <p className="text-destructive text-sm">Falta preencher informação obrigatória deste campo.</p>
 }
 
 interface ListaDeValoresProps {
@@ -215,12 +226,15 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'mal-usado' && (
-            <Textarea
-              placeholder="Descreve a situação…"
-              value={atual.descricao ?? ''}
-              onChange={(e) => onAlterar({ estado: 'mal-usado', descricao: e.target.value })}
-              className="text-sm"
-            />
+            <div className="flex flex-col gap-1">
+              <Textarea
+                placeholder="Descreve a situação…"
+                value={atual.descricao ?? ''}
+                onChange={(e) => onAlterar({ estado: 'mal-usado', descricao: e.target.value })}
+                className="text-sm"
+              />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
           )}
         </div>
       )
@@ -243,11 +257,14 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'sim' && (
-            <Input
-              placeholder={campo.descricao || 'Detalhe…'}
-              value={atual.texto ?? ''}
-              onChange={(e) => onAlterar({ estado: 'sim', texto: e.target.value })}
-            />
+            <div className="flex flex-col gap-1">
+              <Input
+                placeholder={campo.descricao || 'Detalhe…'}
+                value={atual.texto ?? ''}
+                onChange={(e) => onAlterar({ estado: 'sim', texto: e.target.value })}
+              />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
           )}
         </div>
       )
@@ -270,12 +287,15 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'sim' && (
-            <Input
-              type="number"
-              placeholder={campo.descricao || 'Detalhe…'}
-              value={atual.numero === null ? '' : atual.numero}
-              onChange={(e) => onAlterar({ estado: 'sim', numero: e.target.value === '' ? null : Number(e.target.value) })}
-            />
+            <div className="flex flex-col gap-1">
+              <Input
+                type="number"
+                placeholder={campo.descricao || 'Detalhe…'}
+                value={atual.numero === null ? '' : atual.numero}
+                onChange={(e) => onAlterar({ estado: 'sim', numero: e.target.value === '' ? null : Number(e.target.value) })}
+              />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
           )}
         </div>
       )
@@ -298,12 +318,15 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'sim' && (
-            <Input
-              type="number"
-              placeholder={campo.descricao || 'Detalhe…'}
-              value={atual.numero === null ? '' : atual.numero}
-              onChange={(e) => onAlterar({ estado: 'sim', numero: e.target.value === '' ? null : Number(e.target.value) })}
-            />
+            <div className="flex flex-col gap-1">
+              <Input
+                type="number"
+                placeholder={campo.descricao || 'Detalhe…'}
+                value={atual.numero === null ? '' : atual.numero}
+                onChange={(e) => onAlterar({ estado: 'sim', numero: e.target.value === '' ? null : Number(e.target.value) })}
+              />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
           )}
         </div>
       )
@@ -363,6 +386,7 @@ export function InputValorCampo({
                   }
                 />
               </div>
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
             </div>
           )}
         </div>
@@ -401,6 +425,7 @@ export function InputValorCampo({
                 value={atual.local ?? ''}
                 onChange={(e) => onAlterar({ estado: 'sim', media: atual.media, local: e.target.value })}
               />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
             </div>
           )}
         </div>
@@ -446,6 +471,7 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'sim' && (
+            <>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <span className="text-muted-foreground text-xs">{nomeEquipaVisitada} — jogador 1</span>
@@ -508,6 +534,8 @@ export function InputValorCampo({
                 />
               </div>
             </div>
+            {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </>
           )}
         </div>
       )
@@ -557,6 +585,7 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'obtido' && (
+            <>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <span className="text-muted-foreground text-xs">{nomeEquipaVisitada} — Jogador</span>
@@ -619,6 +648,8 @@ export function InputValorCampo({
                 />
               </div>
             </div>
+            {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </>
           )}
         </div>
       )
@@ -650,11 +681,14 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'nao-entregue' && (
-            <Input
-              placeholder="Motivo…"
-              value={atual.motivo ?? ''}
-              onChange={(e) => onAlterar({ estado: 'nao-entregue', motivo: e.target.value, anexos: atual.anexos })}
-            />
+            <div className="flex flex-col gap-1">
+              <Input
+                placeholder="Motivo…"
+                value={atual.motivo ?? ''}
+                onChange={(e) => onAlterar({ estado: 'nao-entregue', motivo: e.target.value, anexos: atual.anexos })}
+              />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
           )}
           {atual.estado === 'entregue' && !!campo.maxAnexos && (
             <AnexosCampo
@@ -686,11 +720,14 @@ export function InputValorCampo({
             </Button>
           </div>
           {atual.estado === 'nao' && (
-            <Input
-              placeholder="Motivo…"
-              value={atual.motivo ?? ''}
-              onChange={(e) => onAlterar({ estado: 'nao', motivo: e.target.value })}
-            />
+            <div className="flex flex-col gap-1">
+              <Input
+                placeholder="Motivo…"
+                value={atual.motivo ?? ''}
+                onChange={(e) => onAlterar({ estado: 'nao', motivo: e.target.value })}
+              />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
           )}
         </div>
       )
@@ -850,7 +887,12 @@ export function InputValorCampo({
                 Não recebido
               </Button>
             </div>
-            {atual.smsRecebido === true && camposDeclaracao}
+            {atual.smsRecebido === true && (
+              <div className="flex flex-col gap-2">
+                {camposDeclaracao}
+                {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+              </div>
+            )}
           </div>
         )
       }

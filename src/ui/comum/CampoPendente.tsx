@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
-import { podeMarcarNaoAplicavel, rotuloNaoAplicavel } from '@/domain/campo'
+import { podeMarcarNaoAplicavel, rotuloNaoAplicavel, valorTemConteudo } from '@/domain/campo'
 import type { Campo, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
 import { Button } from '@/components/ui/button'
@@ -49,6 +49,7 @@ function LinhaPendente({
   const [valor, setValor] = useState<ValorCampo['valor']>(() => valorInicial(campo, valorPersistido))
   const [nome, setNome] = useState(nomePersistido ?? '')
   const [naoAplicavel, setNaoAplicavel] = useState(estadoPersistido === 'nao-aplicavel')
+  const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => setValor(valorInicial(campo, valorPersistido)), [campo, valorPersistido])
   useEffect(() => setNome(nomePersistido ?? ''), [nomePersistido])
@@ -59,20 +60,26 @@ function LinhaPendente({
   const naoAplicavelMudou = naoAplicavel !== (estadoPersistido === 'nao-aplicavel')
   const sujo = valorMudou || nomeMudou || naoAplicavelMudou
 
+  // Válido para gravar como "preenchido" só se `valorTemConteudo` concordar — sem isto, um campo
+  // composto a meio (ex.: "Não" escolhido num sim-nao-com-texto-se-nao, sem o motivo escrito
+  // ainda) gravava na mesma como respondido, sem avisar que falta informação obrigatória.
   function guardar() {
-    definirValorCampo(
-      jogoId,
-      campo.id,
-      valor,
-      equipa,
-      campo.tipo === 'presenca' ? nome : nomePersistido,
-      naoAplicavel ? 'nao-aplicavel' : 'preenchido',
-    )
+    const nomeAGravar = campo.tipo === 'presenca' ? nome : nomePersistido
+    if (
+      !naoAplicavel &&
+      !valorTemConteudo(campo, { nome: nomeAGravar, valor, estado: 'preenchido' })
+    ) {
+      setErro('Falta preencher informação obrigatória deste campo.')
+      return
+    }
+    setErro(null)
+    definirValorCampo(jogoId, campo.id, valor, equipa, nomeAGravar, naoAplicavel ? 'nao-aplicavel' : 'preenchido')
   }
 
   function alterarValor(novoValor: ValorCampo['valor']) {
     setValor(novoValor)
     setNaoAplicavel(false)
+    setErro(null)
   }
 
   const mostrarNaoAplicavel = podeMarcarNaoAplicavel(campo, valor)
@@ -89,7 +96,14 @@ function LinhaPendente({
         nomeEquipaVisitante={nomeEquipaVisitante}
       />
       {campo.tipo === 'presenca' && valor === true && (
-        <Input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
+        <Input
+          placeholder="Nome"
+          value={nome}
+          onChange={(e) => {
+            setNome(e.target.value)
+            setErro(null)
+          }}
+        />
       )}
       {mostrarNaoAplicavel && (
         <Button
@@ -97,11 +111,15 @@ function LinhaPendente({
           size="sm"
           variant={naoAplicavel ? 'default' : 'outline'}
           className="self-start"
-          onClick={() => setNaoAplicavel(!naoAplicavel)}
+          onClick={() => {
+            setNaoAplicavel(!naoAplicavel)
+            setErro(null)
+          }}
         >
           {rotuloNaoAplicavel(campo)}
         </Button>
       )}
+      {erro && <p className="text-destructive text-sm">{erro}</p>}
       {sujo && (
         <Button type="button" size="sm" variant="secondary" className="gap-1 self-start" onClick={guardar}>
           <Save className="size-4" />

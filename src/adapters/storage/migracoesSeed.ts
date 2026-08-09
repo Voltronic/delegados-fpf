@@ -478,6 +478,22 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Campo "Elementos da comunicação social" retirado do slide "Diretor de Comunicação" do
+    // guião de FUTSAL — pedido explícito, só futsal (o mesmo campo em futebol de praia fica,
+    // não foi pedido). Edição de conteúdo já existente — só `db.guioes`, nunca `db.jogos`, mesma
+    // regra de sempre (jogos já criados mantêm o campo que já lá estava).
+    id: '2026-08-09-remove-elementos-comunicacao-futsal',
+    aplicar: async () => {
+      const guiaoFutsal = await db.guioes.get('guiao-futsal')
+      const slide = guiaoFutsal?.slides.find((s) => s.tema === 'Diretor de Comunicação')
+      if (!guiaoFutsal || !slide) return
+      const antes = slide.campos.length
+      slide.campos = slide.campos.filter((c) => c.campoRef !== 'elementos-comunicacao-social')
+      if (slide.campos.length === antes) return
+      await db.guioes.update('guiao-futsal', { slides: guiaoFutsal.slides })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

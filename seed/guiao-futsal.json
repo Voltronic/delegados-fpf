@@ -451,14 +451,6 @@
         },
         {
           "campoRef": "flash-local"
-        },
-        {
-          "campoRef": "elementos-comunicacao-social",
-          "descricao": "Nome e função",
-          "condicao": {
-            "id": "flash",
-            "quando": "sim"
-          }
         }
       ]
     },

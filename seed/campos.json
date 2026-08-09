@@ -497,6 +497,15 @@
       "universal": true,
       "ordem": 5,
       "condicao": { "id": "flash", "quando": "sim" }
+    },
+    {
+      "id": "acompanhar-media",
+      "etiqueta": "Acompanhar media",
+      "tipo": "sim-nao",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 6,
+      "condicao": { "id": "flash", "quando": "sim" }
     }
   ]
 }

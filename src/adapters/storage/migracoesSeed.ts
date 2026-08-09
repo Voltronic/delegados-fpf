@@ -514,7 +514,11 @@ const MIGRACOES: MigracaoSeed[] = [
     // "N.º de apanha-bolas" (já existem em futebol, no slide "Diretor de Campo", que não existe em
     // praia; aqui encaixam no Gestor de Segurança). Bullets completamente novos, nenhum jogo
     // alguma vez teve forma de os editar — seguro corrigir também `db.jogos` (guião congelado por
-    // jogo), mesmo padrão do ponto 127.
+    // jogo), mesmo padrão do ponto 127. `atribuirIdsBullets` a seguir a cada `push` é essencial
+    // aqui — ao contrário do seed (lido sempre através de `paraGuiao`, que já atribui ids), estes
+    // bullets nascem diretamente nesta migração, sem passar por lá; sem isto, ficavam sem `id` e a
+    // associação campo→bullet do ponto 141 não conseguia apontar para eles (testado ao vivo,
+    // reportado como "não me está a deixar meter o número do bullet point").
     id: '2026-08-09-rega-apanha-bolas-praia',
     aplicar: async () => {
       const jaTemBullets = (bullets: { texto: string }[]) => bullets.some((b) => b.texto === 'Rega' || b.texto === 'N.º de apanha-bolas')
@@ -524,7 +528,7 @@ const MIGRACOES: MigracaoSeed[] = [
       const slide = guiaoPraia?.slides.find((s) => s.tema === 'Gestor de Segurança')
       if (guiaoPraia && slide && !jaTemBullets(slide.bullets)) {
         slide.bullets.push(...novosBullets)
-        await db.guioes.update('guiao-futebol-praia', { slides: guiaoPraia.slides })
+        await db.guioes.update('guiao-futebol-praia', { slides: atribuirIdsBullets(guiaoPraia.slides) })
       }
 
       const jogos = await db.jogos.toArray()
@@ -532,7 +536,27 @@ const MIGRACOES: MigracaoSeed[] = [
         const slideJogo = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Gestor de Segurança')
         if (!slideJogo || jogo.guiaoCongelado.id !== 'guiao-futebol-praia' || jaTemBullets(slideJogo.bullets)) continue
         slideJogo.bullets.push(...novosBullets)
-        await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+        await db.jogos.update(jogo.id, { guiaoCongelado: { ...jogo.guiaoCongelado, slides: atribuirIdsBullets(jogo.guiaoCongelado.slides) } })
+      }
+    },
+  },
+  {
+    // Nova varredura de `atribuirIdsBullets` — a migração anterior já podia ter corrido num
+    // dispositivo ANTES desta correção (o próprio id `2026-08-09-rega-apanha-bolas-praia` já
+    // consta como aplicada, por isso arranjar a função ali não chega, nunca volta a correr).
+    // `atribuirIdsBullets` é idempotente (só atribui a quem ainda não tem), por isso seguro
+    // correr outra vez sobre tudo, sem risco de duplicar ou alterar ids já atribuídos.
+    id: '2026-08-09-ids-bullets-sweep',
+    aplicar: async () => {
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        await db.guioes.update(guiaoId, { slides: atribuirIdsBullets(guiao.slides) })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        await db.jogos.update(jogo.id, { guiaoCongelado: { ...jogo.guiaoCongelado, slides: atribuirIdsBullets(jogo.guiaoCongelado.slides) } })
       }
     },
   },

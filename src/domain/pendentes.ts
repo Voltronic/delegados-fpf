@@ -5,6 +5,7 @@ import type { Competicao } from './competicao'
 import { aplicavelACompeticao, etiquetaResolvidaVerificacao } from './desporto'
 import type { ItemVerificacao } from './desporto'
 import type { Guiao } from './guiao'
+import { verificacaoCompleta } from './jogo'
 import type { CondicaoJogo, PontoValidar, Verificacao } from './jogo'
 
 export type CategoriaPendente = 'campos-guiao' | 'campos-competicao' | 'procedimentos' | 'pontos-validar' | 'verificacoes'
@@ -49,7 +50,7 @@ export interface ParametrosPendentes {
  * a resposta direta — só a torna dispensável quando a verificação já foi feita.
  */
 export function campoPreenchido(campo: Campo, valores: ValorCampo[], verificacoes: Verificacao[]): boolean {
-  if (campo.herdaDeVerificacao && verificacoes.some((v) => v.item === campo.herdaDeVerificacao)) return true
+  if (campo.herdaDeVerificacao && verificacoes.some((v) => v.item === campo.herdaDeVerificacao && verificacaoCompleta(v))) return true
   if (campo.ambito === 'por-equipa') {
     const visitada = valores.find((v) => v.campoId === campo.id && v.equipa === 'visitada')
     const visitante = valores.find((v) => v.campoId === campo.id && v.equipa === 'visitante')
@@ -206,7 +207,7 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   for (const item of p.catalogoVerificacoes) {
     if (!aplicavelACompeticao(item, p.competicao.id)) continue
     if (avaliarCondicao(item.condicao, p.condicoesJogo) === 'nao') continue
-    if (p.verificacoes.some((v) => v.item === item.id)) continue
+    if (p.verificacoes.some((v) => v.item === item.id && verificacaoCompleta(v))) continue
     pendentes.push({
       id: `verificacao:${item.id}`,
       categoria: 'verificacoes',

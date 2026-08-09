@@ -144,6 +144,17 @@ export interface Verificacao {
   fotos: string[]
 }
 
+/**
+ * Uma verificação só está mesmo completa se, sendo "Anomalia", tiver a nota escrita — sem isto,
+ * escolher "Anomalia" já bastava para desaparecer dos Pendentes com a descrição por preencher
+ * (testado ao vivo, reportado como "carrego em guardar sem preencher nada e não aparece mensagem
+ * e o campo é dado como gravado"). "OK"/"N/A" não têm nota nenhuma a exigir.
+ */
+export function verificacaoCompleta(v: Pick<Verificacao, 'estado' | 'nota'>): boolean {
+  if (v.estado === 'anomalia') return !!v.nota?.trim()
+  return true
+}
+
 export interface RegistoBoj {
   id: string
   jogoId: string

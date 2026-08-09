@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faseInicialAoAbrir, segmentosJogo } from './jogo'
+import { faseInicialAoAbrir, segmentosJogo, verificacaoCompleta } from './jogo'
 import type { Desporto } from './desporto'
 import type { Competicao } from './competicao'
 
@@ -30,6 +30,20 @@ describe('faseInicialAoAbrir', () => {
   it('nem iniciado nem terminado, ainda não é o dia do jogo: vai para preparar', () => {
     const fase = faseInicialAoAbrir({ dataHora: dataJogo, iniciadoEm: undefined, terminadoEm: undefined }, '2026-08-10T09:00:00.000Z')
     expect(fase).toBe('preparar')
+  })
+})
+
+describe('verificacaoCompleta', () => {
+  it('"anomalia" só está completa com nota preenchida', () => {
+    expect(verificacaoCompleta({ estado: 'anomalia', nota: undefined })).toBe(false)
+    expect(verificacaoCompleta({ estado: 'anomalia', nota: '' })).toBe(false)
+    expect(verificacaoCompleta({ estado: 'anomalia', nota: '   ' })).toBe(false)
+    expect(verificacaoCompleta({ estado: 'anomalia', nota: 'Relva por cortar.' })).toBe(true)
+  })
+
+  it('"ok" e "na" estão sempre completos, com ou sem nota', () => {
+    expect(verificacaoCompleta({ estado: 'ok', nota: undefined })).toBe(true)
+    expect(verificacaoCompleta({ estado: 'na', nota: undefined })).toBe(true)
   })
 })
 

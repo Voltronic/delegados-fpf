@@ -94,6 +94,7 @@ function LinhaVerificacao({ jogoId, itemId, etiqueta, estado, nota, fotos, verif
             onBlur={(e) => definirNotaVerificacao(jogoId, itemId, e.target.value)}
             className="text-sm"
           />
+          {!nota?.trim() && <p className="text-destructive text-sm">Falta descrever a anomalia — a verificação não fica completa sem isto.</p>}
           {verificacaoId && (
             <GaleriaFotos
               jogoId={jogoId}

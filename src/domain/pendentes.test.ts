@@ -222,6 +222,32 @@ describe('calcularPendentes', () => {
     expect(comVerificacao).toHaveLength(0)
   })
 
+  it('campo que herda de verificação em "anomalia" sem nota não fica satisfeito', () => {
+    const guiao: Guiao = {
+      id: 'g1',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Relvado',
+          bullets: [],
+          campos: [{ campoRef: 'relvado-boj', obrigatorio: true, herdaDeVerificacao: 'relvado' }],
+        },
+      ],
+    }
+    const bibliotecaCampos: Campo[] = [{ id: 'relvado-boj', etiqueta: 'Relvado', tipo: 'texto' }]
+
+    const pendentes = calcularPendentes(
+      baseParams({
+        guiao,
+        bibliotecaCampos,
+        verificacoes: [{ id: 'ver1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: '', fotos: [] }],
+      }),
+    )
+    expect(pendentes).toHaveLength(1)
+  })
+
   it('campo que herda de verificação também fica satisfeito respondendo diretamente, sem verificação', () => {
     const guiao: Guiao = {
       id: 'g1',
@@ -286,7 +312,7 @@ describe('calcularPendentes', () => {
     expect(pendentes.map((p) => p.itemVerificacao?.id).sort()).toEqual(['balizas', 'relvado'])
   })
 
-  it('item do catálogo de verificações com registo (qualquer estado) não é pendente', () => {
+  it('item do catálogo de verificações com registo "ok"/"na" não é pendente', () => {
     const pendentes = calcularPendentes(
       baseParams({
         guiao: { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] },
@@ -299,6 +325,28 @@ describe('calcularPendentes', () => {
     )
     expect(pendentes).toHaveLength(1)
     expect(pendentes[0]!.itemVerificacao?.id).toBe('balizas')
+  })
+
+  it('item do catálogo de verificações em "anomalia" sem nota continua pendente; com nota deixa de o ser', () => {
+    const catalogoVerificacoes = [{ id: 'relvado', etiqueta: 'Relvado' }]
+
+    const semNota = calcularPendentes(
+      baseParams({
+        guiao: { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] },
+        catalogoVerificacoes,
+        verificacoes: [{ id: 'ver1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: '', fotos: [] }],
+      }),
+    )
+    expect(semNota).toHaveLength(1)
+
+    const comNota = calcularPendentes(
+      baseParams({
+        guiao: { id: 'g1', nome: 'Guião', desportoId: 'futebol', slides: [] },
+        catalogoVerificacoes,
+        verificacoes: [{ id: 'ver1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: 'Relva por cortar.', fotos: [] }],
+      }),
+    )
+    expect(comNota).toHaveLength(0)
   })
 
   it('item do catálogo de verificações com condição: nunca esconde em indeterminado, esconde só em "não", aparece em "sim"', () => {

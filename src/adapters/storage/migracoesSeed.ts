@@ -647,6 +647,20 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Só troca o texto se ainda for exatamente o antigo — a etiqueta é editável pelo utilizador em
+    // Configuração > Campos, e a regra 7 do `CLAUDE.md` proíbe sobrescrever uma edição já feita em
+    // silêncio; se o utilizador já mudou este texto por conta própria, esta migração não mexe.
+    id: '2026-08-09-etiqueta-pedir-enviar-lineups',
+    aplicar: async () => {
+      const lineups = await db.campos.get('pedir-enviar-lineups')
+      if (lineups && lineups.etiqueta === 'Pedir/Enviar lineups (whatsapp e email)') {
+        await db.campos.update('pedir-enviar-lineups', {
+          etiqueta: 'Pedir e enviar lineups (enviar mensagem no matchcenter e enviar por email)',
+        })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

@@ -396,8 +396,12 @@ export function valorTemConteudo(
     const valor = v.valor as ValorMvp | null
     if (!valor || typeof valor !== 'object') return false
     // Durante o jogo ("Receber SMS do MVP"): completo com "não recebido", ou com os 4 campos
-    // (nunca exige cerimónia — só se sabe no pós-jogo). No pós-jogo ("MVP atribuído"): exige
-    // sempre os 6, cerimónia incluída, tal como sempre exigiu (ignora smsRecebido por completo).
+    // (nunca exige cerimónia — só se sabe no pós-jogo). No pós-jogo ("MVP atribuído"): os mesmos 4
+    // campos (ignora smsRecebido, só faz sentido durante o jogo) — nunca exige `cerimoniaConforme`
+    // para contar como respondido, senão respondê-lo já durante o jogo não tirava "MVP atribuído"
+    // dos pendentes de Pós-jogo (testado ao vivo, reportado como ficar preso lá com os valores já
+    // preenchidos). `cerimoniaConforme` continua respondível em "MVP atribuído", só deixa de
+    // bloquear o pendente.
     if (campo.momento === 'jogo') {
       if (valor.smsRecebido === false) return true
       return (
@@ -414,8 +418,7 @@ export function valorTemConteudo(
       !!valor.nomeJogador?.trim() &&
       valor.equipaJogador !== null &&
       !!valor.minutoSms?.trim() &&
-      !!valor.entregueA?.trim() &&
-      valor.cerimoniaConforme !== null
+      !!valor.entregueA?.trim()
     )
   }
   if (campo.tipo === 'sim-nao-mal-usado') {

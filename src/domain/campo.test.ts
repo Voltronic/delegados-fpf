@@ -299,7 +299,7 @@ describe('valorTemConteudo', () => {
     ).toBe(true)
   })
 
-  it('mvp no pós-jogo ("MVP atribuído", momento diferente de "jogo"): continua a exigir os 6, cerimónia incluída', () => {
+  it('mvp no pós-jogo ("MVP atribuído", momento diferente de "jogo"): exige os 4 campos partilhados, nunca a cerimónia — responder durante o jogo já chega para sair dos pendentes de pós-jogo', () => {
     const campo: Campo = { id: 'mvp', etiqueta: 'MVP atribuído', tipo: 'mvp', momento: 'pos' }
     expect(
       valorTemConteudo(campo, {
@@ -314,13 +314,13 @@ describe('valorTemConteudo', () => {
         },
         estado: 'preenchido',
       }),
-    ).toBe(false)
+    ).toBe(true)
     expect(
       valorTemConteudo(campo, {
         valor: {
           smsRecebido: true,
           numeroJogador: '10',
-          nomeJogador: 'João',
+          nomeJogador: null,
           equipaJogador: 'visitada',
           minutoSms: '89',
           entregueA: 'Presidente',
@@ -328,7 +328,7 @@ describe('valorTemConteudo', () => {
         },
         estado: 'preenchido',
       }),
-    ).toBe(true)
+    ).toBe(false)
   })
 })
 

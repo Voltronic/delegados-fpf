@@ -221,14 +221,33 @@ export async function pausarRelogioJogo(jogoId: string): Promise<void> {
  * início do período (que faria saltar em frente o tempo real passado em pausa), soma essa
  * duração a `pausasAcumuladasMs[periodoAtualId]` — `segundosDerivados` subtrai-a sempre, por
  * isso o relógio retoma exatamente do valor onde tinha ficado, nunca de um salto.
+ *
+ * Auto-recuperação: um jogo já iniciado devia ter sempre `periodoAtualId` definido, mas um bug
+ * em `reiniciarRelogioJogo` (corrigido a par disto) podia deixá-lo `undefined` — nesse caso
+ * "Continuar" não fazia mesmo nada, em silêncio (testado ao vivo, reportado como "às vezes clico
+ * e não faz nada"). Em vez de voltar a falhar em silêncio para jogos já afetados, escolhe o
+ * primeiro período do desporto/competição.
  */
 export async function retomarRelogioJogo(jogoId: string): Promise<void> {
   const jogo = await db.jogos.get(jogoId)
-  if (!jogo?.relogioParadoEm || !jogo.periodoAtualId) return
+  if (!jogo?.relogioParadoEm) return
+
+  let periodoId = jogo.periodoAtualId
+  let periodosIniciadosEm = jogo.periodosIniciadosEm
+  if (!periodoId) {
+    const competicao = await db.competicoes.get(jogo.competicaoId)
+    const desporto = competicao && (await db.desportos.get(competicao.desportoId))
+    const primeiroSegmento = desporto && competicao ? segmentosJogo(desporto, competicao)[0] : undefined
+    if (!primeiroSegmento) return
+    periodoId = primeiroSegmento.id
+    periodosIniciadosEm = { ...periodosIniciadosEm, [periodoId]: new Date().toISOString() }
+  }
+
   const agora = new Date()
   const pausaMs = agora.getTime() - new Date(jogo.relogioParadoEm).getTime()
-  const periodoId = jogo.periodoAtualId
   await db.jogos.update(jogoId, {
+    periodoAtualId: periodoId,
+    periodosIniciadosEm,
     relogioParadoEm: undefined,
     pausasAcumuladasMs: {
       ...jogo.pausasAcumuladasMs,
@@ -261,10 +280,15 @@ export async function ajustarRelogioJogo(jogoId: string, novoTotalSegundos: numb
   })
 }
 
-/** Limpa os timestamps do relógio (período atual incluído) — para recomeçar a contagem do zero depois de um engano ao iniciar. Nunca apaga os eventos já registados, só o relógio derivado. */
+/**
+ * Limpa os timestamps do relógio — para recomeçar a contagem do zero depois de um engano ao
+ * iniciar. Nunca apaga os eventos já registados, só o relógio derivado. Mantém sempre
+ * `periodoAtualId` (nunca `undefined`) — punha-o a `undefined` antes, o que deixava "Continuar"
+ * sem período nenhum para retomar (silenciosamente sem efeito, testado ao vivo); reiniciar o
+ * relógio é sobre o TEMPO, não sobre esquecer que período estava selecionado.
+ */
 export async function reiniciarRelogioJogo(jogoId: string): Promise<void> {
   await db.jogos.update(jogoId, {
-    periodoAtualId: undefined,
     periodosIniciadosEm: {},
     pausasAcumuladasMs: {},
     relogioParadoEm: undefined,

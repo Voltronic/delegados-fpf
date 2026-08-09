@@ -560,6 +560,38 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Novo bullet "Acompanhar media" no slide "Diretor de Comunicação", nos três desportos — só
+    // quando há media (condição "flash", já usada pelos outros bullets deste slide), logo a
+    // seguir ao último bullet existente em cada guião (o do flash interview em futsal/praia, o do
+    // VAR em futebol, que fica sempre por último). Bullet completamente novo, nenhum jogo alguma
+    // vez teve forma de o editar — seguro corrigir `db.guioes` E `db.jogos` (mesmo padrão dos
+    // pontos 127/143), com `atribuirIdsBullets` a seguir a cada escrita (lição do ponto 144: um
+    // bullet nascido numa migração, sem passar por `paraGuiao`, fica sem `id` — e sem `id` a
+    // associação campo→bullet não consegue apontar para ele).
+    id: '2026-08-09-acompanhar-media',
+    aplicar: async () => {
+      const novoBullet = { texto: 'Acompanhar media', descricao: 'Após o jogo', condicao: { id: 'flash', quando: 'sim' as const } }
+      const jaTem = (bullets: { texto: string }[]) => bullets.some((b) => b.texto === 'Acompanhar media')
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        const slide = guiao?.slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (guiao && slide && !jaTem(slide.bullets)) {
+          slide.bullets.push(novoBullet)
+          await db.guioes.update(guiaoId, { slides: atribuirIdsBullets(guiao.slides) })
+        }
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (!slide || jaTem(slide.bullets)) continue
+        slide.bullets.push(novoBullet)
+        await db.jogos.update(jogo.id, { guiaoCongelado: { ...jogo.guiaoCongelado, slides: atribuirIdsBullets(jogo.guiaoCongelado.slides) } })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

@@ -429,6 +429,14 @@
             "id": "flash",
             "quando": "sim"
           }
+        },
+        {
+          "texto": "Acompanhar media",
+          "descricao": "Após o jogo",
+          "condicao": {
+            "id": "flash",
+            "quando": "sim"
+          }
         }
       ],
       "campos": [

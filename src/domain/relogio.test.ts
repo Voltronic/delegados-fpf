@@ -5,6 +5,7 @@ import {
   formatarRelogioJogo,
   formatarTempo,
   inicioAjustado,
+  instanteTempoLimite,
   minutoDecorrido,
   minutoDerivado,
   segundosDerivados,
@@ -217,6 +218,37 @@ describe('tempoLimiteAtingido', () => {
 
   it('período sem duracaoMin (prolongamento): sempre verdadeiro, nunca pede confirmação para parar', () => {
     expect(tempoLimiteAtingido(5 * 60, segmentos, 'prolongamento')).toBe(true)
+  })
+})
+
+describe('instanteTempoLimite', () => {
+  const segmentos: SegmentoJogo[] = [
+    { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+    { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    { id: 'prolongamento', etiqueta: 'Prolongamento' },
+  ]
+
+  it('início + duração nominal, sem pausas', () => {
+    const instante = instanteTempoLimite('1parte', { '1parte': '2026-08-15T18:00:00.000Z' }, segmentos)
+    expect(instante).toBe('2026-08-15T18:45:00.000Z')
+  })
+
+  it('soma a pausa acumulada desse período — empurra o instante para a frente', () => {
+    const instante = instanteTempoLimite(
+      '1parte',
+      { '1parte': '2026-08-15T18:00:00.000Z' },
+      segmentos,
+      { '1parte': 5 * 60_000 },
+    )
+    expect(instante).toBe('2026-08-15T18:50:00.000Z')
+  })
+
+  it('período ainda sem timestamp de início: null', () => {
+    expect(instanteTempoLimite('1parte', {}, segmentos)).toBeNull()
+  })
+
+  it('período sem duracaoMin (prolongamento): null, não há tempo limite nenhum a atingir', () => {
+    expect(instanteTempoLimite('prolongamento', { prolongamento: '2026-08-15T20:00:00.000Z' }, segmentos)).toBeNull()
   })
 })
 

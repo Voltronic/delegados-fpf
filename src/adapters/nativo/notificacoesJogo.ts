@@ -62,3 +62,65 @@ export async function cancelarAlertaReuniao(jogoId: string): Promise<void> {
   if (!notificacoesJogoDisponiveis()) return
   await LocalNotifications.cancel({ notifications: [{ id: idAlertaReuniao(jogoId) }] })
 }
+
+const ID_CANAL_RESULTADO = 'resultado-matchcenter'
+
+export type MomentoAvisoResultado = 'intervalo' | 'final'
+
+/** Mesma técnica de `idAlertaReuniao`, com um sufixo para distinguir os dois avisos (intervalo/final) do mesmo jogo. */
+function idAvisoResultado(jogoId: string, momento: MomentoAvisoResultado): number {
+  const chave = `${jogoId}:${momento}`
+  let hash = 0
+  for (let i = 0; i < chave.length; i++) {
+    hash = (hash * 31 + chave.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash) || 1
+}
+
+const TEXTOS_AVISO_RESULTADO: Record<MomentoAvisoResultado, { titulo: string; corpo: (numero: string) => string }> = {
+  intervalo: {
+    titulo: 'Resultado ao intervalo',
+    corpo: (numero) => `Jogo Nº ${numero} — não esquecer de enviar a mensagem de Resultado ao Intervalo no Matchcenter.`,
+  },
+  final: {
+    titulo: 'Resultado final',
+    corpo: (numero) => `Jogo Nº ${numero} — não esquecer de enviar a mensagem de Resultado Final no Matchcenter.`,
+  },
+}
+
+/**
+ * Agenda o aviso para enviar a mensagem de resultado no Matchcenter, a um instante absoluto já
+ * calculado (`instanteTempoLimite`, `domain/relogio.ts`) — nunca se esse instante já tiver
+ * passado. Reagendável em segurança: agendar com o mesmo `id` substitui o anterior, nunca duplica.
+ */
+export async function agendarAvisoResultado(jogoId: string, numero: string, momento: MomentoAvisoResultado, instanteIso: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  if (new Date(instanteIso).getTime() <= Date.now()) return
+
+  const permitido = await garantirPermissaoNotificacoesJogo()
+  if (!permitido) return
+
+  await LocalNotifications.createChannel({
+    id: ID_CANAL_RESULTADO,
+    name: 'Resultado no Matchcenter',
+    description: 'Aviso para enviar a mensagem de resultado (intervalo/final) no Matchcenter.',
+    importance: 4,
+  })
+  const texto = TEXTOS_AVISO_RESULTADO[momento]
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: idAvisoResultado(jogoId, momento),
+        channelId: ID_CANAL_RESULTADO,
+        title: texto.titulo,
+        body: texto.corpo(numero),
+        schedule: { at: new Date(instanteIso), allowWhileIdle: true },
+      },
+    ],
+  })
+}
+
+export async function cancelarAvisoResultado(jogoId: string, momento: MomentoAvisoResultado): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  await LocalNotifications.cancel({ notifications: [{ id: idAvisoResultado(jogoId, momento) }] })
+}

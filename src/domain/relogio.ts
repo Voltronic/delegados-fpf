@@ -122,6 +122,29 @@ export function inicioAjustado(
   return new Date(agoraMs - decorridoDesejado * 1000).toISOString()
 }
 
+/**
+ * Instante (ISO) em que o período `periodoId` atinge o seu `duracaoMin` — `null` se ainda não
+ * tiver começado ou não tiver duração fixa (prolongamento, grandes penalidades). Mesma soma do
+ * `segundosDerivados` invertida: início do período + duração nominal + pausa já acumulada nesse
+ * período (a pausa "empurra" o instante para a frente, tal como empurra o relógio derivado).
+ * Usado para agendar os avisos de "enviar mensagem no matchcenter" a um instante absoluto,
+ * background-safe (`LocalNotifications.schedule`), em vez de depender de um tick em primeiro
+ * plano — nunca acumulado, sempre recalculado a partir dos mesmos timestamps do relógio (regra 3).
+ */
+export function instanteTempoLimite(
+  periodoId: string,
+  periodosIniciadosEm: Record<string, string> | undefined,
+  segmentos: SegmentoJogo[],
+  pausasAcumuladasMs?: Record<string, number>,
+): string | null {
+  const inicio = periodosIniciadosEm?.[periodoId]
+  if (!inicio) return null
+  const segmento = segmentos.find((s) => s.id === periodoId)
+  if (!segmento || segmento.duracaoMin === undefined) return null
+  const pausaMs = pausasAcumuladasMs?.[periodoId] ?? 0
+  return new Date(new Date(inicio).getTime() + segmento.duracaoMin * 60_000 + pausaMs).toISOString()
+}
+
 /** Igual a `segundosDerivados`, arredondado a minutos — usado onde só o minuto interessa (notificação do foreground service). */
 export function minutoDerivado(
   periodoAtualId: string | undefined,

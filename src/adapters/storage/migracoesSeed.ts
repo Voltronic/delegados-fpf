@@ -674,6 +674,32 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // "Matchcenter" com maiúscula inicial, em todo o lado — pedido explícito do utilizador. Só
+    // troca cada etiqueta se ainda for exatamente o texto minúsculo anterior (mesma cautela dos
+    // dois pontos acima, regra 7 do `CLAUDE.md`); nunca sobrescreve uma edição do utilizador.
+    id: '2026-08-09-matchcenter-maiuscula',
+    aplicar: async () => {
+      const lineups = await db.campos.get('pedir-enviar-lineups')
+      if (lineups && lineups.etiqueta === 'Pedir e enviar lineups (enviar mensagem no matchcenter e enviar por email)') {
+        await db.campos.update('pedir-enviar-lineups', {
+          etiqueta: 'Pedir e enviar lineups (enviar mensagem no Matchcenter e enviar por email)',
+        })
+      }
+
+      const intervalo = await db.campos.get('enviar-mensagem-matchcenter-intervalo')
+      if (intervalo && intervalo.etiqueta === 'Enviar mensagem no matchcenter de resultado ao intervalo') {
+        await db.campos.update('enviar-mensagem-matchcenter-intervalo', {
+          etiqueta: 'Enviar mensagem no Matchcenter de resultado ao intervalo',
+        })
+      }
+
+      const final = await db.campos.get('enviar-mensagem-matchcenter-final')
+      if (final && final.etiqueta === 'Enviar mensagem no matchcenter de resultado final') {
+        await db.campos.update('enviar-mensagem-matchcenter-final', { etiqueta: 'Enviar mensagem no Matchcenter de resultado final' })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

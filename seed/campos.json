@@ -50,7 +50,7 @@
     },
     {
       "id": "enviar-mensagem-matchcenter-final",
-      "etiqueta": "Enviar mensagem no matchcenter de resultado final",
+      "etiqueta": "Enviar mensagem no Matchcenter de resultado final",
       "tipo": "enviado-com-texto",
       "momento": "jogo",
       "universal": true,
@@ -456,7 +456,7 @@
     },
     {
       "id": "enviar-mensagem-matchcenter-intervalo",
-      "etiqueta": "Enviar mensagem no matchcenter de resultado ao intervalo",
+      "etiqueta": "Enviar mensagem no Matchcenter de resultado ao intervalo",
       "tipo": "enviado-com-texto",
       "momento": "jogo",
       "universal": true,
@@ -490,7 +490,7 @@
     },
     {
       "id": "pedir-enviar-lineups",
-      "etiqueta": "Pedir e enviar lineups (enviar mensagem no matchcenter e enviar por email)",
+      "etiqueta": "Pedir e enviar lineups (enviar mensagem no Matchcenter e enviar por email)",
       "tipo": "entregue-com-texto",
       "momento": "pre",
       "universal": true,

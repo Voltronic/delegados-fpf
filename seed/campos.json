@@ -49,6 +49,14 @@
       "condicaoUniversal": { "id": "mvp", "quando": "sim" }
     },
     {
+      "id": "enviar-mensagem-matchcenter-final",
+      "etiqueta": "Enviar mensagem no matchcenter de resultado final",
+      "tipo": "enviado-com-texto",
+      "momento": "jogo",
+      "universal": true,
+      "ordem": 10
+    },
+    {
       "id": "ranking-puro-futebol",
       "etiqueta": "Ranking Puro Futebol",
       "tipo": "lista-numerica-com-soma"
@@ -447,8 +455,16 @@
       "tipo": "texto"
     },
     {
+      "id": "enviar-mensagem-matchcenter-intervalo",
+      "etiqueta": "Enviar mensagem no matchcenter de resultado ao intervalo",
+      "tipo": "enviado-com-texto",
+      "momento": "jogo",
+      "universal": true,
+      "ordem": -1
+    },
+    {
       "id": "pedir-numeros-assistencia",
-      "etiqueta": "Pedir números de Assistência",
+      "etiqueta": "Pedir números da Assistência ao intervalo",
       "tipo": "entregue-com-texto",
       "momento": "jogo",
       "universal": true,

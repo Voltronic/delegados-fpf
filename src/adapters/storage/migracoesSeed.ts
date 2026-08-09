@@ -661,6 +661,19 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Mesma cautela do ponto acima: só troca se ainda for o texto antigo, nunca sobrescreve uma
+    // edição já feita pelo utilizador. Os dois novos procedimentos "Enviar mensagem no matchcenter
+    // de resultado ao intervalo/final" (`enviar-mensagem-matchcenter-intervalo`/`-final`) são ids
+    // novos — chegam sozinhos pela semeadura por linha, sem migração nenhuma.
+    id: '2026-08-09-etiqueta-pedir-numeros-assistencia',
+    aplicar: async () => {
+      const assistencia = await db.campos.get('pedir-numeros-assistencia')
+      if (assistencia && assistencia.etiqueta === 'Pedir números de Assistência') {
+        await db.campos.update('pedir-numeros-assistencia', { etiqueta: 'Pedir números da Assistência ao intervalo' })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

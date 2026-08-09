@@ -261,6 +261,13 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { valor: { estado: 'sim', motivo: null }, estado: 'preenchido' })).toBe(true)
   })
 
+  it('enviado-com-texto: não enviado exige motivo, enviado não exige nada', () => {
+    const campo: Campo = { id: 'enviar-mensagem-matchcenter-intervalo', etiqueta: 'Enviar mensagem', tipo: 'enviado-com-texto' }
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao-enviado', motivo: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao-enviado', motivo: 'Falha no matchcenter' }, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: { estado: 'enviado', motivo: null }, estado: 'preenchido' })).toBe(true)
+  })
+
   it('obtido-com-jogador-treinador: obtido exige os 4 nomes, não obtido não exige nada', () => {
     const campo: Campo = { id: 'flash-interview', etiqueta: 'Flash interview', tipo: 'obtido-com-jogador-treinador' }
     expect(
@@ -440,6 +447,12 @@ describe('resumoValorCampo', () => {
     const campo: Campo = { id: 'acompanhar-media', etiqueta: 'Acompanhar media', tipo: 'sim-nao-com-texto-se-nao' }
     expect(resumoValorCampo(campo, { estado: 'sim', motivo: null })).toBe('Sim')
     expect(resumoValorCampo(campo, { estado: 'nao', motivo: 'Sem media presente' })).toBe('Não — Sem media presente')
+  })
+
+  it('enviado-com-texto: "Enviado" ou "Não enviado — <motivo>"', () => {
+    const campo: Campo = { id: 'enviar-mensagem-matchcenter-intervalo', etiqueta: 'Enviar mensagem', tipo: 'enviado-com-texto' }
+    expect(resumoValorCampo(campo, { estado: 'enviado', motivo: null })).toBe('Enviado')
+    expect(resumoValorCampo(campo, { estado: 'nao-enviado', motivo: 'Falha no matchcenter' })).toBe('Não enviado — Falha no matchcenter')
   })
 
   it('obtido-com-jogador-treinador: "Obtido — <4 nomes>" ou "Não obtido"', () => {

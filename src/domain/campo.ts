@@ -41,6 +41,8 @@ export type TipoCampo =
   | 'obtido-com-jogador-treinador'
   /** Como `entregue-com-texto`, mas com rótulos "Sim"/"Não" em vez de "Entregue"/"Não entregue" (ex.: Acompanhar media — o motivo de não ter sido feito só faz sentido quando "Não"). */
   | 'sim-nao-com-texto-se-nao'
+  /** Como `entregue-com-texto`, mas com rótulos "Enviado"/"Não enviado" (ex.: mensagens de resultado no matchcenter — o motivo de não ter sido enviada só faz sentido quando "Não enviado"). */
+  | 'enviado-com-texto'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -231,6 +233,12 @@ export interface ValorSimNaoComTextoSeNao {
   motivo: string | null
 }
 
+/** Valor de um campo `tipo: 'enviado-com-texto'` — `motivo` só faz sentido (e só é exigido) com `estado: 'nao-enviado'`. */
+export interface ValorEnviadoComTexto {
+  estado: 'enviado' | 'nao-enviado'
+  motivo: string | null
+}
+
 /**
  * Valor de um campo `tipo: 'mvp'` — o mesmo registo é usado em dois sítios (mesmo `campoId`,
  * regra já usada por "Diretor de Comunicação"): "Receber SMS do MVP" (Procedimento universal,
@@ -280,6 +288,7 @@ export interface ValorCampo {
     | ValorEntregueComTexto
     | ValorObtidoComJogadorTreinador
     | ValorSimNaoComTextoSeNao
+    | ValorEnviadoComTexto
     | null
   nome?: string
   estado: EstadoValorCampo
@@ -492,6 +501,12 @@ export function valorTemConteudo(
     if (valor.estado === 'nao') return !!valor.motivo?.trim()
     return valor.estado === 'sim'
   }
+  if (campo.tipo === 'enviado-com-texto') {
+    const valor = v.valor as ValorEnviadoComTexto | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'nao-enviado') return !!valor.motivo?.trim()
+    return valor.estado === 'enviado'
+  }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const valor = v.valor as ValorObtidoComJogadorTreinador | null
     if (!valor || typeof valor !== 'object') return false
@@ -529,6 +544,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
   'combinado-nao-combinado',
   'obtido-com-jogador-treinador',
   'sim-nao-com-texto-se-nao',
+  'enviado-com-texto',
 ]
 
 /**
@@ -583,6 +599,10 @@ export function resumoValorCampo(campo: Campo, valor: ValorCampo['valor'] | unde
   if (campo.tipo === 'sim-nao-com-texto-se-nao') {
     const v = valor as ValorSimNaoComTextoSeNao
     return v.estado === 'sim' ? 'Sim' : `Não — ${v.motivo ?? ''}`
+  }
+  if (campo.tipo === 'enviado-com-texto') {
+    const v = valor as ValorEnviadoComTexto
+    return v.estado === 'enviado' ? 'Enviado' : `Não enviado — ${v.motivo ?? ''}`
   }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const v = valor as ValorObtidoComJogadorTreinador

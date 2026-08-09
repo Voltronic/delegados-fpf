@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Clipboard } from '@capacitor/clipboard'
 import logoFpf from '@/assets/fpf-logo.png'
 import { ListaDesportos } from './desportos/ListaDesportos'
 import { ListaCondicoes } from './condicoes/ListaCondicoes'
@@ -33,10 +34,15 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
     }
   }
 
+  // Plugin nativo (`@capacitor/clipboard`), não `navigator.clipboard.writeText` — testado ao vivo,
+  // reportado como "falha ao copiar". A API web exige um gesto do utilizador ainda "fresco" no
+  // momento da chamada; `textoConfiguracao()` lê várias tabelas e converte Blobs para base64
+  // primeiro, e por essa altura o Android já não considera o clique recente o suficiente. O
+  // plugin fala diretamente com o `ClipboardManager` do Android, sem essa restrição.
   async function copiarConfiguracao() {
     setErroPartilha(null)
     try {
-      await navigator.clipboard.writeText(await textoConfiguracao())
+      await Clipboard.write({ string: await textoConfiguracao() })
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2000)
     } catch (e) {

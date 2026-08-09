@@ -361,6 +361,12 @@
         {
           "texto": "Elementos técnicos ao balneário ao intervalo",
           "descricao": "Confirmar"
+        },
+        {
+          "texto": "Rega"
+        },
+        {
+          "texto": "N.º de apanha-bolas"
         }
       ],
       "campos": [
@@ -440,14 +446,6 @@
         },
         {
           "campoRef": "flash-local"
-        },
-        {
-          "campoRef": "elementos-comunicacao-social",
-          "descricao": "Nome e função",
-          "condicao": {
-            "id": "flash",
-            "quando": "sim"
-          }
         }
       ]
     },

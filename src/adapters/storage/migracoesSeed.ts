@@ -480,9 +480,10 @@ const MIGRACOES: MigracaoSeed[] = [
   },
   {
     // Campo "Elementos da comunicação social" retirado do slide "Diretor de Comunicação" do
-    // guião de FUTSAL — pedido explícito, só futsal (o mesmo campo em futebol de praia fica,
-    // não foi pedido). Edição de conteúdo já existente — só `db.guioes`, nunca `db.jogos`, mesma
-    // regra de sempre (jogos já criados mantêm o campo que já lá estava).
+    // guião de FUTSAL — pedido explícito, só futsal nesta primeira ronda (futebol de praia
+    // pedido a seguir, migração própria abaixo). Edição de conteúdo já existente — só
+    // `db.guioes`, nunca `db.jogos`, mesma regra de sempre (jogos já criados mantêm o campo que
+    // já lá estava).
     id: '2026-08-09-remove-elementos-comunicacao-futsal',
     aplicar: async () => {
       const guiaoFutsal = await db.guioes.get('guiao-futsal')
@@ -492,6 +493,47 @@ const MIGRACOES: MigracaoSeed[] = [
       slide.campos = slide.campos.filter((c) => c.campoRef !== 'elementos-comunicacao-social')
       if (slide.campos.length === antes) return
       await db.guioes.update('guiao-futsal', { slides: guiaoFutsal.slides })
+    },
+  },
+  {
+    // Mesma remoção do ponto anterior, agora também no futebol de praia (pedido a seguir, ambos
+    // desportos afinal). Mesma regra: só `db.guioes`, nunca `db.jogos`.
+    id: '2026-08-09-remove-elementos-comunicacao-praia',
+    aplicar: async () => {
+      const guiaoPraia = await db.guioes.get('guiao-futebol-praia')
+      const slide = guiaoPraia?.slides.find((s) => s.tema === 'Diretor de Comunicação')
+      if (!guiaoPraia || !slide) return
+      const antes = slide.campos.length
+      slide.campos = slide.campos.filter((c) => c.campoRef !== 'elementos-comunicacao-social')
+      if (slide.campos.length === antes) return
+      await db.guioes.update('guiao-futebol-praia', { slides: guiaoPraia.slides })
+    },
+  },
+  {
+    // Dois bullets novos no slide "Gestor de Segurança" do guião de futebol de praia — "Rega" e
+    // "N.º de apanha-bolas" (já existem em futebol, no slide "Diretor de Campo", que não existe em
+    // praia; aqui encaixam no Gestor de Segurança). Bullets completamente novos, nenhum jogo
+    // alguma vez teve forma de os editar — seguro corrigir também `db.jogos` (guião congelado por
+    // jogo), mesmo padrão do ponto 127.
+    id: '2026-08-09-rega-apanha-bolas-praia',
+    aplicar: async () => {
+      const jaTemBullets = (bullets: { texto: string }[]) => bullets.some((b) => b.texto === 'Rega' || b.texto === 'N.º de apanha-bolas')
+      const novosBullets = [{ texto: 'Rega' }, { texto: 'N.º de apanha-bolas' }]
+
+      const guiaoPraia = await db.guioes.get('guiao-futebol-praia')
+      const slide = guiaoPraia?.slides.find((s) => s.tema === 'Gestor de Segurança')
+      if (guiaoPraia && slide && !jaTemBullets(slide.bullets)) {
+        slide.bullets.push(...novosBullets)
+        await db.guioes.update('guiao-futebol-praia', { slides: guiaoPraia.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slideJogo = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Gestor de Segurança')
+        if (!slideJogo || jogo.guiaoCongelado.id !== 'guiao-futebol-praia' || jaTemBullets(slideJogo.bullets)) continue
+        slideJogo.bullets.push(...novosBullets)
+        await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
     },
   },
 ]

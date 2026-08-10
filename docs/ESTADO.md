@@ -593,6 +593,8 @@ Dois pedidos do utilizador, testados ao vivo (`cloudflared` no telemóvel + brow
 
 170. **Mais um procedimento universal de Pós-jogo: "Fazer debriefing final"**, Ocorreu/Não ocorreu, motivo obrigatório só em "Não ocorreu", sem condição — reaproveita o `ocorreu-com-texto` já existente (ponto 165), nenhum código novo. `ordem: 9`, a seguir a "Controlo da disciplina com equipa de arbitragem" (`ordem: 8`) — o último dos procedimentos de Pós-jogo, como faz sentido para um debriefing final. Id novo (`fazer-debriefing-final`) — sem migração, chega sozinho pela semeadura por linha. Sem alteração de domínio nem de testes — 230 continuam a passar, `tsc` limpo. Testado ao vivo pendente.
 
+171. **Reordenados os procedimentos de Pós-jogo: "Como correu media?"/"Como correu controlo antidopagem?" passam a antepenúltimo/penúltimo da lista** (antes: logo a seguir a cada "Acompanhar..."; agora: depois de "Controlo da disciplina...", antes de "Fazer debriefing final"). Só `ordem` mudou (`8.1`/`8.2`, entre `8` e `9`, sem renumerar mais nada). Nova migração `2026-08-10-ordem-como-correu` — `ordem` não é editável pelo utilizador (sem UI própria em Configuração > Campos), por isso troca sempre, sem a cautela de "só se ainda for o valor antigo" usada para `etiqueta`. Sem alteração de domínio nem de testes — 230 continuam a passar, `tsc` limpo.
+
 ## Próxima sessão
 
 **F1.5 — Configuração está completa. F2 — Modo Reunião está completa. F3 — Modo Jogo: 1.º e 2.º incrementos feitos** (ciclo de vida; relógio + eventos, futebol — ver pontos 19 e 107). Antes de continuar, reler este ficheiro; o plano em `C:\Users\brunopereira\.claude\plans\harmonic-discovering-codd.md` não é sobre a F3 (é sobre o botão "Guardar" nos Pendentes, já implementado) — ignorar ou substituir.

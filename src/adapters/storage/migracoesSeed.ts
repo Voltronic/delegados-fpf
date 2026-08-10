@@ -741,6 +741,25 @@ const MIGRACOES: MigracaoSeed[] = [
       })
     },
   },
+  {
+    // "Como correu media?"/"Como correu controlo antidopagem?" passam a antepenúltimo/penúltimo
+    // dos procedimentos de Pós-jogo (depois de "Controlo da disciplina...", antes de "Fazer
+    // debriefing final") — só `ordem` muda, nunca editável pelo utilizador (sem UI própria em
+    // Configuração > Campos), por isso sem a cautela de "só troca se ainda for o valor antigo"
+    // dos pontos que mexem em `etiqueta`.
+    id: '2026-08-10-ordem-como-correu',
+    aplicar: async () => {
+      const media = await db.campos.get('como-correu-media')
+      if (media && media.ordem !== 8.1) {
+        await db.campos.update('como-correu-media', { ordem: 8.1 })
+      }
+
+      const antidopagem = await db.campos.get('como-correu-controlo-antidopagem')
+      if (antidopagem && antidopagem.ordem !== 8.2) {
+        await db.campos.update('como-correu-controlo-antidopagem', { ordem: 8.2 })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

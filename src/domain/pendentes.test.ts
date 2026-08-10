@@ -1000,6 +1000,34 @@ describe('calcularPendentes', () => {
       expect(pendentes.map((p) => p.campo?.id)).toEqual(['com-ordem', 'sem-ordem'])
     })
 
+    it('procedimento restrito a uma competição (`competicoes`) só aparece nessa competição, continua Procedimento nunca Campo da competição', () => {
+      const bibliotecaRestrita: Campo[] = [
+        {
+          id: 'recolha-ranking-puro-futebol',
+          etiqueta: 'Recolha do ranking Puro Futebol',
+          tipo: 'sim-nao',
+          momento: 'pos',
+          universal: true,
+          competicoes: ['liga-3-placard'],
+        },
+      ]
+
+      const outraCompeticao = calcularPendentes(
+        baseParams({ guiao: guiaoVazio, competicao: competicaoSemCampos, bibliotecaCampos: bibliotecaRestrita }),
+      )
+      expect(outraCompeticao).toHaveLength(0)
+
+      const liga3 = calcularPendentes(
+        baseParams({
+          guiao: guiaoVazio,
+          competicao: { ...competicaoSemCampos, id: 'liga-3-placard' },
+          bibliotecaCampos: bibliotecaRestrita,
+        }),
+      )
+      expect(liga3).toHaveLength(1)
+      expect(liga3[0]).toMatchObject({ categoria: 'procedimentos' })
+    })
+
     function pendentesCom(valor: ValorCampo['valor'], extra: Partial<ValorCampo> = {}) {
       return calcularPendentes(
         baseParams({

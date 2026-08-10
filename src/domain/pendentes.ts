@@ -176,8 +176,10 @@ export function calcularPendentes(p: ParametrosPendentes): ItemPendente[] {
   // nenhum. Vivem na categoria "Procedimentos", à parte de "Campos da Reunião"/"Campos da competição".
   // Ordenados por `campo.ordem` — nunca por `id` (a ordem de `db.campos.toArray()` é alfabética,
   // não a ordem pedida pelo utilizador); sem `ordem`, um campo cai no fim, nunca à frente dos que a têm.
+  // `aplicavelACompeticao` restringe a competições específicas quando o campo definir `competicoes`
+  // (ex.: "Recolha do ranking Puro Futebol", só na Liga 3 Placard) — sem isso, aplica-se a todas.
   const camposUniversais = p.bibliotecaCampos
-    .filter((c) => c.universal)
+    .filter((c) => c.universal && aplicavelACompeticao(c, p.competicao.id))
     .sort((a, b) => (a.ordem ?? Number.MAX_SAFE_INTEGER) - (b.ordem ?? Number.MAX_SAFE_INTEGER))
   for (const campoBase of camposUniversais) {
     // `etiquetaUniversal`/`condicaoUniversal`: só para quando o mesmo campo também é usado noutro

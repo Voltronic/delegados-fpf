@@ -542,6 +542,15 @@
       "ordem": 8
     },
     {
+      "id": "recolha-ranking-puro-futebol",
+      "etiqueta": "Recolha do ranking Puro Futebol",
+      "tipo": "ocorreu-com-texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 8.05,
+      "competicoes": ["liga-3-placard"]
+    },
+    {
       "id": "como-correu-media",
       "etiqueta": "Como correu media?",
       "tipo": "correu-com-texto",
@@ -566,11 +575,6 @@
       "momento": "pos",
       "universal": true,
       "ordem": 9
-    },
-    {
-      "id": "recolha-ranking-puro-futebol",
-      "etiqueta": "Recolha do ranking Puro Futebol",
-      "tipo": "ocorreu-com-texto"
     }
   ]
 }

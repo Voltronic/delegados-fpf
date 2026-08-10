@@ -59,11 +59,6 @@
           "obrigatorio": true,
           "tipo": "lista-numerica-com-soma",
           "ambito": "por-equipa"
-        },
-        {
-          "ref": "recolha-ranking-puro-futebol",
-          "momento": "pos",
-          "obrigatorio": true
         }
       ]
     },

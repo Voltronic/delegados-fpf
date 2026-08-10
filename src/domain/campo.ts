@@ -100,6 +100,16 @@ export interface Campo {
    * pedido explícito só para "Pedir/Enviar lineups", não para todos os campos deste tipo.
    */
   maxAnexos?: number
+  /**
+   * Só faz sentido em campos `universal: true` — restringe a que competições esse Procedimento se
+   * aplica (ex.: "Recolha do ranking Puro Futebol", só na Liga 3 Placard). Sem isto, aplica-se a
+   * todas, como sempre. Mesmo mecanismo já usado em `ItemVerificacao`/`Guiao.Slide` — ver
+   * `aplicavelACompeticao` em `domain/desporto.ts`. Distinto de um `Campo` referenciado por
+   * `Competicao.camposObrigatorios`: esse é DADO da competição (categoria "Campos da competição",
+   * ex.: o próprio ranking); isto é um PROCEDIMENTO do delegado que só faz sentido nessa
+   * competição (categoria "Procedimentos") — a mesma ação nunca é as duas coisas ao mesmo tempo.
+   */
+  competicoes?: string[]
 }
 
 /**

@@ -760,6 +760,44 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Correção ao ponto anterior (id `2026-08-10-recolha-ranking-puro-futebol`, nunca editada —
+    // migrações já enviadas não se tocam): "Recolha do ranking Puro Futebol" tinha sido modelada
+    // como campo obrigatório da competição (categoria "Campos da competição"), mas é um
+    // PROCEDIMENTO do delegado (categoria "Procedimentos") — os dados do ranking em si já são o
+    // `ranking-puro-futebol` existente; isto é só a ação de os ir recolher. Desfaz a referência
+    // errada em `liga-3-placard.camposObrigatorios`, se lá tiver chegado a ser posta pela migração
+    // anterior — mesmo padrão de "desfazer" já usado (`2026-08-09-desfazer-acompanhar-media`).
+    id: '2026-08-10-desfazer-recolha-ranking-como-competicao',
+    aplicar: async () => {
+      const competicao = await db.competicoes.get('liga-3-placard')
+      if (!competicao) return
+      const semReferencia = competicao.camposObrigatorios.filter((c) => c.campoRef !== 'recolha-ranking-puro-futebol')
+      if (semReferencia.length !== competicao.camposObrigatorios.length) {
+        await db.competicoes.update('liga-3-placard', { camposObrigatorios: semReferencia })
+      }
+    },
+  },
+  {
+    // "Recolha do ranking Puro Futebol" passa a Procedimento universal restrito à Liga 3 Placard
+    // (`competicoes: ['liga-3-placard']`, mesmo mecanismo de `aplicavelACompeticao` já usado em
+    // `ItemVerificacao`/`Guiao.Slide`) — o campo já estava semeado (turno anterior) sem estes
+    // campos, por isso precisa da migração. `universal`/`ordem`/`competicoes` não são editáveis
+    // pelo utilizador (sem UI própria em Configuração > Campos, ao contrário de `momento`), por
+    // isso troca sempre, sem a cautela de "só se ainda for o valor antigo".
+    id: '2026-08-10-recolha-ranking-como-procedimento',
+    aplicar: async () => {
+      const campo = await db.campos.get('recolha-ranking-puro-futebol')
+      if (campo && !campo.universal) {
+        await db.campos.update('recolha-ranking-puro-futebol', {
+          momento: 'pos',
+          universal: true,
+          ordem: 8.05,
+          competicoes: ['liga-3-placard'],
+        })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

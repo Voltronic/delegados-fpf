@@ -45,6 +45,8 @@ export type TipoCampo =
   | 'enviado-com-texto'
   /** Como `entregue-com-texto`, mas com rótulos "Ocorreu"/"Não ocorreu" (ex.: Controlo da disciplina com a equipa de arbitragem — o motivo de não ter ocorrido só faz sentido quando "Não ocorreu"). */
   | 'ocorreu-com-texto'
+  /** Como `entregue-com-texto`, mas com rótulos "Bem"/"Com problemas" (ex.: "Como correu media?" — o detalhe do problema só faz sentido quando "Com problemas"). */
+  | 'correu-com-texto'
 
 export type AmbitoCampo = 'jogo' | 'por-equipa'
 export type MomentoCampo = 'pre' | 'jogo' | 'pos'
@@ -247,6 +249,12 @@ export interface ValorOcorreuComTexto {
   motivo: string | null
 }
 
+/** Valor de um campo `tipo: 'correu-com-texto'` — `motivo` só faz sentido (e só é exigido) com `estado: 'com-problemas'`. */
+export interface ValorCorreuComTexto {
+  estado: 'bem' | 'com-problemas'
+  motivo: string | null
+}
+
 /**
  * Valor de um campo `tipo: 'mvp'` — o mesmo registo é usado em dois sítios (mesmo `campoId`,
  * regra já usada por "Diretor de Comunicação"): "Receber SMS do MVP" (Procedimento universal,
@@ -298,6 +306,7 @@ export interface ValorCampo {
     | ValorSimNaoComTextoSeNao
     | ValorEnviadoComTexto
     | ValorOcorreuComTexto
+    | ValorCorreuComTexto
     | null
   nome?: string
   estado: EstadoValorCampo
@@ -522,6 +531,12 @@ export function valorTemConteudo(
     if (valor.estado === 'nao-ocorreu') return !!valor.motivo?.trim()
     return valor.estado === 'ocorreu'
   }
+  if (campo.tipo === 'correu-com-texto') {
+    const valor = v.valor as ValorCorreuComTexto | null
+    if (!valor || typeof valor !== 'object') return false
+    if (valor.estado === 'com-problemas') return !!valor.motivo?.trim()
+    return valor.estado === 'bem'
+  }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const valor = v.valor as ValorObtidoComJogadorTreinador | null
     if (!valor || typeof valor !== 'object') return false
@@ -561,6 +576,7 @@ export const TIPOS_COM_BOTOES: readonly TipoCampo[] = [
   'sim-nao-com-texto-se-nao',
   'enviado-com-texto',
   'ocorreu-com-texto',
+  'correu-com-texto',
 ]
 
 /**
@@ -623,6 +639,10 @@ export function resumoValorCampo(campo: Campo, valor: ValorCampo['valor'] | unde
   if (campo.tipo === 'ocorreu-com-texto') {
     const v = valor as ValorOcorreuComTexto
     return v.estado === 'ocorreu' ? 'Ocorreu' : `Não ocorreu — ${v.motivo ?? ''}`
+  }
+  if (campo.tipo === 'correu-com-texto') {
+    const v = valor as ValorCorreuComTexto
+    return v.estado === 'bem' ? 'Bem' : `Com problemas — ${v.motivo ?? ''}`
   }
   if (campo.tipo === 'obtido-com-jogador-treinador') {
     const v = valor as ValorObtidoComJogadorTreinador

@@ -525,6 +525,15 @@
       "condicao": { "id": "flash", "quando": "sim" }
     },
     {
+      "id": "como-correu-media",
+      "etiqueta": "Como correu media?",
+      "tipo": "correu-com-texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 6.5,
+      "condicao": { "id": "flash", "quando": "sim" }
+    },
+    {
       "id": "acompanhar-controlo-antidopagem",
       "etiqueta": "Acompanhar controlo antidopagem",
       "tipo": "ocorreu-com-texto",
@@ -534,12 +543,26 @@
       "condicao": { "id": "controlo-antidopagem", "quando": "sim" }
     },
     {
+      "id": "como-correu-controlo-antidopagem",
+      "etiqueta": "Como correu controlo antidopagem?",
+      "tipo": "correu-com-texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 7.5,
+      "condicao": { "id": "controlo-antidopagem", "quando": "sim" }
+    },
+    {
       "id": "controlo-disciplina-arbitragem",
       "etiqueta": "Controlo da disciplina com equipa de arbitragem",
       "tipo": "ocorreu-com-texto",
       "momento": "pos",
       "universal": true,
       "ordem": 8
+    },
+    {
+      "id": "recolha-ranking-puro-futebol",
+      "etiqueta": "Recolha do ranking Puro Futebol",
+      "tipo": "ocorreu-com-texto"
     }
   ]
 }

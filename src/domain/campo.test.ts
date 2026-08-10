@@ -268,6 +268,15 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { valor: { estado: 'ocorreu', motivo: null }, estado: 'preenchido' })).toBe(true)
   })
 
+  it('correu-com-texto: com problemas exige motivo, bem não exige nada', () => {
+    const campo: Campo = { id: 'como-correu-media', etiqueta: 'Como correu media?', tipo: 'correu-com-texto' }
+    expect(valorTemConteudo(campo, { valor: { estado: 'com-problemas', motivo: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'com-problemas', motivo: 'Falta de espaço na zona mista' }, estado: 'preenchido' })).toBe(
+      true,
+    )
+    expect(valorTemConteudo(campo, { valor: { estado: 'bem', motivo: null }, estado: 'preenchido' })).toBe(true)
+  })
+
   it('enviado-com-texto: não enviado exige motivo, enviado não exige nada', () => {
     const campo: Campo = { id: 'enviar-mensagem-matchcenter-intervalo', etiqueta: 'Enviar mensagem', tipo: 'enviado-com-texto' }
     expect(valorTemConteudo(campo, { valor: { estado: 'nao-enviado', motivo: null }, estado: 'preenchido' })).toBe(false)
@@ -467,6 +476,14 @@ describe('resumoValorCampo', () => {
     expect(resumoValorCampo(campo, { estado: 'ocorreu', motivo: null })).toBe('Ocorreu')
     expect(resumoValorCampo(campo, { estado: 'nao-ocorreu', motivo: 'Equipa de arbitragem indisponível' })).toBe(
       'Não ocorreu — Equipa de arbitragem indisponível',
+    )
+  })
+
+  it('correu-com-texto: "Bem" ou "Com problemas — <motivo>"', () => {
+    const campo: Campo = { id: 'como-correu-media', etiqueta: 'Como correu media?', tipo: 'correu-com-texto' }
+    expect(resumoValorCampo(campo, { estado: 'bem', motivo: null })).toBe('Bem')
+    expect(resumoValorCampo(campo, { estado: 'com-problemas', motivo: 'Falta de espaço na zona mista' })).toBe(
+      'Com problemas — Falta de espaço na zona mista',
     )
   })
 

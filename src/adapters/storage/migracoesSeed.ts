@@ -721,6 +721,26 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // "Recolha do ranking Puro Futebol" — novo campo obrigatório só da Liga 3 Placard. Os dois
+    // procedimentos universais irmãos ("Como correu media?"/"Como correu controlo antidopagem?")
+    // são ids novos em `campos.json`, chegam sozinhos pela semeadura por linha — mas `liga-3-placard`
+    // já existe como linha semeada em `db.competicoes` (semeadura por linha nunca atualiza uma
+    // linha já existente, e `Competicao.camposObrigatorios` vive dentro dela), por isso a nova
+    // referência só chega a dispositivos já usados através desta migração. Só acrescenta se ainda
+    // não estiver lá (idempotente, nunca duplica) — cobre também o caso de o utilizador já ter
+    // adicionado esta referência por conta própria em Configuração > Competições.
+    id: '2026-08-10-recolha-ranking-puro-futebol',
+    aplicar: async () => {
+      const competicao = await db.competicoes.get('liga-3-placard')
+      if (!competicao) return
+      const jaTem = competicao.camposObrigatorios.some((c) => c.campoRef === 'recolha-ranking-puro-futebol')
+      if (jaTem) return
+      await db.competicoes.update('liga-3-placard', {
+        camposObrigatorios: [...competicao.camposObrigatorios, { campoRef: 'recolha-ranking-puro-futebol', momento: 'pos', obrigatorio: true }],
+      })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

@@ -20,6 +20,7 @@ import {
   type ValorSimReuniaoComNumero,
 } from '@/domain/campo'
 import { AnexosCampo } from './AnexosCampo'
+import { BotaoEnviarEmail } from './BotaoEnviarEmail'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -701,6 +702,9 @@ export function InputValorCampo({
               max={campo.maxAnexos}
               onAlterar={(anexos) => onAlterar({ estado: 'entregue', motivo: null, anexos })}
             />
+          )}
+          {atual.estado === 'entregue' && campo.emailDestino && (
+            <BotaoEnviarEmail destinatario={campo.emailDestino} assunto={campo.assuntoEmail ?? campo.etiqueta} anexoIds={atual.anexos ?? []} />
           )}
         </div>
       )

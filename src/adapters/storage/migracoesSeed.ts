@@ -798,6 +798,25 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // "Pedir e enviar lineups"/"Fazer e enviar lineup final" ganham o botão "Enviar por email"
+    // (`Campo.emailDestino`/`assuntoEmail`) — ambos já estavam semeados (o 1.º desde sempre, o 2.º
+    // desde um turno anterior), por isso precisam da migração. Nenhum dos dois campos é editável
+    // pelo utilizador (sem UI própria em Configuração > Campos, ao contrário de `etiqueta`), por
+    // isso troca sempre, sem a cautela de "só se ainda for o valor antigo".
+    id: '2026-08-11-email-lineups',
+    aplicar: async () => {
+      const pedir = await db.campos.get('pedir-enviar-lineups')
+      if (pedir && !pedir.emailDestino) {
+        await db.campos.update('pedir-enviar-lineups', { emailDestino: 'equipas.jogo@fpf.pt', assuntoEmail: 'Lineups' })
+      }
+
+      const fazer = await db.campos.get('fazer-enviar-lineup-final')
+      if (fazer && !fazer.emailDestino) {
+        await db.campos.update('fazer-enviar-lineup-final', { emailDestino: 'equipas.jogo@fpf.pt', assuntoEmail: 'Lineup Final' })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

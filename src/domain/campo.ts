@@ -110,6 +110,16 @@ export interface Campo {
    * competição (categoria "Procedimentos") — a mesma ação nunca é as duas coisas ao mesmo tempo.
    */
   competicoes?: string[]
+  /**
+   * Só faz sentido em campos `tipo: 'entregue-com-texto'` com `maxAnexos` — quando definido,
+   * mostra um botão "Enviar por email" (junto aos anexos, só com `estado: 'entregue'`) que abre a
+   * app de email do telemóvel já dirigida a este endereço, com os anexos já anexados. Nenhum
+   * serviço de email por trás — só a app já instalada e configurada no telemóvel (regra: custo
+   * zero, tudo no dispositivo). Ex.: "Pedir e enviar lineups", "Fazer e enviar lineup final".
+   */
+  emailDestino?: string
+  /** Assunto pré-preenchido do email — só faz sentido junto com `emailDestino`; sem isto, o assunto fica vazio. */
+  assuntoEmail?: string
 }
 
 /**

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent, type DraggableAttributes, type DraggableSyntheticListeners } from '@dnd-kit/core'
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { db } from '@/adapters/storage/db'
-import { adicionarDocumento, eliminarDocumento, moverDocumento } from '@/adapters/storage/documentos'
+import { adicionarDocumento, eliminarDocumento, reordenarDocumentos } from '@/adapters/storage/documentos'
 import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
 import { ordenarDocumentos, type Documento } from '@/domain/documento'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
@@ -10,7 +13,7 @@ import { descarregarFicheiro } from '@/adapters/ficheiros/download'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { ArrowDown, ArrowLeft, ArrowUp, Download, FileText, Paperclip, Search, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Download, FileText, GripVertical, Paperclip, Search, Trash2, X } from 'lucide-react'
 
 interface EcraDocumentosProps {
   onVoltar: () => void
@@ -26,6 +29,7 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarDocumento(id), {
     titulo: 'Eliminar documento?',
   })
+  const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   const documentosFiltrados = documentos?.filter((documento) =>
     correspondePesquisa(pesquisa, [documento.etiqueta, formatarDataHora(documento.criadoEm)]),
@@ -42,6 +46,15 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
     } finally {
       setAImportar(false)
     }
+  }
+
+  async function arrastarTerminou(evento: DragEndEvent) {
+    const { active, over } = evento
+    if (!documentos || !over || active.id === over.id) return
+    const indiceAntigo = documentos.findIndex((d) => d.id === active.id)
+    const indiceNovo = documentos.findIndex((d) => d.id === over.id)
+    if (indiceAntigo === -1 || indiceNovo === -1) return
+    await reordenarDocumentos(arrayMove(documentos, indiceAntigo, indiceNovo).map((d) => d.id))
   }
 
   return (
@@ -135,47 +148,51 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
             </CardContent>
           </Card>
         )}
-        {documentosFiltrados?.map((documento) => {
-          const indice = documentos?.findIndex((d) => d.id === documento.id) ?? -1
-          return (
-            <LinhaDocumento
-              key={documento.id}
-              documento={documento}
-              onEliminar={() => pedirConfirmacao(documento.id)}
-              mover={
-                pesquisa
-                  ? undefined
-                  : {
-                      podeMoverCima: indice > 0,
-                      podeMoverBaixo: indice !== -1 && indice < (documentos?.length ?? 0) - 1,
-                      onMoverCima: () => moverDocumento(documento.id, 'cima'),
-                      onMoverBaixo: () => moverDocumento(documento.id, 'baixo'),
-                    }
-              }
-            />
-          )
-        })}
+        {pesquisa
+          ? documentosFiltrados?.map((documento) => (
+              <LinhaDocumento key={documento.id} documento={documento} onEliminar={() => pedirConfirmacao(documento.id)} />
+            ))
+          : documentos &&
+            documentos.length > 0 && (
+              <DndContext sensors={sensores} onDragEnd={arrastarTerminou}>
+                <SortableContext items={documentos.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+                  {documentos.map((documento) => (
+                    <LinhaDocumentoArrastavel key={documento.id} documento={documento} onEliminar={() => pedirConfirmacao(documento.id)} />
+                  ))}
+                </SortableContext>
+              </DndContext>
+            )}
       </div>
       {dialogo}
     </div>
   )
 }
 
-interface MoverDocumento {
-  podeMoverCima: boolean
-  podeMoverBaixo: boolean
-  onMoverCima: () => void
-  onMoverBaixo: () => void
+interface Arrastar {
+  attributes: DraggableAttributes
+  listeners: DraggableSyntheticListeners
+}
+
+function LinhaDocumentoArrastavel({ documento, onEliminar }: { documento: Documento; onEliminar: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: documento.id })
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : undefined, zIndex: isDragging ? 1 : undefined }}
+    >
+      <LinhaDocumento documento={documento} onEliminar={onEliminar} arrastar={{ attributes, listeners }} />
+    </div>
+  )
 }
 
 function LinhaDocumento({
   documento,
   onEliminar,
-  mover,
+  arrastar,
 }: {
   documento: Documento
   onEliminar: () => void
-  mover?: MoverDocumento
+  arrastar?: Arrastar
 }) {
   const [url, setUrl] = useState<string | null>(null)
   const [aVer, setAVer] = useState(false)
@@ -188,27 +205,16 @@ function LinhaDocumento({
 
   return (
     <Card className="flex-row items-center gap-2 p-2 pr-3">
-      {mover && (
-        <div className="flex shrink-0 flex-col">
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Mover ${documento.etiqueta} para cima`}
-            disabled={!mover.podeMoverCima}
-            onClick={mover.onMoverCima}
-          >
-            <ArrowUp className="size-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Mover ${documento.etiqueta} para baixo`}
-            disabled={!mover.podeMoverBaixo}
-            onClick={mover.onMoverBaixo}
-          >
-            <ArrowDown className="size-3.5" />
-          </Button>
-        </div>
+      {arrastar && (
+        <button
+          type="button"
+          aria-label={`Arrastar para reordenar ${documento.etiqueta}`}
+          className="text-muted-foreground shrink-0 touch-none p-1"
+          {...arrastar.attributes}
+          {...arrastar.listeners}
+        >
+          <GripVertical className="size-4" />
+        </button>
       )}
       <button
         type="button"

@@ -31,22 +31,11 @@ export function ordenarDocumentos<T extends Pick<Documento, 'ordem' | 'criadoEm'
 }
 
 /**
- * Nova `ordem` (id → índice) depois de mover um documento uma posição na lista já ordenada
- * (`ordenarDocumentos`) — `null` se não for possível (já no topo/fundo, ou id desconhecido).
- * Atribui sempre `ordem` sequencial a TODOS os documentos da lista, não só aos dois trocados — a
- * partir daqui a ordem fica inteiramente explícita, nunca a depender de `criadoEm` outra vez.
+ * Nova `ordem` (id → índice) depois de arrastar um documento para uma nova posição — recebe a
+ * lista já na ordem final pretendida (ex.: resultado de `arrayMove` do dnd-kit) e atribui `ordem`
+ * sequencial a TODOS os documentos, não só ao que foi arrastado — a partir daqui a ordem fica
+ * inteiramente explícita, nunca a depender de `criadoEm` outra vez.
  */
-export function moverDocumentoOrdem(
-  documentosOrdenados: readonly Pick<Documento, 'id'>[],
-  documentoId: string,
-  direcao: 'cima' | 'baixo',
-): { id: string; ordem: number }[] | null {
-  const indice = documentosOrdenados.findIndex((d) => d.id === documentoId)
-  if (indice === -1) return null
-  const alvo = direcao === 'cima' ? indice - 1 : indice + 1
-  if (alvo < 0 || alvo >= documentosOrdenados.length) return null
-
-  const copia = [...documentosOrdenados]
-  ;[copia[indice], copia[alvo]] = [copia[alvo]!, copia[indice]!]
-  return copia.map((d, i) => ({ id: d.id, ordem: i }))
+export function atribuirOrdemSequencial(documentosNaOrdemFinal: readonly Pick<Documento, 'id'>[]): { id: string; ordem: number }[] {
+  return documentosNaOrdemFinal.map((d, i) => ({ id: d.id, ordem: i }))
 }

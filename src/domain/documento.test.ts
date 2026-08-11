@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moverDocumentoOrdem, ordenarDocumentos } from './documento'
+import { atribuirOrdemSequencial, ordenarDocumentos } from './documento'
 
 describe('ordenarDocumentos', () => {
   it('sem ordem definida: cai para criadoEm decrescente (mais recente primeiro)', () => {
@@ -29,34 +29,17 @@ describe('ordenarDocumentos', () => {
   })
 })
 
-describe('moverDocumentoOrdem', () => {
-  const lista = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
-
-  it('move para cima: troca com o anterior e reatribui ordem sequencial a todos', () => {
-    expect(moverDocumentoOrdem(lista, 'b', 'cima')).toEqual([
+describe('atribuirOrdemSequencial', () => {
+  it('atribui ordem crescente pela posição na lista dada', () => {
+    const lista = [{ id: 'b' }, { id: 'c' }, { id: 'a' }]
+    expect(atribuirOrdemSequencial(lista)).toEqual([
       { id: 'b', ordem: 0 },
-      { id: 'a', ordem: 1 },
-      { id: 'c', ordem: 2 },
-    ])
-  })
-
-  it('move para baixo: troca com o seguinte e reatribui ordem sequencial a todos', () => {
-    expect(moverDocumentoOrdem(lista, 'b', 'baixo')).toEqual([
-      { id: 'a', ordem: 0 },
       { id: 'c', ordem: 1 },
-      { id: 'b', ordem: 2 },
+      { id: 'a', ordem: 2 },
     ])
   })
 
-  it('já no topo: não pode mover para cima', () => {
-    expect(moverDocumentoOrdem(lista, 'a', 'cima')).toBeNull()
-  })
-
-  it('já no fundo: não pode mover para baixo', () => {
-    expect(moverDocumentoOrdem(lista, 'c', 'baixo')).toBeNull()
-  })
-
-  it('id desconhecido: devolve null', () => {
-    expect(moverDocumentoOrdem(lista, 'inexistente', 'cima')).toBeNull()
+  it('lista vazia: devolve lista vazia', () => {
+    expect(atribuirOrdemSequencial([])).toEqual([])
   })
 })

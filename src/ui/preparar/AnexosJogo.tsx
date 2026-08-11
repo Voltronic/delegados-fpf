@@ -133,19 +133,19 @@ export function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar
   }, [anexo.ficheiro])
 
   return (
-    <div className="group relative w-28 overflow-hidden rounded-md border">
+    <div className="group relative w-36 overflow-hidden rounded-md border">
       {url && (
         <button type="button" onClick={() => setAVerGrande(true)} aria-label={`Ver ${anexo.etiqueta} em grande`} className="block">
           {ePdf ? (
-            <div className="bg-muted flex h-28 w-28 items-center justify-center">
+            <div className="bg-muted flex h-36 w-36 items-center justify-center">
               <FileText className="text-muted-foreground size-10" />
             </div>
           ) : (
-            <img src={url} alt={anexo.etiqueta} className="h-28 w-28 object-cover" />
+            <img src={url} alt={anexo.etiqueta} className="h-36 w-36 object-cover" />
           )}
         </button>
       )}
-      <p className="truncate p-1 text-xs">{anexo.etiqueta}</p>
+      <p className="line-clamp-2 p-1 text-xs break-words">{anexo.etiqueta}</p>
       <button
         type="button"
         onClick={() => descarregarFicheiro(anexo.ficheiro, `${anexo.etiqueta}.${extensaoDoTipo(anexo.ficheiro.type)}`)}

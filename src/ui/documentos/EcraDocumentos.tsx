@@ -10,7 +10,7 @@ import { descarregarFicheiro } from '@/adapters/ficheiros/download'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { ArrowDown, ArrowLeft, ArrowUp, Download, FileText, Search, Trash2, Upload, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Download, FileText, Paperclip, Search, Trash2, X } from 'lucide-react'
 
 interface EcraDocumentosProps {
   onVoltar: () => void
@@ -90,7 +90,7 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
               onClick={() => inputPdfRef.current?.click()}
               className="gap-1"
             >
-              <Upload className="size-4" />
+              <Paperclip className="size-4" />
               {aImportar ? 'A importar…' : 'Escolher PDF'}
             </Button>
           </div>

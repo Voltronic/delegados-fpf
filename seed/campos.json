@@ -569,6 +569,15 @@
       "condicao": { "id": "controlo-antidopagem", "quando": "sim" }
     },
     {
+      "id": "fazer-enviar-lineup-final",
+      "etiqueta": "Fazer e enviar lineup final",
+      "tipo": "entregue-com-texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 8.5,
+      "maxAnexos": 2
+    },
+    {
       "id": "fazer-debriefing-final",
       "etiqueta": "Fazer debriefing final",
       "tipo": "ocorreu-com-texto",

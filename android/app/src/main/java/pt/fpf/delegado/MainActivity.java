@@ -3,7 +3,9 @@ package pt.fpf.delegado;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
@@ -52,8 +54,12 @@ public class MainActivity extends BridgeActivity {
         // essa app diretamente em vez de mostrar a lista de ficheiros. O OPEN_DOCUMENT é resolvido
         // pelo picker de ficheiros do próprio sistema (com "Recentes"/"Transferências"/Drive, etc.
         // como fontes internas), nunca por apps de partilha, porque essas não implementam
-        // `DocumentsProvider`. Captura de câmara/vídeo continua a passar para o comportamento
-        // original do Capacitor.
+        // `DocumentsProvider`. Ainda assim, o próprio seletor do sistema lembra-se da última pasta
+        // usada por esta app (por omissão do Android, não nosso código) — se a última vez calhou
+        // de ser a pasta onde o Quick Share guarda ficheiros recebidos, volta lá sempre. Por isso
+        // fixamos sempre a pasta inicial em "Transferências" (`EXTRA_INITIAL_URI`), a mais comum
+        // para PDFs recebidos por email/WhatsApp/etc., em vez de deixar o Android escolher.
+        // Captura de câmara/vídeo continua a passar para o comportamento original do Capacitor.
         getBridge()
             .getWebView()
             .setWebChromeClient(
@@ -74,6 +80,12 @@ public class MainActivity extends BridgeActivity {
                         intent.setType(tiposAceites.length == 1 && tiposAceites[0].contains("/") ? tiposAceites[0] : "*/*");
                         if (fileChooserParams.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
                             intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            intent.putExtra(
+                                DocumentsContract.EXTRA_INITIAL_URI,
+                                DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
+                            );
                         }
 
                         escolhaFicheiroCallback = filePathCallback;

@@ -4,6 +4,7 @@ import { agruparCamposGuiaoPorSlide, agruparCamposPorMomento, agruparPendentesPo
 import { condicoesReferenciadas } from '@/domain/resolucaoGuiao'
 import type { MomentoCampo } from '@/domain/campo'
 import type { Condicao } from '@/domain/condicao'
+import type { Fase } from '@/domain/jogo'
 import { cn } from '@/lib/utils'
 import { CampoPendente } from './CampoPendente'
 import { CondicaoPendente } from './CondicaoPendente'
@@ -20,6 +21,8 @@ import {
 
 interface PainelPendentesProps {
   jogoId: string
+  /** Ao mudar de modo (barra de navegação inferior), o acordeão colapsa sempre — nunca fica um separador aberto de um ecrã que já não está visível. */
+  fase: Fase
 }
 
 const ROTULOS_MOMENTO: Record<MomentoCampo, string> = {
@@ -32,7 +35,7 @@ const ROTULOS_MOMENTO: Record<MomentoCampo, string> = {
  * do resto de "Campos da Reunião" para o seu próprio bloco, ao lado de "Campos da competição". */
 const TEMA_DADOS_JOGO = 'Dados do jogo'
 
-export function PainelPendentes({ jogoId }: PainelPendentesProps) {
+export function PainelPendentes({ jogoId, fase }: PainelPendentesProps) {
   const dados = useLiveQuery(async () => {
     const jogo = await db.jogos.get(jogoId)
     if (!jogo) return null
@@ -154,7 +157,7 @@ export function PainelPendentes({ jogoId }: PainelPendentesProps) {
         <span className="text-sm font-medium">Pendentes</span>
         <Badge variant={totalBloqueante > 0 ? 'destructive' : 'secondary'}>{totalBloqueante} por obter</Badge>
       </div>
-      <Accordion type="single" collapsible>
+      <Accordion key={fase} type="single" collapsible>
         {condicoesPorConfirmar.length > 0 && (
           <AccordionItem value="condicoes-por-confirmar">
             <AccordionTrigger className="text-sm">Condições do Jogo por confirmar ({condicoesPorConfirmar.length})</AccordionTrigger>

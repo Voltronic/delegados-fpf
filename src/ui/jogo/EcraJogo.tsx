@@ -85,7 +85,7 @@ export function EcraJogo({ jogoId, onFechar }: EcraJogoProps) {
       </div>
 
       <div className="shrink-0 p-4 empty:p-0">
-        <PainelPendentes jogoId={jogoId} />
+        <PainelPendentes jogoId={jogoId} fase={jogo.fase} />
       </div>
 
       <main className="flex-1 p-4">

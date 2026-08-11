@@ -170,6 +170,8 @@ export interface Anexo {
   etiqueta: string
   ficheiro: Blob
   criadoEm: string
+  /** Só definido quando o anexo nasceu de um campo específico (`AnexosCampo`, ex.: comprovativo de lineups) — permite, em "Documentos do jogo", saber a que campo pertence (ex.: para mostrar "Enviar por email" nos que tiverem `Campo.emailDestino`). Sem isto, o anexo foi adicionado diretamente como documento geral. */
+  campoId?: string
 }
 
 export interface Evento {

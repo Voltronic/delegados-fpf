@@ -4,21 +4,34 @@ import { db } from '@/adapters/storage/db'
 import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { descarregarFicheiro, extensaoDoTipo } from '@/adapters/ficheiros/download'
+import { enviarPorEmail, envioEmailDisponivel } from '@/adapters/nativo/email'
+import { formatarAssuntoEmailLineup } from '@/domain/formatacao'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Trash2, Camera, ImagePlus, FileText, Download } from 'lucide-react'
+import { Trash2, Camera, ImagePlus, FileText, Download, Mail } from 'lucide-react'
 import type { Anexo } from '@/domain/jogo'
 
 interface AnexosJogoProps {
   jogoId: string
 }
 
+/** Junto a cada anexo, se e só se `Anexo.campoId` apontar para um campo com `emailDestino` definido. */
+interface EmailAnexo {
+  destinatario: string
+  assunto: string
+}
+
 export function AnexosJogo({ jogoId }: AnexosJogoProps) {
   const anexos = useLiveQuery(() => db.anexos.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const jogo = useLiveQuery(() => db.jogos.get(jogoId), [jogoId])
+  const competicao = useLiveQuery(() => (jogo ? db.competicoes.get(jogo.competicaoId) : undefined), [jogo])
+  const equipas = useLiveQuery(() => db.equipas.toArray())
+  const clubes = useLiveQuery(() => db.clubes.toArray())
+  const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
   const inputPdfRef = useRef<HTMLInputElement>(null)
   const [etiqueta, setEtiqueta] = useState('')
   const [aImportar, setAImportar] = useState(false)
@@ -26,6 +39,24 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarAnexo(id), {
     titulo: 'Eliminar documento?',
   })
+
+  function nomeEquipa(equipaId: string): string {
+    const equipa = equipas?.find((e) => e.id === equipaId)
+    const clube = equipa && clubes?.find((c) => c.id === equipa.clubeId)
+    return clube?.nome ?? '—'
+  }
+
+  /** Só os anexos nascidos de `AnexosCampo` (ex.: lineups) ganham o botão "Enviar por email", e só se esse campo tiver `emailDestino` — documentos gerais adicionados diretamente aqui nunca têm. */
+  function emailDoAnexo(anexo: Anexo): EmailAnexo | undefined {
+    if (!anexo.campoId) return undefined
+    const campo = bibliotecaCampos?.find((c) => c.id === anexo.campoId)
+    if (!campo?.emailDestino) return undefined
+    const assunto =
+      campo.assuntoEmail && competicao && jogo
+        ? formatarAssuntoEmailLineup(competicao.nome, campo.assuntoEmail, nomeEquipa(jogo.equipaVisitadaId), nomeEquipa(jogo.equipaVisitanteId))
+        : (campo.assuntoEmail ?? campo.etiqueta)
+    return { destinatario: campo.emailDestino, assunto }
+  }
 
   async function adicionar(ficheiro: Blob) {
     setAImportar(true)
@@ -113,7 +144,9 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
 
         <div className="flex flex-wrap gap-3">
           {anexos?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem documentos.</p>}
-          {anexos?.map((anexo) => <MiniaturaAnexo key={anexo.id} anexo={anexo} onEliminar={() => pedirConfirmacao(anexo.id)} />)}
+          {anexos?.map((anexo) => (
+            <MiniaturaAnexo key={anexo.id} anexo={anexo} onEliminar={() => pedirConfirmacao(anexo.id)} email={emailDoAnexo(anexo)} />
+          ))}
         </div>
       </CardContent>
       {dialogo}
@@ -121,9 +154,17 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
   )
 }
 
-export function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar: () => void }) {
+interface MiniaturaAnexoProps {
+  anexo: Anexo
+  onEliminar: () => void
+  /** Só definido para anexos de um campo com `emailDestino` (ex.: lineups) — mostra um botão extra "Enviar por email". */
+  email?: EmailAnexo
+}
+
+export function MiniaturaAnexo({ anexo, onEliminar, email }: MiniaturaAnexoProps) {
   const [url, setUrl] = useState<string | null>(null)
   const [aVerGrande, setAVerGrande] = useState(false)
+  const [aEnviar, setAEnviar] = useState(false)
   const ePdf = anexo.ficheiro.type === 'application/pdf'
 
   useEffect(() => {
@@ -131,6 +172,20 @@ export function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar
     setUrl(objectUrl)
     return () => URL.revokeObjectURL(objectUrl)
   }, [anexo.ficheiro])
+
+  async function enviarEmail() {
+    if (!email || aEnviar) return
+    setAEnviar(true)
+    try {
+      await enviarPorEmail(email.destinatario, email.assunto, '', [
+        { nome: `${anexo.etiqueta}.${extensaoDoTipo(anexo.ficheiro.type)}`, ficheiro: anexo.ficheiro },
+      ])
+    } catch (e) {
+      console.error('Falha ao abrir a app de email', e)
+    } finally {
+      setAEnviar(false)
+    }
+  }
 
   return (
     <div className="group relative w-36 overflow-hidden rounded-md border">
@@ -162,6 +217,17 @@ export function MiniaturaAnexo({ anexo, onEliminar }: { anexo: Anexo; onEliminar
       >
         <Trash2 className="size-3" />
       </button>
+      {email && envioEmailDisponivel() && (
+        <button
+          type="button"
+          onClick={enviarEmail}
+          disabled={aEnviar}
+          aria-label={`Enviar ${anexo.etiqueta} por email`}
+          className="bg-background/80 text-foreground absolute right-0 bottom-0 flex size-5 items-center justify-center rounded-tl-md disabled:opacity-50"
+        >
+          <Mail className="size-3" />
+        </button>
+      )}
       {aVerGrande && url && ePdf && <PreviewPdf url={url} etiqueta={anexo.etiqueta} onFechar={() => setAVerGrande(false)} />}
       {aVerGrande && url && !ePdf && <PreviewImagem url={url} etiqueta={anexo.etiqueta} onFechar={() => setAVerGrande(false)} />}
     </div>

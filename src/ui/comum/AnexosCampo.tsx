@@ -10,6 +10,8 @@ import { Camera, FileText, ImagePlus } from 'lucide-react'
 
 interface AnexosCampoProps {
   jogoId: string
+  /** Id do campo dono (`Anexo.campoId`) — permite a "Documentos do jogo" saber a que campo cada anexo pertence (ex.: para mostrar "Enviar por email" nos que tiverem `Campo.emailDestino`). */
+  campoId: string
   /** Etiqueta base do anexo (ex.: a etiqueta do campo) — com um número a seguir quando há mais do que um. */
   etiquetaBase: string
   anexoIds: string[]
@@ -22,7 +24,7 @@ interface AnexosCampoProps {
  * lineups entregues) — reaproveita a mesma tabela `db.anexos` dos documentos gerais do jogo
  * (`AnexosJogo.tsx`), só limitada a `max` entradas e sem etiqueta livre (gerada automaticamente).
  */
-export function AnexosCampo({ jogoId, etiquetaBase, anexoIds, max, onAlterar }: AnexosCampoProps) {
+export function AnexosCampo({ jogoId, campoId, etiquetaBase, anexoIds, max, onAlterar }: AnexosCampoProps) {
   const anexos = useLiveQuery(
     () => db.anexos.where('id').anyOf(anexoIds.length > 0 ? anexoIds : ['__nenhum__']).toArray(),
     [anexoIds],
@@ -43,7 +45,7 @@ export function AnexosCampo({ jogoId, etiquetaBase, anexoIds, max, onAlterar }: 
     setErro(null)
     try {
       const etiqueta = anexoIds.length > 0 ? `${etiquetaBase} ${anexoIds.length + 1}` : etiquetaBase
-      const id = await adicionarAnexo(jogoId, etiqueta, ficheiro)
+      const id = await adicionarAnexo(jogoId, etiqueta, ficheiro, campoId)
       onAlterar([...anexoIds, id])
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível adicionar o anexo')

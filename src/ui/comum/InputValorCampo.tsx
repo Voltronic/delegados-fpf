@@ -701,6 +701,7 @@ export function InputValorCampo({
           {atual.estado === 'entregue' && !!campo.maxAnexos && (
             <AnexosCampo
               jogoId={jogoId}
+              campoId={campo.id}
               etiquetaBase={campo.etiqueta}
               anexoIds={atual.anexos ?? []}
               max={campo.maxAnexos}

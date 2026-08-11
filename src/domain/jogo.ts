@@ -172,49 +172,6 @@ export interface Anexo {
   criadoEm: string
   /** Só definido quando o anexo nasceu de um campo específico (`AnexosCampo`, ex.: comprovativo de lineups) — permite, em "Documentos do jogo", saber a que campo pertence (ex.: para mostrar "Enviar por email" nos que tiverem `Campo.emailDestino`). Sem isto, o anexo foi adicionado diretamente como documento geral. */
   campoId?: string
-  /**
-   * Posição na lista de "Documentos do jogo" — só definida depois de o delegado reordenar pela
-   * primeira vez (`moverAnexoOrdem`); até lá, `undefined` para todos, e a ordem cai para trás em
-   * `criadoEm` (ordem de chegada, o comportamento de sempre). Nunca reatribuída em massa só por
-   * mudar de ecrã — apenas quando uma reordenação acontece mesmo.
-   */
-  ordem?: number
-}
-
-/**
- * Ordem de exibição de "Documentos do jogo" — por `ordem` quando definida (mais baixo primeiro),
- * senão por `criadoEm` (ordem de chegada). Mistura os dois sem problema: um anexo nunca
- * reordenado fica sempre depois de qualquer anexo já reordenado (regra: `ordem` explícita vence
- * sempre a falta dela), e entre anexos igualmente sem `ordem` a ordem cronológica é preservada.
- */
-export function ordenarAnexos<T extends Pick<Anexo, 'ordem' | 'criadoEm'>>(anexos: readonly T[]): T[] {
-  return [...anexos].sort((a, b) => {
-    const ordemA = a.ordem ?? Number.MAX_SAFE_INTEGER
-    const ordemB = b.ordem ?? Number.MAX_SAFE_INTEGER
-    if (ordemA !== ordemB) return ordemA - ordemB
-    return a.criadoEm.localeCompare(b.criadoEm)
-  })
-}
-
-/**
- * Nova `ordem` (id → índice) depois de mover um anexo uma posição na lista já ordenada
- * (`ordenarAnexos`) — `null` se não for possível (já no topo/fundo, ou id desconhecido). Atribui
- * sempre `ordem` sequencial a TODOS os anexos da lista, não só aos dois trocados — a partir daqui
- * a ordem fica inteiramente explícita, nunca a depender de `criadoEm` outra vez.
- */
-export function moverAnexoOrdem(
-  anexosOrdenados: readonly Pick<Anexo, 'id'>[],
-  anexoId: string,
-  direcao: 'cima' | 'baixo',
-): { id: string; ordem: number }[] | null {
-  const indice = anexosOrdenados.findIndex((a) => a.id === anexoId)
-  if (indice === -1) return null
-  const alvo = direcao === 'cima' ? indice - 1 : indice + 1
-  if (alvo < 0 || alvo >= anexosOrdenados.length) return null
-
-  const copia = [...anexosOrdenados]
-  ;[copia[indice], copia[alvo]] = [copia[alvo]!, copia[indice]!]
-  return copia.map((a, i) => ({ id: a.id, ordem: i }))
 }
 
 export interface Evento {

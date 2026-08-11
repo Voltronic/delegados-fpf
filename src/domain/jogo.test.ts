@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faseInicialAoAbrir, segmentosJogo, verificacaoCompleta } from './jogo'
+import { faseInicialAoAbrir, moverAnexoOrdem, ordenarAnexos, segmentosJogo, verificacaoCompleta } from './jogo'
 import type { Desporto } from './desporto'
 import type { Competicao } from './competicao'
 
@@ -30,6 +30,62 @@ describe('faseInicialAoAbrir', () => {
   it('nem iniciado nem terminado, ainda não é o dia do jogo: vai para preparar', () => {
     const fase = faseInicialAoAbrir({ dataHora: dataJogo, iniciadoEm: undefined, terminadoEm: undefined }, '2026-08-10T09:00:00.000Z')
     expect(fase).toBe('preparar')
+  })
+})
+
+describe('ordenarAnexos', () => {
+  it('sem `ordem` nenhuma, mantém a ordem de chegada (`criadoEm`)', () => {
+    const anexos = [
+      { id: 'b', ordem: undefined, criadoEm: '2026-08-15T10:01:00.000Z' },
+      { id: 'a', ordem: undefined, criadoEm: '2026-08-15T10:00:00.000Z' },
+    ]
+    expect(ordenarAnexos(anexos).map((a) => a.id)).toEqual(['a', 'b'])
+  })
+
+  it('com `ordem` definida, ordena por ela, mais baixo primeiro', () => {
+    const anexos = [
+      { id: 'a', ordem: 2, criadoEm: '2026-08-15T10:00:00.000Z' },
+      { id: 'b', ordem: 0, criadoEm: '2026-08-15T10:01:00.000Z' },
+      { id: 'c', ordem: 1, criadoEm: '2026-08-15T10:02:00.000Z' },
+    ]
+    expect(ordenarAnexos(anexos).map((a) => a.id)).toEqual(['b', 'c', 'a'])
+  })
+
+  it('mistura: quem já tem `ordem` vem sempre antes de quem nunca foi reordenado', () => {
+    const anexos = [
+      { id: 'sem-ordem', ordem: undefined, criadoEm: '2026-08-15T09:00:00.000Z' },
+      { id: 'com-ordem', ordem: 0, criadoEm: '2026-08-15T11:00:00.000Z' },
+    ]
+    expect(ordenarAnexos(anexos).map((a) => a.id)).toEqual(['com-ordem', 'sem-ordem'])
+  })
+})
+
+describe('moverAnexoOrdem', () => {
+  const ordenados = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+
+  it('mover para cima troca com o anterior, atribui ordem sequencial a todos', () => {
+    expect(moverAnexoOrdem(ordenados, 'b', 'cima')).toEqual([
+      { id: 'b', ordem: 0 },
+      { id: 'a', ordem: 1 },
+      { id: 'c', ordem: 2 },
+    ])
+  })
+
+  it('mover para baixo troca com o seguinte', () => {
+    expect(moverAnexoOrdem(ordenados, 'b', 'baixo')).toEqual([
+      { id: 'a', ordem: 0 },
+      { id: 'c', ordem: 1 },
+      { id: 'b', ordem: 2 },
+    ])
+  })
+
+  it('já no topo/fundo: null, nunca tenta mover', () => {
+    expect(moverAnexoOrdem(ordenados, 'a', 'cima')).toBeNull()
+    expect(moverAnexoOrdem(ordenados, 'c', 'baixo')).toBeNull()
+  })
+
+  it('id desconhecido: null', () => {
+    expect(moverAnexoOrdem(ordenados, 'inexistente', 'cima')).toBeNull()
   })
 })
 

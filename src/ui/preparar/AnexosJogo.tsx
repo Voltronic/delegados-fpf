@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
+import { adicionarAnexo, eliminarAnexo, moverAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { descarregarFicheiro, extensaoDoTipo } from '@/adapters/ficheiros/download'
 import { enviarPorEmail, envioEmailDisponivel } from '@/adapters/nativo/email'
 import { formatarAssuntoEmailLineup } from '@/domain/formatacao'
+import { ordenarAnexos } from '@/domain/jogo'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Trash2, Camera, ImagePlus, FileText, Download, Mail } from 'lucide-react'
+import { Trash2, Camera, ImagePlus, FileText, Download, Mail, ChevronUp, ChevronDown } from 'lucide-react'
 import type { Anexo } from '@/domain/jogo'
 
 interface AnexosJogoProps {
@@ -144,9 +145,21 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
 
         <div className="flex flex-wrap gap-3">
           {anexos?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem documentos.</p>}
-          {anexos?.map((anexo) => (
-            <MiniaturaAnexo key={anexo.id} anexo={anexo} onEliminar={() => pedirConfirmacao(anexo.id)} email={emailDoAnexo(anexo)} />
-          ))}
+          {anexos &&
+            ordenarAnexos(anexos).map((anexo, indice, lista) => (
+              <MiniaturaAnexo
+                key={anexo.id}
+                anexo={anexo}
+                onEliminar={() => pedirConfirmacao(anexo.id)}
+                email={emailDoAnexo(anexo)}
+                mover={{
+                  podeMoverCima: indice > 0,
+                  podeMoverBaixo: indice < lista.length - 1,
+                  onMoverCima: () => moverAnexo(jogoId, anexo.id, 'cima'),
+                  onMoverBaixo: () => moverAnexo(jogoId, anexo.id, 'baixo'),
+                }}
+              />
+            ))}
         </div>
       </CardContent>
       {dialogo}
@@ -154,14 +167,23 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
   )
 }
 
+interface MoverAnexo {
+  podeMoverCima: boolean
+  podeMoverBaixo: boolean
+  onMoverCima: () => void
+  onMoverBaixo: () => void
+}
+
 interface MiniaturaAnexoProps {
   anexo: Anexo
   onEliminar: () => void
   /** Só definido para anexos de um campo com `emailDestino` (ex.: lineups) — mostra um botão extra "Enviar por email". */
   email?: EmailAnexo
+  /** Só definido em "Documentos do jogo" (`AnexosJogo.tsx`) — mostra as setas de reordenar; sem sentido nos anexos de um único campo (`AnexosCampo.tsx`, no máximo `maxAnexos`, raramente vale a pena reordenar). */
+  mover?: MoverAnexo
 }
 
-export function MiniaturaAnexo({ anexo, onEliminar, email }: MiniaturaAnexoProps) {
+export function MiniaturaAnexo({ anexo, onEliminar, email, mover }: MiniaturaAnexoProps) {
   const [url, setUrl] = useState<string | null>(null)
   const [aVerGrande, setAVerGrande] = useState(false)
   const [aEnviar, setAEnviar] = useState(false)
@@ -201,6 +223,28 @@ export function MiniaturaAnexo({ anexo, onEliminar, email }: MiniaturaAnexoProps
         </button>
       )}
       <p className="line-clamp-2 p-1 text-xs break-words">{anexo.etiqueta}</p>
+      {mover && (
+        <div className="flex items-center justify-center gap-1 border-t p-1">
+          <button
+            type="button"
+            onClick={mover.onMoverCima}
+            disabled={!mover.podeMoverCima}
+            aria-label={`Mover ${anexo.etiqueta} para cima`}
+            className="hover:bg-muted flex size-6 items-center justify-center rounded disabled:opacity-30"
+          >
+            <ChevronUp className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={mover.onMoverBaixo}
+            disabled={!mover.podeMoverBaixo}
+            aria-label={`Mover ${anexo.etiqueta} para baixo`}
+            className="hover:bg-muted flex size-6 items-center justify-center rounded disabled:opacity-30"
+          >
+            <ChevronDown className="size-4" />
+          </button>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => descarregarFicheiro(anexo.ficheiro, `${anexo.etiqueta}.${extensaoDoTipo(anexo.ficheiro.type)}`)}

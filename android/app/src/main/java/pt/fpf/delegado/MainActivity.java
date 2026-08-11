@@ -44,12 +44,16 @@ public class MainActivity extends BridgeActivity {
 
         super.onCreate(savedInstanceState);
 
-        // Substitui o WebChromeClient por omissão só para forçar sempre o seletor de ficheiros do
-        // sistema (via Intent.createChooser) em vez de deixar o Android resolver a intent
-        // implicitamente — sem isto, se o telemóvel tiver alguma app (ex.: Quick Share) marcada
-        // como predefinida para "receber conteúdo", o botão "Escolher..." abre-a diretamente em
-        // vez de mostrar a lista de apps disponíveis para escolher um ficheiro do dispositivo.
-        // Captura de câmara/vídeo continua a passar para o comportamento original do Capacitor.
+        // Substitui o WebChromeClient por omissão para escolher ficheiros sempre através do
+        // seletor de documentos do sistema (Storage Access Framework, ACTION_OPEN_DOCUMENT) em vez
+        // do ACTION_GET_CONTENT que o Capacitor usa por omissão — o GET_CONTENT resolve para
+        // QUALQUER app instalada capaz de "fornecer conteúdo" (Quick Share/Nearby Share inclui-se
+        // nisso nalguns telemóveis) e, mesmo envolvido em Intent.createChooser, continuava a abrir
+        // essa app diretamente em vez de mostrar a lista de ficheiros. O OPEN_DOCUMENT é resolvido
+        // pelo picker de ficheiros do próprio sistema (com "Recentes"/"Transferências"/Drive, etc.
+        // como fontes internas), nunca por apps de partilha, porque essas não implementam
+        // `DocumentsProvider`. Captura de câmara/vídeo continua a passar para o comportamento
+        // original do Capacitor.
         getBridge()
             .getWebView()
             .setWebChromeClient(
@@ -64,13 +68,17 @@ public class MainActivity extends BridgeActivity {
                             return super.onShowFileChooser(webView, filePathCallback, fileChooserParams);
                         }
 
-                        escolhaFicheiroCallback = filePathCallback;
-                        Intent intent = fileChooserParams.createIntent();
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        String[] tiposAceites = fileChooserParams.getAcceptTypes();
+                        intent.setType(tiposAceites.length == 1 && tiposAceites[0].contains("/") ? tiposAceites[0] : "*/*");
                         if (fileChooserParams.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
                             intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                         }
+
+                        escolhaFicheiroCallback = filePathCallback;
                         try {
-                            escolhaFicheiroLauncher.launch(Intent.createChooser(intent, "Escolher ficheiro"));
+                            escolhaFicheiroLauncher.launch(intent);
                         } catch (Exception e) {
                             escolhaFicheiroCallback = null;
                             filePathCallback.onReceiveValue(null);

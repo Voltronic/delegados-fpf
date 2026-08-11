@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CalendarClock, Files, FileText, MapPin, Search, Settings, Share2, Trash2, Upload, X } from 'lucide-react'
+import { CalendarClock, Download, Files, FileText, MapPin, Search, Settings, Share2, Trash2, X } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
@@ -154,7 +154,7 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
             title="Importar jogo de um ficheiro"
             className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
           >
-            <Upload className="size-5" />
+            <Download className="size-5" />
           </Button>
           <Button
             variant="ghost"

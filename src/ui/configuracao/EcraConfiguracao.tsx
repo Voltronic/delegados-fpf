@@ -10,7 +10,7 @@ import { exportarConfiguracao } from '@/adapters/ficheiros/dfpfconf'
 import { EcraImportarConfiguracao } from '@/ui/importar/EcraImportarConfiguracao'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ArrowLeft, Share2, Upload } from 'lucide-react'
+import { ArrowLeft, Download, Share2 } from 'lucide-react'
 
 interface EcraConfiguracaoProps {
   onVoltar: () => void
@@ -82,7 +82,7 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
           aria-label="Importar configuração de um ficheiro"
           title="Importar configuração de um ficheiro"
         >
-          <Upload className="size-5" />
+          <Download className="size-5" />
         </Button>
         <Button
           variant="ghost"

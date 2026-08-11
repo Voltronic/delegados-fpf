@@ -1,25 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { adicionarDocumento, eliminarDocumento } from '@/adapters/storage/documentos'
+import { adicionarDocumento, eliminarDocumento, moverDocumento } from '@/adapters/storage/documentos'
 import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
-import type { Documento } from '@/domain/documento'
+import { ordenarDocumentos, type Documento } from '@/domain/documento'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { descarregarFicheiro } from '@/adapters/ficheiros/download'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { ArrowLeft, Download, FileText, Search, Trash2, Upload, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Download, FileText, Search, Trash2, Upload, X } from 'lucide-react'
 
 interface EcraDocumentosProps {
   onVoltar: () => void
 }
 
 export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
-  const documentos = useLiveQuery(() =>
-    db.documentos.toArray().then((lista) => lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))),
-  )
+  const documentos = useLiveQuery(() => db.documentos.toArray().then(ordenarDocumentos))
   const inputPdfRef = useRef<HTMLInputElement>(null)
   const [etiqueta, setEtiqueta] = useState('')
   const [aImportar, setAImportar] = useState(false)
@@ -137,16 +135,48 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
             </CardContent>
           </Card>
         )}
-        {documentosFiltrados?.map((documento) => (
-          <LinhaDocumento key={documento.id} documento={documento} onEliminar={() => pedirConfirmacao(documento.id)} />
-        ))}
+        {documentosFiltrados?.map((documento) => {
+          const indice = documentos?.findIndex((d) => d.id === documento.id) ?? -1
+          return (
+            <LinhaDocumento
+              key={documento.id}
+              documento={documento}
+              onEliminar={() => pedirConfirmacao(documento.id)}
+              mover={
+                pesquisa
+                  ? undefined
+                  : {
+                      podeMoverCima: indice > 0,
+                      podeMoverBaixo: indice !== -1 && indice < (documentos?.length ?? 0) - 1,
+                      onMoverCima: () => moverDocumento(documento.id, 'cima'),
+                      onMoverBaixo: () => moverDocumento(documento.id, 'baixo'),
+                    }
+              }
+            />
+          )
+        })}
       </div>
       {dialogo}
     </div>
   )
 }
 
-function LinhaDocumento({ documento, onEliminar }: { documento: Documento; onEliminar: () => void }) {
+interface MoverDocumento {
+  podeMoverCima: boolean
+  podeMoverBaixo: boolean
+  onMoverCima: () => void
+  onMoverBaixo: () => void
+}
+
+function LinhaDocumento({
+  documento,
+  onEliminar,
+  mover,
+}: {
+  documento: Documento
+  onEliminar: () => void
+  mover?: MoverDocumento
+}) {
   const [url, setUrl] = useState<string | null>(null)
   const [aVer, setAVer] = useState(false)
 
@@ -158,6 +188,28 @@ function LinhaDocumento({ documento, onEliminar }: { documento: Documento; onEli
 
   return (
     <Card className="flex-row items-center gap-2 p-2 pr-3">
+      {mover && (
+        <div className="flex shrink-0 flex-col">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`Mover ${documento.etiqueta} para cima`}
+            disabled={!mover.podeMoverCima}
+            onClick={mover.onMoverCima}
+          >
+            <ArrowUp className="size-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`Mover ${documento.etiqueta} para baixo`}
+            disabled={!mover.podeMoverBaixo}
+            onClick={mover.onMoverBaixo}
+          >
+            <ArrowDown className="size-3.5" />
+          </Button>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setAVer(true)}

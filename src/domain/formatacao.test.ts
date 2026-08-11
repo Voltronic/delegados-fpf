@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { correspondePesquisa, formatarMomentoOcorrencia, formatarNumeroJogoInput } from './formatacao'
+import { correspondePesquisa, formatarAssuntoEmailLineup, formatarMomentoOcorrencia, formatarNumeroJogoInput } from './formatacao'
 
 describe('formatarNumeroJogoInput', () => {
   it('insere os pontos nas posições certas (3-2-3-1) à medida que se escreve', () => {
@@ -70,5 +70,19 @@ describe('formatarMomentoOcorrencia', () => {
 
   it('sem momento definido, mostra só o tempo (dados antigos/defensivo)', () => {
     expect(formatarMomentoOcorrencia(undefined, '23:45')).toBe('23:45')
+  })
+})
+
+describe('formatarAssuntoEmailLineup', () => {
+  it('junta competição, tipo e as duas equipas no modelo pedido', () => {
+    expect(formatarAssuntoEmailLineup('Liga 3 Placard', 'LINEUP INICIAL', 'Sporting', 'Benfica')).toBe(
+      'Liga 3 Placard | LINEUP INICIAL | Sporting X Benfica',
+    )
+  })
+
+  it('funciona também para o lineup final, com o mesmo modelo, só o tipo muda', () => {
+    expect(formatarAssuntoEmailLineup('Liga 3 Placard', 'LINEUP FINAL', 'Sporting', 'Benfica')).toBe(
+      'Liga 3 Placard | LINEUP FINAL | Sporting X Benfica',
+    )
   })
 })

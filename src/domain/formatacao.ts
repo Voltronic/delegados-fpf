@@ -37,6 +37,15 @@ export function formatarMomentoOcorrencia(momento: 'pre' | 'jogo' | 'pos' | unde
   return tempo
 }
 
+/**
+ * Assunto do email de lineups: "{competição} | {tipo} | {visitada} X {visitante}" — `tipo` vem de
+ * `Campo.assuntoEmail` (ex.: "LINEUP INICIAL"/"LINEUP FINAL"), o resto é sempre o mesmo modelo,
+ * qualquer que seja a competição ou o desporto.
+ */
+export function formatarAssuntoEmailLineup(nomeCompeticao: string, tipo: string, nomeEquipaVisitada: string, nomeEquipaVisitante: string): string {
+  return `${nomeCompeticao} | ${tipo} | ${nomeEquipaVisitada} X ${nomeEquipaVisitante}`
+}
+
 export function slugificar(texto: string): string {
   return texto
     .normalize('NFD')

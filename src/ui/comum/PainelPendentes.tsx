@@ -96,6 +96,7 @@ export function PainelPendentes({ jogoId, fase }: PainelPendentesProps) {
       condicoesJogo,
       bibliotecaCampos,
       condicoesPorConfirmar,
+      nomeCompeticao: competicao.nome,
       nomeEquipaVisitada: nomeEquipa(jogo.equipaVisitadaId),
       nomeEquipaVisitante: nomeEquipa(jogo.equipaVisitanteId),
     }
@@ -103,7 +104,8 @@ export function PainelPendentes({ jogoId, fase }: PainelPendentesProps) {
 
   if (!dados || (dados.pendentes.length === 0 && dados.condicoesPorConfirmar.length === 0)) return null
 
-  const { pendentes, valoresCampos, condicoesJogo, bibliotecaCampos, condicoesPorConfirmar, nomeEquipaVisitada, nomeEquipaVisitante } = dados
+  const { pendentes, valoresCampos, condicoesJogo, bibliotecaCampos, condicoesPorConfirmar, nomeCompeticao, nomeEquipaVisitada, nomeEquipaVisitante } =
+    dados
   const porMomento = agruparCamposPorMomento(pendentes)
   const { 'pontos-validar': pontosValidar, verificacoes } = agruparPendentesPorCategoria(pendentes)
   const totalBloqueante = pendentes.filter((p) => p.bloqueiaFecho).length
@@ -139,6 +141,7 @@ export function PainelPendentes({ jogoId, fase }: PainelPendentesProps) {
                   campo={item.campo!}
                   jogoId={jogoId}
                   valoresCampos={valoresCampos}
+                  nomeCompeticao={nomeCompeticao}
                   nomeEquipaVisitada={nomeEquipaVisitada}
                   nomeEquipaVisitante={nomeEquipaVisitante}
                   equipa={item.equipa}

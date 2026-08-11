@@ -497,7 +497,7 @@
       "ordem": 3,
       "maxAnexos": 2,
       "emailDestino": "equipas.jogo@fpf.pt",
-      "assuntoEmail": "Lineups"
+      "assuntoEmail": "LINEUP INICIAL"
     },
     {
       "id": "combinar-flash-superflash",
@@ -579,7 +579,7 @@
       "ordem": 8.5,
       "maxAnexos": 2,
       "emailDestino": "equipas.jogo@fpf.pt",
-      "assuntoEmail": "Lineup Final"
+      "assuntoEmail": "LINEUP FINAL"
     },
     {
       "id": "fazer-debriefing-final",

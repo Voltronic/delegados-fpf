@@ -19,6 +19,7 @@ import {
   type ValorSimNaoMalUsado,
   type ValorSimReuniaoComNumero,
 } from '@/domain/campo'
+import { formatarAssuntoEmailLineup } from '@/domain/formatacao'
 import { AnexosCampo } from './AnexosCampo'
 import { BotaoEnviarEmail } from './BotaoEnviarEmail'
 import { Button } from '@/components/ui/button'
@@ -37,6 +38,8 @@ interface InputValorCampoProps {
   jogoId: string
   /** Só usado quando `campo.opcoesDeCampo` está definido — valores atuais desse outro campo. */
   opcoesDeCampo?: string[]
+  /** Só usado em `tipo: 'entregue-com-texto'` com `campo.emailDestino` — compõe o assunto do email junto com `campo.assuntoEmail`. */
+  nomeCompeticao?: string
   /** Só usado em `tipo: 'mvp'`, para identificar a equipa do jogador pelo nome do clube. */
   nomeEquipaVisitada?: string
   nomeEquipaVisitante?: string
@@ -145,6 +148,7 @@ export function InputValorCampo({
   onAlterar,
   jogoId,
   opcoesDeCampo,
+  nomeCompeticao,
   nomeEquipaVisitada = 'Visitada',
   nomeEquipaVisitante = 'Visitante',
 }: InputValorCampoProps) {
@@ -704,7 +708,15 @@ export function InputValorCampo({
             />
           )}
           {atual.estado === 'entregue' && campo.emailDestino && (
-            <BotaoEnviarEmail destinatario={campo.emailDestino} assunto={campo.assuntoEmail ?? campo.etiqueta} anexoIds={atual.anexos ?? []} />
+            <BotaoEnviarEmail
+              destinatario={campo.emailDestino}
+              assunto={
+                campo.assuntoEmail && nomeCompeticao
+                  ? formatarAssuntoEmailLineup(nomeCompeticao, campo.assuntoEmail, nomeEquipaVisitada, nomeEquipaVisitante)
+                  : (campo.assuntoEmail ?? campo.etiqueta)
+              }
+              anexoIds={atual.anexos ?? []}
+            />
           )}
         </div>
       )

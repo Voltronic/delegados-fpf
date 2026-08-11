@@ -817,6 +817,26 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Correção ao ponto anterior (id `2026-08-11-email-lineups`, nunca editada): `assuntoEmail`
+    // passa a ser só o "tipo" do meio do assunto ("LINEUP INICIAL"/"LINEUP FINAL") — o assunto
+    // completo agora é composto em tempo real com a competição e as duas equipas
+    // (`formatarAssuntoEmailLineup`, `domain/formatacao.ts`), pedido do utilizador: "{competição} |
+    // LINEUP INICIAL | {visitada} X {visitante}". Só troca se ainda for exatamente o texto antigo
+    // (nunca editável pelo utilizador, mas mesma cautela por segurança).
+    id: '2026-08-11-assunto-email-lineups-tipo',
+    aplicar: async () => {
+      const pedir = await db.campos.get('pedir-enviar-lineups')
+      if (pedir && pedir.assuntoEmail === 'Lineups') {
+        await db.campos.update('pedir-enviar-lineups', { assuntoEmail: 'LINEUP INICIAL' })
+      }
+
+      const fazer = await db.campos.get('fazer-enviar-lineup-final')
+      if (fazer && fazer.assuntoEmail === 'Lineup Final') {
+        await db.campos.update('fazer-enviar-lineup-final', { assuntoEmail: 'LINEUP FINAL' })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

@@ -12,6 +12,8 @@ interface CampoPendenteProps {
   campo: Campo
   jogoId: string
   valoresCampos: ValorCampo[]
+  /** Só faz sentido para campos com `Campo.emailDestino` (ex.: lineups) — usada para compor o assunto do email. */
+  nomeCompeticao?: string
   nomeEquipaVisitada: string
   nomeEquipaVisitante: string
   /** Quando definida, mostra só esta equipa — cada equipa de um campo `ambito: 'por-equipa'` é um pendente independente. */
@@ -31,6 +33,7 @@ interface LinhaPendenteProps {
   nomePersistido: string | undefined
   estadoPersistido: EstadoValorCampo | undefined
   opcoesDeCampo?: string[]
+  nomeCompeticao?: string
   nomeEquipaVisitada: string
   nomeEquipaVisitante: string
 }
@@ -43,6 +46,7 @@ function LinhaPendente({
   nomePersistido,
   estadoPersistido,
   opcoesDeCampo,
+  nomeCompeticao,
   nomeEquipaVisitada,
   nomeEquipaVisitante,
 }: LinhaPendenteProps) {
@@ -92,6 +96,7 @@ function LinhaPendente({
         jogoId={jogoId}
         opcoesDeCampo={opcoesDeCampo}
         onAlterar={alterarValor}
+        nomeCompeticao={nomeCompeticao}
         nomeEquipaVisitada={nomeEquipaVisitada}
         nomeEquipaVisitante={nomeEquipaVisitante}
       />
@@ -142,7 +147,7 @@ function LinhaPendente({
  * para este ecrã: as vistas de slide (`EcraReuniao.tsx`, `ModoApresentacao.tsx`) continuam a
  * gravar na hora.
  */
-export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada, nomeEquipaVisitante, equipa }: CampoPendenteProps) {
+export function CampoPendente({ campo, jogoId, valoresCampos, nomeCompeticao, nomeEquipaVisitada, nomeEquipaVisitante, equipa }: CampoPendenteProps) {
   function valorDe(eq?: 'visitada' | 'visitante') {
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === eq)?.valor
   }
@@ -178,6 +183,7 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada
           nomePersistido={nomeDe(equipa)}
           estadoPersistido={estadoDe(equipa)}
           opcoesDeCampo={opcoesDeCampo}
+          nomeCompeticao={nomeCompeticao}
           nomeEquipaVisitada={nomeEquipaVisitada}
           nomeEquipaVisitante={nomeEquipaVisitante}
         />
@@ -201,6 +207,7 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada
                 nomePersistido={nomeDe(eq)}
                 estadoPersistido={estadoDe(eq)}
                 opcoesDeCampo={opcoesDeCampo}
+                nomeCompeticao={nomeCompeticao}
                 nomeEquipaVisitada={nomeEquipaVisitada}
                 nomeEquipaVisitante={nomeEquipaVisitante}
               />
@@ -215,6 +222,7 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeEquipaVisitada
           nomePersistido={nomeDe(undefined)}
           estadoPersistido={estadoDe(undefined)}
           opcoesDeCampo={opcoesDeCampo}
+          nomeCompeticao={nomeCompeticao}
           nomeEquipaVisitada={nomeEquipaVisitada}
           nomeEquipaVisitante={nomeEquipaVisitante}
         />

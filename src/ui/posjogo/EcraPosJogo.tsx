@@ -1,9 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { fecharJogo, reabrirPosJogo } from '@/adapters/storage/jogos'
+import { avaliarCondicao } from '@/domain/condicaoJogo'
 import { formatarDataHora } from '@/domain/formatacao'
 import { segmentosJogo } from '@/domain/jogo'
+import { resolverCampo } from '@/domain/campo'
+import type { Campo } from '@/domain/campo'
 import { ControloDisciplina } from './ControloDisciplina'
+import { CampoPosJogo } from './CampoPosJogo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Play, Square } from 'lucide-react'
@@ -18,6 +22,9 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
   const desporto = useLiveQuery(() => (competicao ? db.desportos.get(competicao.desportoId) : undefined), [competicao])
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
+  const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
+  const valoresCampos = useLiveQuery(() => db.valoresCampos.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const condicoesJogo = useLiveQuery(() => db.condicoesJogo.where('jogoId').equals(jogoId).toArray(), [jogoId])
 
   if (!jogo) return null
 
@@ -28,6 +35,28 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
   }
 
   const fechado = !!jogo.fechadoEm
+  const nomeEquipaVisitada = nomeEquipa(jogo.equipaVisitadaId)
+  const nomeEquipaVisitante = nomeEquipa(jogo.equipaVisitanteId)
+
+  function campoDaBiblioteca(id: string): Campo | undefined {
+    return bibliotecaCampos?.find((c) => c.id === id)
+  }
+
+  const condicaoMvpSim = !!condicoesJogo && avaliarCondicao({ id: 'mvp', quando: 'sim' }, condicoesJogo) === 'sim'
+  const condicaoAntidopagemSim =
+    !!condicoesJogo && avaliarCondicao({ id: 'controlo-antidopagem', quando: 'sim' }, condicoesJogo) === 'sim'
+  const condicaoMediaSim = !!condicoesJogo && avaliarCondicao({ id: 'flash', quando: 'sim' }, condicoesJogo) === 'sim'
+
+  const campoMvp = campoDaBiblioteca('mvp')
+  const campoAntidopagem = campoDaBiblioteca('controlo-antidopagem')
+  const campoMedia = campoDaBiblioteca('flash-local')
+
+  // "Ranking Puro Futebol" só existe nas competições que o referenciarem em `camposObrigatorios`
+  // (hoje só a Liga 3 Placard, mas nunca fixado por id — a própria referência é que decide,
+  // igual ao que já determina se aparece como Pendente); `resolverCampo` traz os overrides dessa
+  // referência (ex.: `ambito: 'por-equipa'`), nunca só o campo base da biblioteca.
+  const refRanking = competicao?.camposObrigatorios.find((c) => c.campoRef === 'ranking-puro-futebol')
+  const campoRanking = refRanking && bibliotecaCampos ? resolverCampo(refRanking, bibliotecaCampos) : null
 
   return (
     <div className="flex flex-col gap-3">
@@ -36,8 +65,52 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
           jogoId={jogoId}
           tiposEvento={desporto.tiposEvento}
           segmentos={segmentosJogo(desporto, competicao)}
-          nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
-          nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
+        />
+      )}
+
+      {condicaoMvpSim && campoMvp && valoresCampos && (
+        <CampoPosJogo
+          // Forçado a `momento: 'pos'` — o campo base é `momento: 'jogo'` (a aparição como
+          // Procedimento "Receber SMS do MVP"), mas aqui queremos sempre a vista completa de
+          // pós-jogo (inclui "cerimónia decorreu conforme o estabelecido"), o mesmo `campoId`
+          // partilhado entre as duas aparições.
+          campo={{ ...campoMvp, momento: 'pos' }}
+          jogoId={jogoId}
+          valoresCampos={valoresCampos}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
+        />
+      )}
+
+      {campoRanking && valoresCampos && (
+        <CampoPosJogo
+          campo={campoRanking}
+          jogoId={jogoId}
+          valoresCampos={valoresCampos}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
+        />
+      )}
+
+      {condicaoAntidopagemSim && campoAntidopagem && valoresCampos && (
+        <CampoPosJogo
+          campo={campoAntidopagem}
+          jogoId={jogoId}
+          valoresCampos={valoresCampos}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
+        />
+      )}
+
+      {condicaoMediaSim && campoMedia && valoresCampos && (
+        <CampoPosJogo
+          campo={campoMedia}
+          jogoId={jogoId}
+          valoresCampos={valoresCampos}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
         />
       )}
 

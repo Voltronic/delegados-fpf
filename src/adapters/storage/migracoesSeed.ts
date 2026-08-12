@@ -991,6 +991,20 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
     },
   },
+  {
+    // "Requisitos médicos mínimos" só faz sentido quando a emergência médica é por entidade
+    // externa (ambulância medicalizada + equipa médica) — pelas equipas médicas dos próprios
+    // clubes não há requisitos mínimos nenhuns a cumprir (esclarecido pelo utilizador). `condicao`
+    // ausente na primeira versão deste campo (ponto 201, já semeado nalguns dispositivos sem esta
+    // condição) — idempotente, só aplica se ainda não estiver lá.
+    id: '2026-08-12-condicao-requisitos-medicos-minimos',
+    aplicar: async () => {
+      const campo = await db.campos.get('requisitos-medicos-minimos')
+      if (campo && !campo.condicao) {
+        await db.campos.update('requisitos-medicos-minimos', { condicao: { id: 'emergencia-externa', quando: 'sim' } })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

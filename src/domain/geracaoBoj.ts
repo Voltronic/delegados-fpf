@@ -35,7 +35,7 @@ import {
 
 export interface ContextoGeracaoBoj {
   jogo: Pick<Jogo, 'numero' | 'dataHora' | 'estadio'>
-  competicao: Pick<Competicao, 'id' | 'camposObrigatorios'>
+  competicao: Pick<Competicao, 'id' | 'nome' | 'camposObrigatorios'>
   desporto: Pick<Desporto, 'registaEventos' | 'catalogoVerificacoes'>
   bibliotecaCampos: readonly Campo[]
   valoresCampos: readonly ValorCampo[]
@@ -69,6 +69,8 @@ function valorCabecalho(id: string, contexto: ContextoGeracaoBoj): string {
   switch (id) {
     case 'jogo':
       return `${nomeEquipaVisitada} - ${nomeEquipaVisitante}`
+    case 'competicao':
+      return contexto.competicao.nome
     case 'numero-jogo':
       return jogo.numero
     case 'hora-jogo':
@@ -243,12 +245,20 @@ function linhaVerificacao(v: Verificacao, contexto: ContextoGeracaoBoj, consider
   return []
 }
 
+/**
+ * `camposReferenciados` de "Preparação do jogo"/"Organização da imprensa" (as duas únicas secções
+ * `ambito: 'por-equipa'` do BOJ, sempre só da equipa visitada — ver `notas.equipaVisitada` do
+ * seed) inclui campos como `diretor-imprensa`, cujo `ValorCampo` fica gravado com `equipa` definida.
+ * Sem procurar pela equipa certa, a busca nunca encontrava o valor (`equipa === undefined` nunca
+ * bate com uma linha gravada `equipa: 'visitada'`) — secção ficava sempre vazia mesmo com dados.
+ */
 function gerarSeccaoTextoLivre(seccao: SeccaoTextoLivre, contexto: ContextoGeracaoBoj): SeccaoTextoRelatorio {
   const linhas = (seccao.camposReferenciados ?? [])
     .map((campoId) => {
       const campo = contexto.bibliotecaCampos.find((c) => c.id === campoId)
       if (!campo) return ''
-      const { valor } = subValoresCampo(campo, valorCampoDoContexto(campoId, contexto), contexto)
+      const valorCampo = valorCampoDoContexto(campoId, contexto, campo.ambito === 'por-equipa' ? 'visitada' : undefined)
+      const { valor } = subValoresCampo(campo, valorCampo, contexto)
       return valor ? `${campo.etiqueta}: ${valor}` : ''
     })
     .filter(Boolean)

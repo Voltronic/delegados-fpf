@@ -152,7 +152,7 @@
     },
     {
       "id": "internet",
-      "etiqueta": "Internet",
+      "etiqueta": "Ligação à Internet — Sala de Delegado",
       "tipo": "sim-nao"
     },
     {
@@ -480,6 +480,70 @@
       "ordem": 1
     },
     {
+      "id": "requisitos-medicos-minimos",
+      "etiqueta": "Requisitos médicos mínimos cumpridos (ambulância medicalizada e apoio médico)",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.1
+    },
+    {
+      "id": "marcas-tunel",
+      "etiqueta": "Presença de marcas concorrentes — Túnel",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.2
+    },
+    {
+      "id": "marcas-bancos-suplentes",
+      "etiqueta": "Presença de marcas concorrentes — Bancos de suplentes",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.3
+    },
+    {
+      "id": "marcas-primeira-linha-bancadas",
+      "etiqueta": "Presença de marcas concorrentes — 1.ª linha ou muro de bancadas",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.4
+    },
+    {
+      "id": "marcas-segunda-linha-bancadas",
+      "etiqueta": "Presença de marcas concorrentes — 2.ª linha ou muro de bancadas",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.5
+    },
+    {
+      "id": "publicidade-flash",
+      "etiqueta": "Publicidade das competições — Flash",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.6
+    },
+    {
+      "id": "publicidade-conferencia-imprensa",
+      "etiqueta": "Publicidade das competições — Conferência de Imprensa",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.7
+    },
+    {
+      "id": "publicidade-zona-mista",
+      "etiqueta": "Publicidade das competições — Zona mista",
+      "tipo": "sim-nao",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 1.8
+    },
+    {
       "id": "pedir-trofeu",
       "etiqueta": "Pedir troféu",
       "tipo": "entregue-com-texto",
@@ -577,6 +641,22 @@
       "universal": true,
       "ordem": 8.2,
       "condicao": { "id": "controlo-antidopagem", "quando": "sim" }
+    },
+    {
+      "id": "receita-bruta",
+      "etiqueta": "Receita Bruta",
+      "tipo": "texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 8.3
+    },
+    {
+      "id": "ecra-gigante",
+      "etiqueta": "Ecrã Gigante — Utilização Correcta",
+      "tipo": "sim-nao-naoutilizado",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 8.4
     },
     {
       "id": "fazer-enviar-lineup-final",

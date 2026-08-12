@@ -965,6 +965,32 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
     },
   },
+  {
+    // Etiqueta genérica "Internet" trocada por "Ligação à Internet — Sala de Delegado", a mesma
+    // pergunta do BOJ oficial — só o texto muda, o `tipo` (`sim-nao`) fica igual para não invalidar
+    // respostas já gravadas neste campo (mudar de tipo exigiria converter o valor guardado).
+    id: '2026-08-12-etiqueta-internet-sala-delegado',
+    aplicar: async () => {
+      const campo = await db.campos.get('internet')
+      if (campo && campo.etiqueta !== 'Ligação à Internet — Sala de Delegado') {
+        await db.campos.update('internet', { etiqueta: 'Ligação à Internet — Sala de Delegado' })
+      }
+    },
+  },
+  {
+    // Comparação campo a campo com o BOJ oficial (fotos do formulário): acrescenta "Competição" ao
+    // cabeçalho, Receita Bruta/Ecrã Gigante a Informações Gerais, Requisitos Médicos Mínimos a Apoio
+    // Médico, marcas concorrentes/publicidade das competições a Organização Comercial — e corrige um
+    // bug real (`gerarSeccaoTextoLivre` não olhava para `equipa` em campos `ambito: 'por-equipa'`
+    // como `diretor-imprensa`/`gestor-seguranca`, nunca mostrava valor nenhum em "Organização da
+    // imprensa"/"Organização de Segurança"). dadosFicheiro já sobrescrito cinco vezes antes
+    // (v2..v5, ids diferentes, nunca reaplicam), precisa de nova migração para chegar a este
+    // dispositivo.
+    id: '2026-08-12-boj-dadosficheiro-v6',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

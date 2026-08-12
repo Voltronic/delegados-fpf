@@ -38,7 +38,7 @@ const ITEM_BALNEARIOS: ItemVerificacao = { id: 'balnearios', etiqueta: 'Balneár
 function contextoBase(overrides: Partial<ContextoGeracaoBoj> = {}): ContextoGeracaoBoj {
   return {
     jogo: { numero: '123', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
-    competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
+    competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] },
     desporto: { registaEventos: true, catalogoVerificacoes: [ITEM_RELVADO, ITEM_BALNEARIOS] },
     bibliotecaCampos: CAMPOS,
     valoresCampos: [],
@@ -300,13 +300,13 @@ describe('gerarOutrosComentarios', () => {
 
   it('informação adicional com competicoes: só entra na competição certa', () => {
     const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'receita-bruta', valor: '2000€', estado: 'preenchido' }]
-    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-bpi', camposObrigatorios: [] }, valoresCampos }))
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-bpi', nome: 'Liga BPI', camposObrigatorios: [] }, valoresCampos }))
     expect(texto).toContain('Só Liga BPI: 2000€;')
   })
 
   it('informação adicional com competicoes: fora dessa competição, fica de fora mesmo com dados preenchidos', () => {
     const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'receita-bruta', valor: '2000€', estado: 'preenchido' }]
-    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-3-placard', camposObrigatorios: [] }, valoresCampos }))
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] }, valoresCampos }))
     expect(texto).not.toContain('Só Liga BPI')
   })
 
@@ -356,7 +356,7 @@ describe('gerarOutrosComentarios', () => {
   })
 
   it('inclui o marcador "INFORMAÇÕES ADICIONAIS" só quando há pelo menos uma informação adicional gerada', () => {
-    const semNada = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'nenhuma-competicao-configurada', camposObrigatorios: [] } }))
+    const semNada = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'nenhuma-competicao-configurada', nome: 'Sem competição', camposObrigatorios: [] } }))
     expect(semNada).not.toContain('INFORMAÇÕES ADICIONAIS')
   })
 })
@@ -406,7 +406,7 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
   it('gera o BOJ completo, sem rebentar, a partir de um jogo vazio (nada preenchido)', () => {
     const contexto: ContextoGeracaoBoj = {
       jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
-      competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
+      competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] },
       desporto: futebol,
       bibliotecaCampos: camposReal,
       valoresCampos: [],
@@ -432,6 +432,53 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
     expect(itemSuperficie?.id).toBe('relvado')
   })
 
+  it('cabeçalho inclui "Competição", com o nome da própria competição', () => {
+    const contexto: ContextoGeracaoBoj = {
+      jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
+      competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] },
+      desporto: futebol,
+      bibliotecaCampos: camposReal,
+      valoresCampos: [],
+      condicoesJogo: [],
+      verificacoes: [],
+      pontosValidar: [],
+      registosBoj: [],
+      eventos: [],
+      nomeEquipaVisitada: 'Casa FC',
+      nomeEquipaVisitante: 'Visitante FC',
+    }
+    const cabecalho = gerarCabecalhoBoj(configReal, contexto)
+    expect(cabecalho.find((c) => c.id === 'competicao')?.valor).toBe('Liga 3 Placard')
+  })
+
+  it('"Organização da imprensa" (equipa visitada): mostra o Diretor de Comunicação da equipa visitada, mesmo sendo campo "por-equipa"', () => {
+    // Bug real corrigido: `gerarSeccaoTextoLivre` procurava o valor sem indicar a equipa, nunca
+    // encontrava nada num campo `ambito: 'por-equipa'` como `diretor-imprensa` (a linha gravada
+    // tem sempre `equipa` definida).
+    const valoresCampos: ValorCampo[] = [
+      { id: '1', jogoId: 'j1', campoId: 'diretor-imprensa', equipa: 'visitada', valor: true, nome: 'Ana Torres', estado: 'preenchido' },
+      { id: '2', jogoId: 'j1', campoId: 'diretor-imprensa', equipa: 'visitante', valor: true, nome: 'Nome Que Nunca Deve Aparecer', estado: 'preenchido' },
+    ]
+    const contexto: ContextoGeracaoBoj = {
+      jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
+      competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] },
+      desporto: futebol,
+      bibliotecaCampos: camposReal,
+      valoresCampos,
+      condicoesJogo: [],
+      verificacoes: [],
+      pontosValidar: [],
+      registosBoj: [],
+      eventos: [],
+      nomeEquipaVisitada: 'Casa FC',
+      nomeEquipaVisitante: 'Visitante FC',
+    }
+    const seccoes = gerarSeccoesBoj(configReal, contexto)
+    const secImprensa = seccoes.find((s) => s.id === 'organizacao-imprensa')
+    expect(secImprensa?.texto).toContain('Ana Torres')
+    expect(secImprensa?.texto).not.toContain('Nome Que Nunca Deve Aparecer')
+  })
+
   it('Equipa de Arbitragem: só entram as funções com valor — nem todos os desportos têm todas (AA1/AA2/VAR só em futebol)', () => {
     const valoresCampos: ValorCampo[] = [
       { id: '1', jogoId: 'j1', campoId: 'arbitro-nome-associacao', valor: true, nome: 'Rui Oliveira / AF Porto', estado: 'preenchido' },
@@ -442,7 +489,7 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
     ]
     const contexto: ContextoGeracaoBoj = {
       jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
-      competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
+      competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] },
       desporto: futebol,
       bibliotecaCampos: camposReal,
       valoresCampos,
@@ -468,7 +515,7 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
   it('sem nenhum elemento da equipa de arbitragem preenchido: bloco fica de fora, nunca um "{{lista_elementos}}" vazio', () => {
     const contexto: ContextoGeracaoBoj = {
       jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
-      competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
+      competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] },
       desporto: futebol,
       bibliotecaCampos: camposReal,
       valoresCampos: [],
@@ -534,7 +581,7 @@ describe('candidatosInsercaoBoj', () => {
     ]
     const contexto = contextoBase({
       valoresCampos,
-      competicao: { id: 'liga-3-placard', camposObrigatorios: [{ campoRef: 'diretor-imprensa', momento: 'pos' }] },
+      competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [{ campoRef: 'diretor-imprensa', momento: 'pos' }] },
     })
     const candidatos = candidatosInsercaoBoj(contexto).filter((c) => c.origem === 'campoCompeticao')
     expect(candidatos).toHaveLength(2)
@@ -547,7 +594,7 @@ describe('candidatosInsercaoBoj', () => {
 
   it('campos obrigatórios da competição: aparecem sempre na lista, mesmo sem valor nenhum ainda ("Por preencher")', () => {
     const contexto = contextoBase({
-      competicao: { id: 'liga-3-placard', camposObrigatorios: [{ campoRef: 'lotacao-esgotada', momento: 'pos' }] },
+      competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [{ campoRef: 'lotacao-esgotada', momento: 'pos' }] },
     })
     const candidatos = candidatosInsercaoBoj(contexto).filter((c) => c.origem === 'campoCompeticao')
     expect(candidatos).toHaveLength(1)

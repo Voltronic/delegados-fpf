@@ -7,7 +7,16 @@ import {
   type ContextoGeracaoBoj,
   type CandidatoInsercao,
 } from '@/domain/geracaoBoj'
+import {
+  gerarRo as gerarSeccoesEEstruturaRo,
+  gerarCabecalhoRo,
+  textoCompletoRo,
+  candidatosInsercaoRo,
+  type ContextoGeracaoRo,
+  type CandidatoInsercaoRo,
+} from '@/domain/geracaoRo'
 import type { ConfiguracaoBoj } from '@/domain/boletim'
+import type { ConfiguracaoRo } from '@/domain/relatorioOcorrencias'
 import type { Relatorio, SeccaoTextoRelatorio, ValorCabecalhoRelatorio } from '@/domain/jogo'
 
 async function contextoGeracaoBoj(jogoId: string): Promise<ContextoGeracaoBoj | null> {
@@ -57,6 +66,54 @@ async function configuracaoBoj(): Promise<ConfiguracaoBoj | null> {
   return config ? (config.dadosFicheiro as ConfiguracaoBoj) : null
 }
 
+async function contextoGeracaoRo(jogoId: string): Promise<ContextoGeracaoRo | null> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return null
+  const competicao = await db.competicoes.get(jogo.competicaoId)
+  if (!competicao) return null
+  const desporto = await db.desportos.get(competicao.desportoId)
+  if (!desporto) return null
+
+  const [bibliotecaCampos, valoresCampos, ocorrencias, eventos, equipas, clubes] = await Promise.all([
+    db.campos.toArray(),
+    db.valoresCampos.where('jogoId').equals(jogoId).toArray(),
+    db.ocorrencias.where('jogoId').equals(jogoId).toArray(),
+    db.eventos.where('jogoId').equals(jogoId).toArray(),
+    db.equipas.toArray(),
+    db.clubes.toArray(),
+  ])
+
+  function nomeEquipa(equipaId: string): string {
+    const equipa = equipas.find((e) => e.id === equipaId)
+    const clube = equipa && clubes.find((c) => c.id === equipa.clubeId)
+    return clube?.nome ?? '—'
+  }
+
+  return {
+    jogo,
+    competicao,
+    desporto,
+    bibliotecaCampos,
+    valoresCampos,
+    ocorrencias,
+    eventos,
+    nomeEquipaVisitada: nomeEquipa(jogo.equipaVisitadaId),
+    nomeEquipaVisitante: nomeEquipa(jogo.equipaVisitanteId),
+  }
+}
+
+/**
+ * `frasesModelo` vem sempre do campo de topo da própria linha de configuração (editável em
+ * Configuração > Relatórios), nunca da cópia congelada dentro de `dadosFicheiro` — essa fica
+ * desatualizada assim que o utilizador editar a biblioteca.
+ */
+async function configuracaoRo(): Promise<ConfiguracaoRo | null> {
+  const config = await db.configuracoesRelatorio.get('relatorio-ocorrencias')
+  if (!config) return null
+  const bruto = config.dadosFicheiro as Omit<ConfiguracaoRo, 'frasesModelo'>
+  return { ...bruto, frasesModelo: config.frasesModelo }
+}
+
 /** `null` quando confirmado que ainda não há relatório (distinto do `undefined` de "useLiveQuery ainda a carregar" — nunca conflatar os dois no lado da UI). */
 export async function obterRelatorio(jogoId: string, tipo: Relatorio['tipo']): Promise<Relatorio | null> {
   return (await db.relatorios.where('[jogoId+tipo]').equals([jogoId, tipo]).first()) ?? null
@@ -71,8 +128,8 @@ async function obterOuCriarRelatorio(jogoId: string, tipo: Relatorio['tipo']): P
   return novo
 }
 
-function reconstituirTextoEditado(cabecalho: ValorCabecalhoRelatorio[], seccoes: SeccaoTextoRelatorio[]): string {
-  return textoCompletoBoj(cabecalho, seccoes)
+function reconstituirTextoEditado(tipo: Relatorio['tipo'], cabecalho: ValorCabecalhoRelatorio[], seccoes: SeccaoTextoRelatorio[]): string {
+  return tipo === 'ocorrencias' ? textoCompletoRo(cabecalho, seccoes) : textoCompletoBoj(cabecalho, seccoes)
 }
 
 /**
@@ -87,7 +144,7 @@ export async function gerarBoj(jogoId: string): Promise<Relatorio | null> {
   const relatorio = await obterOuCriarRelatorio(jogoId, 'boj')
   const cabecalho = gerarCabecalhoBoj(config, contexto)
   const seccoes = gerarSeccoesEEstruturaBoj(config, contexto)
-  const atualizacao = { cabecalho, seccoes, textoEditado: reconstituirTextoEditado(cabecalho, seccoes), atualizadoEm: new Date().toISOString() }
+  const atualizacao = { cabecalho, seccoes, textoEditado: reconstituirTextoEditado('boj', cabecalho, seccoes), atualizadoEm: new Date().toISOString() }
   await db.relatorios.update(relatorio.id, atualizacao)
   return { ...relatorio, ...atualizacao }
 }
@@ -113,16 +170,17 @@ export async function regenerarSeccaoBoj(jogoId: string, seccaoId: string): Prom
   const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...seccaoRegenerada, editadoManualmente: false } : s))
   await db.relatorios.update(relatorio.id, {
     seccoes,
-    textoEditado: reconstituirTextoEditado(relatorio.cabecalho, seccoes),
+    textoEditado: reconstituirTextoEditado('boj', relatorio.cabecalho, seccoes),
     atualizadoEm: new Date().toISOString(),
   })
 }
 
 /**
  * Edição manual de uma secção — texto sempre livre por cima da sugestão gerada; `escala` só se
- * aplicável à secção (Condições do Relvado/Estádio, Preparação do jogo, Organização da imprensa).
- * Marca `editadoManualmente: true` — a partir daqui `obterBojAtualizado` deixa de sobrepor esta
- * secção com dados mais recentes, nunca perder uma edição em silêncio.
+ * aplicável à secção (Condições do Relvado/Estádio, Preparação do jogo, Organização da imprensa,
+ * ou qualquer secção do RO). Marca `editadoManualmente: true` — a partir daqui `obterBojAtualizado`/
+ * `obterRoAtualizado` deixa de sobrepor esta secção com dados mais recentes, nunca perder uma
+ * edição em silêncio.
  */
 export async function atualizarSeccaoRelatorio(
   relatorioId: string,
@@ -135,7 +193,7 @@ export async function atualizarSeccaoRelatorio(
   const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...s, ...alteracao, editadoManualmente: true } : s))
   await db.relatorios.update(relatorioId, {
     seccoes,
-    textoEditado: reconstituirTextoEditado(relatorio.cabecalho, seccoes),
+    textoEditado: reconstituirTextoEditado(relatorio.tipo, relatorio.cabecalho, seccoes),
     atualizadoEm: new Date().toISOString(),
   })
 }
@@ -213,6 +271,102 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
     fotosAnexadas: relatorio.fotosAnexadas ?? [],
     cabecalho,
     seccoes,
-    textoEditado: reconstituirTextoEditado(cabecalho, seccoes),
+    textoEditado: reconstituirTextoEditado('boj', cabecalho, seccoes),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// RO (Relatório de Ocorrências) — em tudo idêntico ao BOJ na forma de preencher (wizard, secções
+// sempre editáveis, painel de "dados por inserir", copiar/enviar por email), mas com o formato de
+// base diferente e a lista de candidatos limitada às `Ocorrencia` do jogo (`domain/geracaoRo.ts`).
+// ---------------------------------------------------------------------------
+
+/**
+ * Gera (ou regenera por inteiro) o RO de um jogo — substitui `cabecalho`/`seccoes`/`textoEditado`.
+ * Usado no primeiro "Gerar" do wizard; regenerações parciais depois disso passam por
+ * `regenerarSeccaoRo`, que preserva o resto tal como o delegado o deixou.
+ */
+export async function gerarRo(jogoId: string): Promise<Relatorio | null> {
+  const [contexto, config] = await Promise.all([contextoGeracaoRo(jogoId), configuracaoRo()])
+  if (!contexto || !config) return null
+
+  const relatorio = await obterOuCriarRelatorio(jogoId, 'ocorrencias')
+  const cabecalho = gerarCabecalhoRo(config, contexto)
+  const seccoes = gerarSeccoesEEstruturaRo(config)
+  const atualizacao = {
+    cabecalho,
+    seccoes,
+    textoEditado: reconstituirTextoEditado('ocorrencias', cabecalho, seccoes),
+    atualizadoEm: new Date().toISOString(),
+  }
+  await db.relatorios.update(relatorio.id, atualizacao)
+  return { ...relatorio, ...atualizacao }
+}
+
+/** Como `regenerarSeccaoBoj`, mas para o RO — as secções do RO nascem sempre vazias, por isso isto limpa a secção de volta ao fecho automático (só a "Outros comentários" tem conteúdo inicial). */
+export async function regenerarSeccaoRo(jogoId: string, seccaoId: string): Promise<void> {
+  const relatorio = await obterRelatorio(jogoId, 'ocorrencias')
+  if (!relatorio?.cabecalho || !relatorio.seccoes) return
+
+  const config = await configuracaoRo()
+  if (!config) return
+
+  const seccaoRegenerada = gerarSeccoesEEstruturaRo(config).find((s) => s.id === seccaoId)
+  if (!seccaoRegenerada) return
+
+  const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...seccaoRegenerada, editadoManualmente: false } : s))
+  await db.relatorios.update(relatorio.id, {
+    seccoes,
+    textoEditado: reconstituirTextoEditado('ocorrencias', relatorio.cabecalho, seccoes),
+    atualizadoEm: new Date().toISOString(),
+  })
+}
+
+/** Painel de candidatos a inserir do wizard do RO — sempre todas as `Ocorrencia` do jogo, sem filtro nenhum (pedido do utilizador). `[]` se o jogo/competição/desporto ainda não existirem. */
+export async function candidatosParaInserirRo(jogoId: string): Promise<CandidatoInsercaoRo[]> {
+  const contexto = await contextoGeracaoRo(jogoId)
+  return contexto ? candidatosInsercaoRo(contexto) : []
+}
+
+export interface RoAtualizado {
+  id: string
+  registosUsadosIds: string[]
+  fotosAnexadas: string[]
+  cabecalho: ValorCabecalhoRelatorio[]
+  seccoes: SeccaoTextoRelatorio[]
+  textoEditado: string
+}
+
+/** Como `obterBojAtualizado`, mas para o RO — as secções ainda não editadas manualmente recalculam-se sempre (o cabeçalho pode mudar, ex.: delegados/policiamento respondidos depois de gerar), só as já tocadas pelo delegado ficam protegidas. `null` quando o RO ainda não foi gerado nenhuma vez. */
+export async function obterRoAtualizado(jogoId: string): Promise<RoAtualizado | null> {
+  const relatorio = await obterRelatorio(jogoId, 'ocorrencias')
+  if (!relatorio?.cabecalho || !relatorio.seccoes) return null
+
+  const [contexto, config] = await Promise.all([contextoGeracaoRo(jogoId), configuracaoRo()])
+  if (!contexto || !config) {
+    return {
+      id: relatorio.id,
+      registosUsadosIds: relatorio.registosUsadosIds ?? [],
+      fotosAnexadas: relatorio.fotosAnexadas ?? [],
+      cabecalho: relatorio.cabecalho,
+      seccoes: relatorio.seccoes,
+      textoEditado: relatorio.textoEditado,
+    }
+  }
+
+  const cabecalho = gerarCabecalhoRo(config, contexto)
+  const seccoesFrescas = gerarSeccoesEEstruturaRo(config)
+  const seccoes = seccoesFrescas.map((fresca) => {
+    const guardada = relatorio.seccoes!.find((s) => s.id === fresca.id)
+    return guardada?.editadoManualmente ? guardada : fresca
+  })
+
+  return {
+    id: relatorio.id,
+    registosUsadosIds: relatorio.registosUsadosIds ?? [],
+    fotosAnexadas: relatorio.fotosAnexadas ?? [],
+    cabecalho,
+    seccoes,
+    textoEditado: reconstituirTextoEditado('ocorrencias', cabecalho, seccoes),
   }
 }

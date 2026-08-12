@@ -213,7 +213,13 @@ export type TipoRelatorio = 'ocorrencias' | 'boj'
 export interface SeccaoTextoRelatorio {
   id: string
   titulo: string
-  escala?: 'excelente' | 'bom' | 'satisfatorio' | 'insatisfatorio'
+  /**
+   * `string` genérico (não um union fechado) — partilhado entre o BOJ (só `EscalaQualitativa`, 4
+   * níveis) e o RO (`EscalaQualitativa` OU `EstadoSimNaoRo`, 2 níveis, conforme a secção — ver
+   * `domain/relatorioOcorrencias.ts`). Cada motor de geração só escreve valores válidos para o seu
+   * próprio vocabulário; o wizard de cada relatório é que sabe que rótulos/opções mostrar.
+   */
+  escala?: string
   texto: string
   /**
    * `true` assim que o delegado edita esta secção à mão — a partir daí fica intocável por dados

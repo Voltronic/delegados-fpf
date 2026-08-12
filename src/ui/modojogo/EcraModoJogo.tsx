@@ -137,18 +137,30 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
 
   if (!jogo.iniciadoEm) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Por iniciar</CardTitle>
-          <CardDescription>Agendado para {formatarDataHora(jogo.dataHora)}.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button size="lg" className="gap-2" onClick={() => iniciarJogo(jogoId)}>
-            <Play className="size-5" />
-            Iniciar jogo
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Por iniciar</CardTitle>
+            <CardDescription>Agendado para {formatarDataHora(jogo.dataHora)}.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button size="lg" className="gap-2" onClick={() => iniciarJogo(jogoId)}>
+              <Play className="size-5" />
+              Iniciar jogo
+            </Button>
+          </CardContent>
+        </Card>
+        {/* Uma ocorrência pode acontecer mesmo antes de o relógio arrancar (ex.: incidente à chegada
+            da equipa) — o registo não pode ficar bloqueado à espera de "Iniciar jogo" (pedido do
+            utilizador: sempre visível, não só depois de iniciado). */}
+        <RegistoOcorrencias
+          jogoId={jogoId}
+          tempoAtual=""
+          periodoAtualId={jogo.periodoAtualId}
+          nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
+          nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
+        />
+      </div>
     )
   }
 

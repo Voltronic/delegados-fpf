@@ -454,7 +454,9 @@ function RevisaoFinal({
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="font-medium">
                 {s.titulo}
-                {s.escala !== undefined && <span className="text-muted-foreground font-normal"> — {ROTULOS_ESCALA_QUALITATIVA[s.escala]}</span>}
+                {s.escala !== undefined && (
+                  <span className="text-muted-foreground font-normal"> — {ROTULOS_ESCALA_QUALITATIVA[s.escala as EscalaQualitativa]}</span>
+                )}
               </p>
               <Button variant="ghost" size="icon-xs" onClick={() => onCopiar(s.texto, s.id)} aria-label={`Copiar ${s.titulo}`}>
                 <Copy className={cn('size-3.5', copiado === s.id && 'text-primary')} />

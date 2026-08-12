@@ -12,6 +12,10 @@
   },
   "cabecalho": [
     {
+      "id": "competicao",
+      "etiqueta": "Competição"
+    },
+    {
       "id": "jogo",
       "etiqueta": "Jogo",
       "tipo": "texto",
@@ -48,27 +52,18 @@
       "etiqueta": "Resultado",
       "tipo": "texto",
       "momento": "pos"
-    }
-  ],
-  "seguranca": [
+    },
     {
       "id": "forca-policial",
-      "etiqueta": "PSP / GNR",
-      "tipo": "selecao",
-      "opcoes": [
-        "PSP",
-        "GNR"
-      ]
+      "etiqueta": "PSP / GNR"
     },
     {
       "id": "num-agentes",
-      "etiqueta": "N.º de agentes",
-      "tipo": "numero"
+      "etiqueta": "N.º de agentes"
     },
     {
       "id": "num-ard",
-      "etiqueta": "N.º de ARD",
-      "tipo": "numero"
+      "etiqueta": "N.º de ARD"
     }
   ],
   "seccoes": [

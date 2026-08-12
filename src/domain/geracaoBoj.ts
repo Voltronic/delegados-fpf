@@ -473,7 +473,7 @@ export function gerarBoj(config: ConfiguracaoBoj, contexto: ContextoGeracaoBoj):
 export function textoCompletoBoj(cabecalho: ValorCabecalhoRelatorio[], seccoes: SeccaoTextoRelatorio[]): string {
   const linhasCabecalho = cabecalho.map((c) => `${c.etiqueta}: ${c.valor || '—'}`).join('\n')
   const blocosSeccoes = seccoes.map((s) => {
-    const titulo = s.escala ? `${s.titulo} — ${rotuloEscala(s.escala)}` : s.titulo
+    const titulo = s.escala ? `${s.titulo} — ${rotuloEscala(s.escala as EscalaQualitativa)}` : s.titulo
     return `${titulo}\n${s.texto}`.trim()
   })
   return [linhasCabecalho, ...blocosSeccoes].join('\n\n')

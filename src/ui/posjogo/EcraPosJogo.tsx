@@ -10,6 +10,7 @@ import type { Campo } from '@/domain/campo'
 import { ControloDisciplina } from './ControloDisciplina'
 import { CampoPosJogo } from './CampoPosJogo'
 import { EcraGeracaoBoj } from './boj/EcraGeracaoBoj'
+import { EcraGeracaoRo } from './ro/EcraGeracaoRo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FileText, Play, Square } from 'lucide-react'
@@ -20,6 +21,7 @@ interface EcraPosJogoProps {
 
 export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
   const [bojAberto, setBojAberto] = useState(false)
+  const [roAberto, setRoAberto] = useState(false)
   const jogo = useLiveQuery(() => db.jogos.get(jogoId), [jogoId])
   const competicao = useLiveQuery(() => (jogo ? db.competicoes.get(jogo.competicaoId) : undefined), [jogo])
   const desporto = useLiveQuery(() => (competicao ? db.desportos.get(competicao.desportoId) : undefined), [competicao])
@@ -155,11 +157,25 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
 
       <Card>
         <CardHeader>
+          <CardTitle>Relatório de Ocorrências</CardTitle>
+          <CardDescription>Rascunho gerado a partir do que já está registado neste jogo — depois é só ajustar.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="outline" className="gap-1" onClick={() => setRoAberto(true)}>
+            <FileText className="size-4" />
+            Abrir RO
+          </Button>
+        </CardContent>
+      </Card>
+      {roAberto && <EcraGeracaoRo jogoId={jogoId} onFechar={() => setRoAberto(false)} />}
+
+      <Card>
+        <CardHeader>
           <CardTitle>{fechado ? 'Terminado' : 'Pós-jogo'}</CardTitle>
           <CardDescription>
             {fechado && jogo.fechadoEm
               ? `Fechado às ${formatarDataHora(jogo.fechadoEm)}.`
-              : 'Este ecrã ainda vai ganhar relatórios, BOJ e outros registos numa fase seguinte.'}
+              : 'Confirma o BOJ e o RO acima antes de fechar o jogo.'}
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -2,6 +2,7 @@ import { db } from './db'
 import type { ItemVerificacao } from '@/domain/desporto'
 import { atribuirIdsBullets } from '@/domain/guiao'
 import bojSeed from '../../../seed/boletim-organizacao-jogo.json'
+import roSeed from '../../../seed/relatorio-ocorrencias.json'
 
 interface MigracaoSeed {
   id: string
@@ -1190,6 +1191,18 @@ const MIGRACOES: MigracaoSeed[] = [
         const catalogoReordenado = [...restantes.slice(0, novoIndice + 1), ...itensAMover, ...restantes.slice(novoIndice + 1)]
         await db.desportos.update(desportoId, { catalogoVerificacoes: catalogoReordenado })
       }
+    },
+  },
+  {
+    // F4: RO (Relatório de Ocorrências) passa a ser gerado pela app, "em tudo idêntico ao BOJ" —
+    // primeira vez que `relatorio-ocorrencias.json` muda desde que foi semeado (a linha já existe
+    // em qualquer dispositivo desde sempre, `seedImport.ts`). Cabeçalho ganha "Competição" (mesmo
+    // ajuste já feito ao BOJ) e os 3 campos de "Segurança" do topo do formulário oficial
+    // (PSP/GNR, N.º de agentes, N.º de ARD), antes soltos num array `seguranca` à parte nunca
+    // consumido — juntam-se ao `cabecalho` único que o motor de geração (`geracaoRo.ts`) lê.
+    id: '2026-08-13-ro-dadosficheiro-v1',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('relatorio-ocorrencias', { dadosFicheiro: roSeed })
     },
   },
 ]

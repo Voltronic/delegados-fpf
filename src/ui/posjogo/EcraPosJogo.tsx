@@ -52,7 +52,9 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
 
   const campoMvp = campoDaBiblioteca('mvp')
   const campoAntidopagem = campoDaBiblioteca('controlo-antidopagem')
-  const campoMedia = campoDaBiblioteca('flash-local')
+  const campoComoCorreuAntidopagem = campoDaBiblioteca('como-correu-controlo-antidopagem')
+  const campoComoCorreuMedia = campoDaBiblioteca('como-correu-media')
+  const campoApanhaBolas = campoDaBiblioteca('comportamento-apanha-bolas')
 
   // "Ranking Puro Futebol" só existe nas competições que o referenciarem em `camposObrigatorios`
   // (hoje só a Liga 3 Placard, mas nunca fixado por id — a própria referência é que decide,
@@ -107,9 +109,29 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
         />
       )}
 
-      {condicaoMediaSim && campoMedia && valoresCampos && (
+      {condicaoAntidopagemSim && campoComoCorreuAntidopagem && valoresCampos && (
         <CampoPosJogo
-          campo={campoMedia}
+          campo={campoComoCorreuAntidopagem}
+          jogoId={jogoId}
+          valoresCampos={valoresCampos}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
+        />
+      )}
+
+      {condicaoMediaSim && campoComoCorreuMedia && valoresCampos && (
+        <CampoPosJogo
+          campo={campoComoCorreuMedia}
+          jogoId={jogoId}
+          valoresCampos={valoresCampos}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
+        />
+      )}
+
+      {campoApanhaBolas && valoresCampos && (
+        <CampoPosJogo
+          campo={campoApanhaBolas}
           jogoId={jogoId}
           valoresCampos={valoresCampos}
           nomeEquipaVisitada={nomeEquipaVisitada}

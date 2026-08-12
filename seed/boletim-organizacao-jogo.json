@@ -56,7 +56,7 @@
           "id": "preparacao-jogo",
           "titulo": "Preparação do jogo — Equipa Visitada",
           "comEscala": true,
-          "camposReferenciados": ["apanha-bolas", "apanha-bolas-min", "coletes-apanha-bolas", "rega"]
+          "camposReferenciados": ["apanha-bolas", "apanha-bolas-min", "coletes-apanha-bolas", "comportamento-apanha-bolas", "rega"]
         },
         {
           "tipo": "texto-livre",

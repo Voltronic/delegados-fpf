@@ -544,6 +544,14 @@
       "ordem": 8
     },
     {
+      "id": "comportamento-apanha-bolas",
+      "etiqueta": "Como foi o comportamento dos apanha-bolas (e protocolo multibolas, caso tenha sido adotado)",
+      "tipo": "correu-com-texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 8.02
+    },
+    {
       "id": "recolha-ranking-puro-futebol",
       "etiqueta": "Recolha do ranking Puro Futebol",
       "tipo": "ocorreu-com-texto",

@@ -943,6 +943,15 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
     },
   },
+  {
+    // "Preparação do jogo" passa a referenciar também o novo procedimento pós-jogo
+    // `comportamento-apanha-bolas` — dadosFicheiro já sobrescrito duas vezes antes (v2/v3, ids
+    // diferentes, nunca reaplicam), precisa de nova migração para chegar a este dispositivo.
+    id: '2026-08-12-boj-dadosficheiro-v4',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

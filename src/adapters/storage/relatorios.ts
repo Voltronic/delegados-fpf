@@ -132,10 +132,23 @@ function reconstituirTextoEditado(tipo: Relatorio['tipo'], cabecalho: ValorCabec
   return tipo === 'ocorrencias' ? textoCompletoRo(cabecalho, seccoes) : textoCompletoBoj(cabecalho, seccoes)
 }
 
+/** Ids de candidatos já inseridos nalguma secção — junta `candidatosInseridos` (atual) com `registosUsadosIds` (antigo, só existe em relatórios gerados antes desta versão). */
+function idsCandidatosUsados(relatorio: Pick<Relatorio, 'candidatosInseridos' | 'registosUsadosIds'>): string[] {
+  return [...new Set([...(relatorio.registosUsadosIds ?? []), ...(relatorio.candidatosInseridos ?? []).map((c) => c.candidatoId)])]
+}
+
+/** Fotos de todos os candidatos já inseridos, de qualquer secção — usado para os anexos do email. */
+function fotosAnexadasDoRelatorio(relatorio: Pick<Relatorio, 'candidatosInseridos' | 'fotosAnexadas'>): string[] {
+  return [...new Set([...(relatorio.fotosAnexadas ?? []), ...(relatorio.candidatosInseridos ?? []).flatMap((c) => c.fotos)])]
+}
+
 /**
- * Gera (ou regenera por inteiro) o BOJ de um jogo — substitui `cabecalho`/`seccoes`/`textoEditado`.
- * Usado no primeiro "Gerar" do wizard; regenerações parciais depois disso passam por
- * `regenerarSeccaoBoj`, que preserva o resto tal como o delegado o deixou.
+ * Gera o BOJ de um jogo — usado no primeiro "Gerar" do wizard. Também serve de "Reiniciar" (mesma
+ * função, chamada outra vez sobre um BOJ já existente): substitui `cabecalho`/`seccoes`/
+ * `textoEditado` por inteiro e liberta todos os candidatos de volta à lista "por inserir"
+ * (`candidatosInseridos`/`registosUsadosIds`/`fotosAnexadas` limpos — nada do que estava inserido
+ * continua marcado como usado, já que o texto que os continha desapareceu). Regenerações parciais
+ * (uma secção só) passam por `regenerarSeccaoBoj`, que preserva o resto tal como o delegado o deixou.
  */
 export async function gerarBoj(jogoId: string): Promise<Relatorio | null> {
   const [contexto, config] = await Promise.all([contextoGeracaoBoj(jogoId), configuracaoBoj()])
@@ -144,7 +157,15 @@ export async function gerarBoj(jogoId: string): Promise<Relatorio | null> {
   const relatorio = await obterOuCriarRelatorio(jogoId, 'boj')
   const cabecalho = gerarCabecalhoBoj(config, contexto)
   const seccoes = gerarSeccoesEEstruturaBoj(config, contexto)
-  const atualizacao = { cabecalho, seccoes, textoEditado: reconstituirTextoEditado('boj', cabecalho, seccoes), atualizadoEm: new Date().toISOString() }
+  const atualizacao = {
+    cabecalho,
+    seccoes,
+    textoEditado: reconstituirTextoEditado('boj', cabecalho, seccoes),
+    candidatosInseridos: [],
+    registosUsadosIds: [],
+    fotosAnexadas: [],
+    atualizadoEm: new Date().toISOString(),
+  }
   await db.relatorios.update(relatorio.id, atualizacao)
   return { ...relatorio, ...atualizacao }
 }
@@ -153,7 +174,10 @@ export async function gerarBoj(jogoId: string): Promise<Relatorio | null> {
  * Volta a gerar só uma secção a partir dos dados atuais do jogo — as outras secções, já editadas
  * ou não, ficam tal como estavam. Limpa `editadoManualmente` (mesmo que estivesse marcada) — a
  * partir daqui volta a acompanhar os dados ao vivo (`obterBojAtualizado`), até o delegado voltar a
- * editar à mão. Sem efeito se o BOJ ainda não tiver sido gerado nenhuma vez (nesse caso usar `gerarBoj`).
+ * editar à mão. Liberta de volta à lista "por inserir" só os candidatos que tinham sido inseridos
+ * NESTA secção (`candidatosInseridos`, filtrados por `seccaoId`) — os de outras secções continuam
+ * marcados como usados, o texto deles não desapareceu. Sem efeito se o BOJ ainda não tiver sido
+ * gerado nenhuma vez (nesse caso usar `gerarBoj`).
  */
 export async function regenerarSeccaoBoj(jogoId: string, seccaoId: string): Promise<void> {
   const relatorio = await obterRelatorio(jogoId, 'boj')
@@ -168,8 +192,10 @@ export async function regenerarSeccaoBoj(jogoId: string, seccaoId: string): Prom
   if (!seccaoRegenerada) return
 
   const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...seccaoRegenerada, editadoManualmente: false } : s))
+  const candidatosInseridos = (relatorio.candidatosInseridos ?? []).filter((c) => c.seccaoId !== seccaoId)
   await db.relatorios.update(relatorio.id, {
     seccoes,
+    candidatosInseridos,
     textoEditado: reconstituirTextoEditado('boj', relatorio.cabecalho, seccoes),
     atualizadoEm: new Date().toISOString(),
   })
@@ -199,20 +225,18 @@ export async function atualizarSeccaoRelatorio(
 }
 
 /**
- * Marca um `RegistoBoj`/`PontoValidar`/verificação como já inserido nalguma secção (picker de
- * "dados por inserir") — `fotos` (ids de `db.fotos`, ex.: verificação com anomalia fotografada)
- * fica também em `fotosAnexadas`, para ir automaticamente como anexo ao enviar o relatório por
- * email (pedido do utilizador: "todas as fotos devem ser anexadas ao email se forem também
- * 'anexadas' ao relatório").
+ * Marca um candidato (`RegistoBoj`/`PontoValidar`/verificação/campo da competição/feedback no BOJ,
+ * `Ocorrencia` no RO) como já inserido numa secção (picker de "dados por inserir") — por secção,
+ * para "Voltar a gerar esta secção" saber quais libertar de volta à lista quando essa secção é
+ * reiniciada (ver `regenerarSeccaoBoj`/`regenerarSeccaoRo`). `fotos` (ids de `db.fotos`, ex.:
+ * verificação com anomalia fotografada) vai para os anexos do email (pedido do utilizador: "todas
+ * as fotos devem ser anexadas ao email se forem também 'anexadas' ao relatório").
  */
-export async function marcarRegistoUsado(relatorioId: string, registoId: string, fotos: readonly string[] = []): Promise<void> {
+export async function marcarCandidatoInserido(relatorioId: string, seccaoId: string, candidatoId: string, fotos: readonly string[] = []): Promise<void> {
   const relatorio = await db.relatorios.get(relatorioId)
-  if (!relatorio) return
-  const registosUsadosIds = relatorio.registosUsadosIds?.includes(registoId)
-    ? relatorio.registosUsadosIds
-    : [...(relatorio.registosUsadosIds ?? []), registoId]
-  const fotosAnexadas = [...new Set([...(relatorio.fotosAnexadas ?? []), ...fotos])]
-  await db.relatorios.update(relatorioId, { registosUsadosIds, fotosAnexadas })
+  if (!relatorio || relatorio.candidatosInseridos?.some((c) => c.candidatoId === candidatoId)) return
+  const candidatosInseridos = [...(relatorio.candidatosInseridos ?? []), { candidatoId, seccaoId, fotos: [...fotos] }]
+  await db.relatorios.update(relatorioId, { candidatosInseridos })
 }
 
 export async function atualizarTextoCompleto(relatorioId: string, textoEditado: string): Promise<void> {
@@ -250,8 +274,8 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
   if (!contexto || !config) {
     return {
       id: relatorio.id,
-      registosUsadosIds: relatorio.registosUsadosIds ?? [],
-      fotosAnexadas: relatorio.fotosAnexadas ?? [],
+      registosUsadosIds: idsCandidatosUsados(relatorio),
+      fotosAnexadas: fotosAnexadasDoRelatorio(relatorio),
       cabecalho: relatorio.cabecalho,
       seccoes: relatorio.seccoes,
       textoEditado: relatorio.textoEditado,
@@ -267,8 +291,8 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
 
   return {
     id: relatorio.id,
-    registosUsadosIds: relatorio.registosUsadosIds ?? [],
-    fotosAnexadas: relatorio.fotosAnexadas ?? [],
+    registosUsadosIds: idsCandidatosUsados(relatorio),
+    fotosAnexadas: fotosAnexadasDoRelatorio(relatorio),
     cabecalho,
     seccoes,
     textoEditado: reconstituirTextoEditado('boj', cabecalho, seccoes),
@@ -282,9 +306,11 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
 // ---------------------------------------------------------------------------
 
 /**
- * Gera (ou regenera por inteiro) o RO de um jogo — substitui `cabecalho`/`seccoes`/`textoEditado`.
- * Usado no primeiro "Gerar" do wizard; regenerações parciais depois disso passam por
- * `regenerarSeccaoRo`, que preserva o resto tal como o delegado o deixou.
+ * Gera o RO de um jogo — usado no primeiro "Gerar" do wizard. Também serve de "Reiniciar" (mesma
+ * função, chamada outra vez sobre um RO já existente): substitui `cabecalho`/`seccoes`/
+ * `textoEditado` por inteiro e liberta todos os candidatos de volta à lista "por inserir" (mesma
+ * ideia de `gerarBoj`). Regenerações parciais (uma secção só) passam por `regenerarSeccaoRo`, que
+ * preserva o resto tal como o delegado o deixou.
  */
 export async function gerarRo(jogoId: string): Promise<Relatorio | null> {
   const [contexto, config] = await Promise.all([contextoGeracaoRo(jogoId), configuracaoRo()])
@@ -297,13 +323,16 @@ export async function gerarRo(jogoId: string): Promise<Relatorio | null> {
     cabecalho,
     seccoes,
     textoEditado: reconstituirTextoEditado('ocorrencias', cabecalho, seccoes),
+    candidatosInseridos: [],
+    registosUsadosIds: [],
+    fotosAnexadas: [],
     atualizadoEm: new Date().toISOString(),
   }
   await db.relatorios.update(relatorio.id, atualizacao)
   return { ...relatorio, ...atualizacao }
 }
 
-/** Como `regenerarSeccaoBoj`, mas para o RO — as secções do RO nascem sempre vazias, por isso isto limpa a secção de volta ao fecho automático (só a "Outros comentários" tem conteúdo inicial). */
+/** Como `regenerarSeccaoBoj`, mas para o RO — as secções do RO nascem sempre vazias, por isso isto limpa a secção de volta ao fecho automático (só a "Outros comentários" tem conteúdo inicial); liberta de volta à lista "por inserir" só os candidatos que tinham sido inseridos NESTA secção. */
 export async function regenerarSeccaoRo(jogoId: string, seccaoId: string): Promise<void> {
   const relatorio = await obterRelatorio(jogoId, 'ocorrencias')
   if (!relatorio?.cabecalho || !relatorio.seccoes) return
@@ -315,8 +344,10 @@ export async function regenerarSeccaoRo(jogoId: string, seccaoId: string): Promi
   if (!seccaoRegenerada) return
 
   const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...seccaoRegenerada, editadoManualmente: false } : s))
+  const candidatosInseridos = (relatorio.candidatosInseridos ?? []).filter((c) => c.seccaoId !== seccaoId)
   await db.relatorios.update(relatorio.id, {
     seccoes,
+    candidatosInseridos,
     textoEditado: reconstituirTextoEditado('ocorrencias', relatorio.cabecalho, seccoes),
     atualizadoEm: new Date().toISOString(),
   })
@@ -346,8 +377,8 @@ export async function obterRoAtualizado(jogoId: string): Promise<RoAtualizado | 
   if (!contexto || !config) {
     return {
       id: relatorio.id,
-      registosUsadosIds: relatorio.registosUsadosIds ?? [],
-      fotosAnexadas: relatorio.fotosAnexadas ?? [],
+      registosUsadosIds: idsCandidatosUsados(relatorio),
+      fotosAnexadas: fotosAnexadasDoRelatorio(relatorio),
       cabecalho: relatorio.cabecalho,
       seccoes: relatorio.seccoes,
       textoEditado: relatorio.textoEditado,
@@ -363,8 +394,8 @@ export async function obterRoAtualizado(jogoId: string): Promise<RoAtualizado | 
 
   return {
     id: relatorio.id,
-    registosUsadosIds: relatorio.registosUsadosIds ?? [],
-    fotosAnexadas: relatorio.fotosAnexadas ?? [],
+    registosUsadosIds: idsCandidatosUsados(relatorio),
+    fotosAnexadas: fotosAnexadasDoRelatorio(relatorio),
     cabecalho,
     seccoes,
     textoEditado: reconstituirTextoEditado('ocorrencias', cabecalho, seccoes),

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import {
   gerarRo,
   regenerarSeccaoRo,
   atualizarSeccaoRelatorio,
-  marcarRegistoUsado,
+  marcarCandidatoInserido,
   obterRoAtualizado,
   candidatosParaInserirRo,
 } from '@/adapters/storage/relatorios'
@@ -13,6 +13,7 @@ import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from '@/domain/bol
 import { ROTULOS_ESCALA_SIM_NAO, type EstadoSimNaoRo } from '@/domain/relatorioOcorrencias'
 import type { SeccaoTextoRelatorio, ValorCabecalhoRelatorio } from '@/domain/jogo'
 import { preencherFraseModeloOcorrencia, type CandidatoInsercaoRo, type ContextoGeracaoRo } from '@/domain/geracaoRo'
+import { inserirNoCursor } from '@/domain/inserirTexto'
 import type { FraseModelo } from '@/domain/fraseModelo'
 import { nomeFoto, formatarAssuntoEmail } from '@/domain/formatacao'
 import { extensaoDoTipo } from '@/adapters/ficheiros/download'
@@ -23,9 +24,19 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
-import { ChevronLeft, ChevronRight, Copy, GripVertical, Mail, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, GripVertical, Mail, Plus, RefreshCw, RotateCcw, Sparkles, X } from 'lucide-react'
 
 interface EcraGeracaoRoProps {
   jogoId: string
@@ -61,9 +72,12 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
   const [indice, setIndice] = useState(0)
   const [aGerar, setAGerar] = useState(false)
   const [aRegenerar, setARegenerar] = useState(false)
+  const [aReiniciar, setAReiniciar] = useState(false)
+  const [aConfirmarReiniciar, setAConfirmarReiniciar] = useState(false)
   const [copiado, setCopiado] = useState<string | null>(null)
   const [candidatoArrastado, setCandidatoArrastado] = useState<CandidatoInsercaoRo | null>(null)
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
@@ -97,6 +111,13 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
     setAGerar(true)
     await gerarRo(jogoId)
     setAGerar(false)
+  }
+
+  async function reiniciar() {
+    setAReiniciar(true)
+    await gerarRo(jogoId)
+    setIndice(0)
+    setAReiniciar(false)
   }
 
   if (!relatorio || relatorio.seccoes.length === 0) {
@@ -137,19 +158,29 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
     setARegenerar(false)
   }
 
+  /** Posição atual do cursor/seleção no `<textarea>` da secção — `null` se nunca foi tocado (cai para "acrescentar no fim", ver `inserirNoCursor`). */
+  function posicaoCursor(): { inicio: number; fim: number } | null {
+    const el = textareaRef.current
+    if (!el || el.selectionStart === null || el.selectionEnd === null) return null
+    return { inicio: el.selectionStart, fim: el.selectionEnd }
+  }
+
   async function inserirCandidato(candidato: CandidatoInsercaoRo, modeloEscolhido: FraseModelo | null) {
     if (!seccaoAtual) return
-    const textoAInserir = modeloEscolhido && contextoModelo ? preencherFraseModeloOcorrencia(modeloEscolhido, candidato.ocorrencia, contextoModelo) : candidato.texto
-    const novoTexto = seccaoAtual.texto ? `${seccaoAtual.texto}\n${textoAInserir}` : textoAInserir
+    const textoAInserir =
+      modeloEscolhido && contextoModelo ? preencherFraseModeloOcorrencia(modeloEscolhido, candidato.ocorrencia, contextoModelo) : candidato.texto
+    const textoBase = textareaRef.current?.value ?? seccaoAtual.texto
+    const novoTexto = inserirNoCursor(textoBase, textoAInserir, posicaoCursor())
     await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: novoTexto })
-    await marcarRegistoUsado(relatorioId, candidato.id, candidato.fotos)
+    await marcarCandidatoInserido(relatorioId, seccaoAtual.id, candidato.id, candidato.fotos)
   }
 
   async function colarSeccao(idOrigem: string) {
     if (!seccaoAtual || !idOrigem) return
     const origem = seccoes.find((s) => s.id === idOrigem)
     if (!origem?.texto) return
-    const novoTexto = seccaoAtual.texto ? `${seccaoAtual.texto}\n${origem.texto}` : origem.texto
+    const textoBase = textareaRef.current?.value ?? seccaoAtual.texto
+    const novoTexto = inserirNoCursor(textoBase, origem.texto, posicaoCursor())
     await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: novoTexto })
   }
 
@@ -175,7 +206,33 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
         <span className="text-muted-foreground text-sm">
           {naRevisaoFinal ? 'Revisão final' : `${indiceSeguro + 1} de ${seccoes.length}`}
         </span>
+        <Button variant="ghost" size="icon" onClick={() => setAConfirmarReiniciar(true)} disabled={aReiniciar} aria-label="Reiniciar RO">
+          <RotateCcw className={cn('size-5', aReiniciar && 'animate-spin')} />
+        </Button>
       </div>
+
+      <AlertDialog open={aConfirmarReiniciar} onOpenChange={setAConfirmarReiniciar}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reiniciar o RO?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Todo o texto já escrito em qualquer secção é substituído pela versão gerada de novo. Os dados que já tinhas inserido voltam à lista "por
+              inserir". Não pode ser desfeito.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setAConfirmarReiniciar(false)
+                reiniciar()
+              }}
+            >
+              Reiniciar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <CabecalhoResumo cabecalho={relatorio.cabecalho} />
 
@@ -208,6 +265,7 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
               <PassoSeccao
                 seccao={seccaoAtual!}
                 outrasSeccoes={seccoes.filter((s) => s.id !== seccaoAtual!.id && s.texto)}
+                textareaRef={textareaRef}
                 aRegenerar={aRegenerar}
                 onAlterarTexto={(texto) => atualizarSeccaoRelatorio(relatorioId, seccaoAtual!.id, { texto })}
                 onAlterarEscala={(escala) => atualizarSeccaoRelatorio(relatorioId, seccaoAtual!.id, { escala })}
@@ -385,6 +443,7 @@ function MiniaturaFotoCandidato({ blob, numero }: { blob: Blob; numero: number }
 interface PassoSeccaoProps {
   seccao: SeccaoTextoRelatorio
   outrasSeccoes: SeccaoTextoRelatorio[]
+  textareaRef: RefObject<HTMLTextAreaElement | null>
   aRegenerar: boolean
   onAlterarTexto: (texto: string) => void
   onAlterarEscala: (escala: string) => void
@@ -397,6 +456,7 @@ interface PassoSeccaoProps {
 function PassoSeccao({
   seccao,
   outrasSeccoes,
+  textareaRef,
   aRegenerar,
   onAlterarTexto,
   onAlterarEscala,
@@ -441,6 +501,7 @@ function PassoSeccao({
       <div ref={setNodeRef} className={cn('rounded-lg transition-shadow', isOver && 'ring-primary ring-2')}>
         <Textarea
           key={`${seccao.id}:${seccao.texto}`}
+          ref={textareaRef}
           defaultValue={seccao.texto}
           onBlur={(e) => e.target.value !== seccao.texto && onAlterarTexto(e.target.value)}
           placeholder="Texto desta secção…"

@@ -248,9 +248,17 @@ export interface Relatorio {
   cabecalho?: ValorCabecalhoRelatorio[]
   /** Estado por secção que o wizard de geração lê/escreve (`ui/posjogo/boj/EcraGeracaoBoj.tsx`) — `textoEditado` é sempre a concatenação, recalculada a cada alteração. Sem isto (jogo antigo, ou relatório ainda nunca gerado), o wizard arranca do zero. */
   seccoes?: SeccaoTextoRelatorio[]
-  /** Ids de `RegistoBoj`/`PontoValidar` já inseridos nalguma secção — evita repetir a mesma sugestão no picker de "dados por inserir". */
+  /**
+   * Candidatos (`RegistoBoj`/`PontoValidar`/verificação/campo da competição/feedback no BOJ,
+   * `Ocorrencia` no RO) já inseridos nalguma secção — por secção (`seccaoId`), não só um sítio
+   * qualquer, para "Voltar a gerar esta secção" saber exatamente quais libertar de volta à lista
+   * "por inserir" (só os desta secção, não os de todas). `fotos` fica também aqui, para compor a
+   * lista de anexos do email sem precisar de outro campo à parte.
+   */
+  candidatosInseridos?: { candidatoId: string; seccaoId: string; fotos: string[] }[]
+  /** @deprecated substituído por `candidatosInseridos` — mantido só para relatórios já gerados antes dessa migração (candidatos "de secção desconhecida", só libertados por "Reiniciar", nunca por uma secção individual). Nunca escrito por código novo. */
   registosUsadosIds?: string[]
-  /** Ids de `db.fotos` de candidatos já inseridos nalguma secção (ex.: verificação com anomalia) — anexadas automaticamente ao enviar o relatório por email. */
+  /** @deprecated substituído por `candidatosInseridos` — ver `registosUsadosIds`. */
   fotosAnexadas?: string[]
 }
 

@@ -32,16 +32,19 @@ export function ListaConfiguracoesRelatorio() {
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Frases-modelo e fragmentos</h2>
         <div className="flex flex-col gap-3">
-          {configuracoes?.map((c) => (
-            <Card key={c.id} className="cursor-pointer transition-colors hover:bg-accent/50" onClick={() => setEmEdicao(c.id)}>
-              <CardHeader>
-                <CardTitle className="text-base">{c.nome}</CardTitle>
-                <CardDescription>
-                  {c.frasesModelo.length} frases-modelo · {c.fragmentos.length} fragmentos
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
+          {/* O BOJ nunca usa frases-modelo (ficava sempre "0 frases-modelo · 0 fragmentos", uma entrada confusa a duplicar o cartão dedicado acima) — só o Relatório de Ocorrências, por agora. */}
+          {configuracoes
+            ?.filter((c) => c.id !== 'boletim-organizacao-jogo')
+            .map((c) => (
+              <Card key={c.id} className="cursor-pointer transition-colors hover:bg-accent/50" onClick={() => setEmEdicao(c.id)}>
+                <CardHeader>
+                  <CardTitle className="text-base">{c.nome}</CardTitle>
+                  <CardDescription>
+                    {c.frasesModelo.length} frases-modelo · {c.fragmentos.length} fragmentos
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
         </div>
       </div>
     </div>

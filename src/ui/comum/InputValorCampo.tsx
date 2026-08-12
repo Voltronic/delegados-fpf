@@ -19,7 +19,7 @@ import {
   type ValorSimNaoMalUsado,
   type ValorSimReuniaoComNumero,
 } from '@/domain/campo'
-import { formatarAssuntoEmailLineup } from '@/domain/formatacao'
+import { formatarAssuntoEmail } from '@/domain/formatacao'
 import { AnexosCampo } from './AnexosCampo'
 import { BotaoEnviarEmail } from './BotaoEnviarEmail'
 import { Button } from '@/components/ui/button'
@@ -713,7 +713,7 @@ export function InputValorCampo({
               destinatario={campo.emailDestino}
               assunto={
                 campo.assuntoEmail && nomeCompeticao
-                  ? formatarAssuntoEmailLineup(nomeCompeticao, campo.assuntoEmail, nomeEquipaVisitada, nomeEquipaVisitante)
+                  ? formatarAssuntoEmail(nomeCompeticao, campo.assuntoEmail, nomeEquipaVisitada, nomeEquipaVisitante)
                   : (campo.assuntoEmail ?? campo.etiqueta)
               }
               anexoIds={atual.anexos ?? []}

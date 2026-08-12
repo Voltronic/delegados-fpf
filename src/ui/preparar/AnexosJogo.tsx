@@ -5,7 +5,7 @@ import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { descarregarFicheiro, extensaoDoTipo } from '@/adapters/ficheiros/download'
 import { enviarPorEmail, envioEmailDisponivel } from '@/adapters/nativo/email'
-import { formatarAssuntoEmailLineup } from '@/domain/formatacao'
+import { formatarAssuntoEmail } from '@/domain/formatacao'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
@@ -53,7 +53,7 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
     if (!campo?.emailDestino) return undefined
     const assunto =
       campo.assuntoEmail && competicao && jogo
-        ? formatarAssuntoEmailLineup(competicao.nome, campo.assuntoEmail, nomeEquipa(jogo.equipaVisitadaId), nomeEquipa(jogo.equipaVisitanteId))
+        ? formatarAssuntoEmail(competicao.nome, campo.assuntoEmail, nomeEquipa(jogo.equipaVisitadaId), nomeEquipa(jogo.equipaVisitanteId))
         : (campo.assuntoEmail ?? campo.etiqueta)
     return { destinatario: campo.emailDestino, assunto }
   }

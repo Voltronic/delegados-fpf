@@ -19,11 +19,12 @@ export interface AnexoParaEmail {
 }
 
 /**
- * Abre a app de email do telemóvel já dirigida a `destinatario`, com `assunto` e os `anexos`
- * incluídos — nunca envia nada sozinho, sem servidor nem serviço de email nenhum (regra: custo
- * zero, tudo no dispositivo). Cada anexo é escrito primeiro na cache (mesmo padrão de
- * `ficheiros/download.ts`) — o plugin nativo só recebe caminhos, nunca `Blob`s (a ponte do
- * Capacitor não passa binário diretamente).
+ * Abre a app de email do telemóvel com `assunto`/`corpo`/`anexos` já preenchidos — nunca envia
+ * nada sozinho, sem servidor nem serviço de email nenhum (regra: custo zero, tudo no dispositivo).
+ * `destinatario` é opcional — sem ele, o campo "Para" fica em branco, para o delegado escolher
+ * (ex.: enviar o BOJ a si próprio ou a quem entender, sem endereço fixo institucional). Cada anexo
+ * é escrito primeiro na cache (mesmo padrão de `ficheiros/download.ts`) — o plugin nativo só
+ * recebe caminhos, nunca `Blob`s (a ponte do Capacitor não passa binário diretamente).
  */
 export async function enviarPorEmail(destinatario: string, assunto: string, corpo: string, anexos: AnexoParaEmail[]): Promise<void> {
   if (!envioEmailDisponivel()) return

@@ -23,11 +23,9 @@ import java.util.ArrayList;
 public class EmailPlugin extends Plugin {
     @PluginMethod
     public void enviar(PluginCall call) {
-        String destinatario = call.getString("destinatario");
-        if (destinatario == null || destinatario.isEmpty()) {
-            call.reject("Falta o destinatário");
-            return;
-        }
+        // Destinatário opcional — sem ele, o campo "Para" fica em branco na app de email, para o
+        // delegado escolher (ex.: enviar o BOJ a si próprio ou a quem entender, sem endereço fixo).
+        String destinatario = call.getString("destinatario", "");
         String assunto = call.getString("assunto", "");
         String corpo = call.getString("corpo", "");
         JSArray anexosArray = call.getArray("anexos");
@@ -49,7 +47,9 @@ public class EmailPlugin extends Plugin {
 
         Intent intent = new Intent(uris.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
         intent.setType("message/rfc822");
-        intent.putExtra(Intent.EXTRA_EMAIL, new String[]{ destinatario });
+        if (!destinatario.isEmpty()) {
+            intent.putExtra(Intent.EXTRA_EMAIL, new String[]{ destinatario });
+        }
         intent.putExtra(Intent.EXTRA_SUBJECT, assunto);
         intent.putExtra(Intent.EXTRA_TEXT, corpo);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

@@ -12,7 +12,8 @@ import {
 import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from '@/domain/boletim'
 import type { SeccaoTextoRelatorio } from '@/domain/jogo'
 import type { CandidatoInsercao, OrigemCandidatoInsercao } from '@/domain/geracaoBoj'
-import { nomeFoto } from '@/domain/formatacao'
+import { nomeFoto, formatarAssuntoEmail } from '@/domain/formatacao'
+import { enviarPorEmail, envioEmailDisponivel } from '@/adapters/nativo/email'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { copiarTexto } from '@/ui/comum/copiarTexto'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
-import { ChevronLeft, ChevronRight, Copy, GripVertical, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, GripVertical, Mail, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
 
 interface EcraGeracaoBojProps {
   jogoId: string
@@ -43,12 +44,25 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
   const candidatos = useLiveQuery(() => candidatosParaInserir(jogoId), [jogoId])
   const idsFotos = [...new Set((candidatos ?? []).flatMap((c) => c.fotos))]
   const fotos = useLiveQuery(() => db.fotos.where('id').anyOf(idsFotos.length > 0 ? idsFotos : ['__nenhuma__']).toArray(), [idsFotos.join(',')])
+  const jogo = useLiveQuery(() => db.jogos.get(jogoId), [jogoId])
+  const competicao = useLiveQuery(() => (jogo ? db.competicoes.get(jogo.competicaoId) : undefined), [jogo])
+  const equipas = useLiveQuery(() => db.equipas.toArray())
+  const clubes = useLiveQuery(() => db.clubes.toArray())
   const [indice, setIndice] = useState(0)
   const [aGerar, setAGerar] = useState(false)
   const [aRegenerar, setARegenerar] = useState(false)
   const [copiado, setCopiado] = useState<string | null>(null)
   const [candidatoArrastado, setCandidatoArrastado] = useState<CandidatoInsercao | null>(null)
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+
+  function nomeEquipa(equipaId: string): string {
+    const equipa = equipas?.find((e) => e.id === equipaId)
+    const clube = equipa && clubes?.find((c) => c.id === equipa.clubeId)
+    return clube?.nome ?? '—'
+  }
+
+  const assuntoEmail =
+    jogo && competicao ? formatarAssuntoEmail(competicao.nome, 'BOJ', nomeEquipa(jogo.equipaVisitadaId), nomeEquipa(jogo.equipaVisitanteId)) : null
 
   if (relatorio === undefined) return null // useLiveQuery ainda a carregar
 
@@ -142,7 +156,7 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
       >
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
           {naRevisaoFinal ? (
-            <RevisaoFinal seccoes={seccoes} textoCompleto={relatorio.textoEditado} onCopiar={copiar} copiado={copiado} />
+            <RevisaoFinal seccoes={seccoes} textoCompleto={relatorio.textoEditado} onCopiar={copiar} copiado={copiado} assuntoEmail={assuntoEmail} />
           ) : (
             <div className="mx-auto flex max-w-2xl flex-col gap-4 pt-2">
               {candidatosPorInserir.length > 0 && (
@@ -377,20 +391,25 @@ function RevisaoFinal({
   textoCompleto,
   onCopiar,
   copiado,
+  assuntoEmail,
 }: {
   seccoes: SeccaoTextoRelatorio[]
   textoCompleto: string
   onCopiar: (texto: string, chave: string) => void
   copiado: string | null
+  assuntoEmail: string | null
 }) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pt-2">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Documento completo</h1>
-        <Button variant="outline" size="sm" onClick={() => onCopiar(textoCompleto, 'tudo')} className="shrink-0 gap-1">
-          <Copy className="size-4" />
-          {copiado === 'tudo' ? 'Copiado' : 'Copiar tudo'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {assuntoEmail && <BotaoEnviarBojEmail assunto={assuntoEmail} corpo={textoCompleto} />}
+          <Button variant="outline" size="sm" onClick={() => onCopiar(textoCompleto, 'tudo')} className="shrink-0 gap-1">
+            <Copy className="size-4" />
+            {copiado === 'tudo' ? 'Copiado' : 'Copiar tudo'}
+          </Button>
+        </div>
       </div>
       <div className="flex flex-col gap-4">
         {seccoes.map((s) => (
@@ -409,5 +428,32 @@ function RevisaoFinal({
         ))}
       </div>
     </div>
+  )
+}
+
+/**
+ * Abre a app de email já com o assunto e o documento completo do BOJ no corpo — sem destinatário
+ * fixo (o delegado escolhe, ex.: enviar a si próprio como cópia de segurança), sem anexo nenhum
+ * (o texto vai todo no corpo, não faz sentido duplicar em anexo).
+ */
+function BotaoEnviarBojEmail({ assunto, corpo }: { assunto: string; corpo: string }) {
+  const [aEnviar, setAEnviar] = useState(false)
+
+  if (!envioEmailDisponivel()) return null
+
+  async function enviar() {
+    setAEnviar(true)
+    try {
+      await enviarPorEmail('', assunto, corpo, [])
+    } finally {
+      setAEnviar(false)
+    }
+  }
+
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={enviar} disabled={aEnviar} className="shrink-0 gap-1">
+      <Mail className="size-4" />
+      {aEnviar ? 'A abrir…' : 'Enviar por email'}
+    </Button>
   )
 }

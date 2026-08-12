@@ -1205,6 +1205,17 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('relatorio-ocorrencias', { dadosFicheiro: roSeed })
     },
   },
+  {
+    // Cada `SeccaoRo` ganha `etiquetaCurta` (ex.: "Pirotecnia" em vez do título oficial completo,
+    // "Uso de material pirotécnico / apontadores / laser / cartazes / tarjas") — o título oficial
+    // não cabia no badge de tema nem no dropdown do Registo de Ocorrências. Mesma técnica da v1:
+    // sobrescreve `dadosFicheiro` por inteiro com o `roSeed` atual (nunca editável pelo utilizador,
+    // ao contrário de `frasesModelo`/`fragmentos` — sempre seguro sobrescrever).
+    id: '2026-08-13-ro-dadosficheiro-v2',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('relatorio-ocorrencias', { dadosFicheiro: roSeed })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

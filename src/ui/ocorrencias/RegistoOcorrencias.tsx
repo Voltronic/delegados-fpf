@@ -72,7 +72,7 @@ export function RegistoOcorrencias({
   function tituloTema(seccaoRelatorio: string | undefined): string | null {
     if (!seccaoRelatorio) return null
     if (seccaoRelatorio === TEMA_OUTRO) return 'Outro'
-    return temas.find((t) => t.id === seccaoRelatorio)?.titulo ?? null
+    return temas.find((t) => t.id === seccaoRelatorio)?.etiquetaCurta ?? null
   }
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarOcorrencia(id), {
     titulo: 'Eliminar registo?',
@@ -173,7 +173,7 @@ export function RegistoOcorrencias({
             <SelectContent>
               {temas.map((tema) => (
                 <SelectItem key={tema.id} value={tema.id}>
-                  {tema.titulo}
+                  {tema.etiquetaCurta}
                 </SelectItem>
               ))}
               <SelectItem value={TEMA_OUTRO}>Outro</SelectItem>

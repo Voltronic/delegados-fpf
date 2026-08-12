@@ -70,36 +70,42 @@
     {
       "id": "organizacao-seguranca",
       "titulo": "Organização da Segurança",
+      "etiquetaCurta": "Organização da Segurança",
       "escala": "qualitativa",
       "porEquipa": true
     },
     {
       "id": "incidentes-publico",
       "titulo": "Segurança — Incidentes do Público",
+      "etiquetaCurta": "Incidentes do Público",
       "escala": "sim-nao",
       "porEquipa": true
     },
     {
       "id": "pirotecnico",
       "titulo": "Uso de material pirotécnico / apontadores / laser / cartazes / tarjas",
+      "etiquetaCurta": "Pirotecnia",
       "escala": "sim-nao",
       "porEquipa": true
     },
     {
       "id": "discriminatorio",
       "titulo": "Comportamento discriminatório (público ou equipas)",
+      "etiquetaCurta": "Discriminação",
       "escala": "sim-nao",
       "porEquipa": true
     },
     {
       "id": "banco-suplentes",
       "titulo": "Comportamento das equipas no banco dos suplentes",
+      "etiquetaCurta": "Banco de Suplentes",
       "escala": "qualitativa",
       "porEquipa": true
     },
     {
       "id": "dirigentes",
       "titulo": "Comportamento das equipas (dirigentes)",
+      "etiquetaCurta": "Dirigentes",
       "escala": "qualitativa",
       "porEquipa": true
     }

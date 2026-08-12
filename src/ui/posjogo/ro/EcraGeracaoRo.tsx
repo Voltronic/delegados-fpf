@@ -34,6 +34,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
 import { ChevronLeft, ChevronRight, Copy, GripVertical, Mail, Plus, RefreshCw, RotateCcw, Sparkles, X } from 'lucide-react'
@@ -159,12 +160,10 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
     return { inicio: el.selectionStart, fim: el.selectionEnd }
   }
 
-  async function inserirCandidato(candidato: CandidatoInsercaoRo, modeloEscolhido: FraseModelo | null) {
+  async function inserirCandidato(candidato: CandidatoInsercaoRo, texto: string) {
     if (!seccaoAtual) return
-    const textoAInserir =
-      modeloEscolhido && contextoModelo ? preencherFraseModeloOcorrencia(modeloEscolhido, candidato.ocorrencia, contextoModelo) : candidato.texto
     const textoBase = textareaRef.current?.value ?? seccaoAtual.texto
-    const novoTexto = inserirNoCursor(textoBase, textoAInserir, posicaoCursor())
+    const novoTexto = inserirNoCursor(textoBase, texto, posicaoCursor())
     await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: novoTexto })
     await marcarCandidatoInserido(relatorioId, seccaoAtual.id, candidato.id, candidato.fotos)
   }
@@ -188,7 +187,7 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
   function aoLargar(evento: DragEndEvent) {
     const candidato = candidatoArrastado
     setCandidatoArrastado(null)
-    if (candidato && evento.over?.id === 'zona-texto') inserirCandidato(candidato, null)
+    if (candidato && evento.over?.id === 'zona-texto') inserirCandidato(candidato, candidato.texto)
   }
 
   return (
@@ -253,6 +252,7 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
                   candidatos={candidatosPorInserir}
                   fotos={fotos ?? []}
                   frasesModelo={frasesModelo}
+                  contextoModelo={contextoModelo}
                   onInserir={inserirCandidato}
                 />
               )}
@@ -312,12 +312,14 @@ function PainelCandidatos({
   candidatos,
   fotos,
   frasesModelo,
+  contextoModelo,
   onInserir,
 }: {
   candidatos: CandidatoInsercaoRo[]
   fotos: { id: string; blob: Blob; numero: number }[]
   frasesModelo: FraseModelo[]
-  onInserir: (candidato: CandidatoInsercaoRo, modeloEscolhido: FraseModelo | null) => void
+  contextoModelo: ContextoGeracaoRo | null
+  onInserir: (candidato: CandidatoInsercaoRo, texto: string) => void
 }) {
   return (
     <div className="bg-muted/50 rounded-lg border p-3">
@@ -332,8 +334,11 @@ function PainelCandidatos({
             key={candidato.id}
             candidato={candidato}
             fotos={fotos.filter((f) => candidato.fotos.includes(f.id))}
-            frasesModelo={frasesModelo.filter((f) => f.seccao === candidato.ocorrencia.seccaoRelatorio)}
-            onInserir={(modeloEscolhido) => onInserir(candidato, modeloEscolhido)}
+            frasesModelo={frasesModelo
+              .filter((f) => f.seccao === candidato.ocorrencia.seccaoRelatorio)
+              .sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'pt'))}
+            contextoModelo={contextoModelo}
+            onInserir={(texto) => onInserir(candidato, texto)}
           />
         ))}
       </div>
@@ -345,16 +350,34 @@ function CandidatoCard({
   candidato,
   fotos,
   frasesModelo,
+  contextoModelo,
   onInserir,
 }: {
   candidato: CandidatoInsercaoRo
   fotos: { id: string; blob: Blob; numero: number }[]
   frasesModelo: FraseModelo[]
-  onInserir: (modeloEscolhido: FraseModelo | null) => void
+  contextoModelo: ContextoGeracaoRo | null
+  onInserir: (texto: string) => void
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: candidato.id })
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
   const [modeloId, setModeloId] = useState<string>('cru')
+  const [textoFinal, setTextoFinal] = useState<string | null>(null)
+
+  function inserir() {
+    if (modeloId === 'cru') {
+      onInserir(candidato.texto)
+      return
+    }
+    const modelo = frasesModelo.find((f) => f.id === modeloId)
+    if (!modelo || !contextoModelo) {
+      onInserir(candidato.texto)
+      return
+    }
+    // Com modelo escolhido, mostra sempre a frase composta num popup antes de inserir — pode ter
+    // placeholders por preencher (ex.: `{{localizacao}}`), o delegado tem de os poder corrigir.
+    setTextoFinal(preencherFraseModeloOcorrencia(modelo, candidato.ocorrencia, contextoModelo))
+  }
 
   return (
     <div
@@ -393,17 +416,35 @@ function CandidatoCard({
             </SelectContent>
           </Select>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => onInserir(modeloId === 'cru' ? null : (frasesModelo.find((f) => f.id === modeloId) ?? null))}
-          className="ml-auto shrink-0 gap-1"
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={inserir} className="ml-auto shrink-0 gap-1">
           <Plus className="size-3.5" />
           Inserir aqui
         </Button>
       </div>
+
+      <Dialog open={textoFinal !== null} onOpenChange={(aberto) => !aberto && setTextoFinal(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Frase a inserir</DialogTitle>
+            <DialogDescription>Ajusta o que for preciso — incluindo qualquer {'{{placeholder}}'} por preencher — antes de inserir.</DialogDescription>
+          </DialogHeader>
+          <Textarea value={textoFinal ?? ''} onChange={(e) => setTextoFinal(e.target.value)} className="min-h-32" />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setTextoFinal(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (textoFinal !== null) onInserir(textoFinal)
+                setTextoFinal(null)
+              }}
+            >
+              Inserir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -14,6 +14,8 @@ export const ROTULOS_ESCALA_SIM_NAO: Record<EstadoSimNaoRo, string> = { sim: 'Si
 export interface SeccaoRo {
   id: string
   titulo: string
+  /** Nome curto para caber em espaços apertados (dropdown de tema, badge) — `titulo` é o oficial, usado no cabeçalho da secção no wizard/relatório. */
+  etiquetaCurta: string
   escala: EscalaSecaoRo
   porEquipa: boolean
 }

@@ -217,6 +217,13 @@ export interface SeccaoTextoRelatorio {
   texto: string
 }
 
+/** Um valor do cabeçalho de um `Relatorio` (Jogo, N.º, Estádio, Delegados, Resultado, ...) — sempre texto simples, sem escala. */
+export interface ValorCabecalhoRelatorio {
+  id: string
+  etiqueta: string
+  valor: string
+}
+
 export interface Relatorio {
   id: string
   jogoId: string
@@ -224,6 +231,8 @@ export interface Relatorio {
   textoEditado: string
   geradoEm: string
   atualizadoEm: string
+  /** Persistido junto com `seccoes` para recompor `textoEditado` sem voltar a ler o jogo inteiro a cada edição de secção. */
+  cabecalho?: ValorCabecalhoRelatorio[]
   /** Estado por secção que o wizard de geração lê/escreve (`ui/posjogo/boj/EcraGeracaoBoj.tsx`) — `textoEditado` é sempre a concatenação, recalculada a cada alteração. Sem isto (jogo antigo, ou relatório ainda nunca gerado), o wizard arranca do zero. */
   seccoes?: SeccaoTextoRelatorio[]
   /** Ids de `RegistoBoj`/`PontoValidar` já inseridos nalguma secção — evita repetir a mesma sugestão no picker de "dados por inserir". */

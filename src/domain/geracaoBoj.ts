@@ -1,4 +1,4 @@
-import type { Jogo, Verificacao, PontoValidar, RegistoBoj, CondicaoJogo, SeccaoTextoRelatorio, Evento } from './jogo'
+import type { Jogo, Verificacao, PontoValidar, RegistoBoj, CondicaoJogo, SeccaoTextoRelatorio, ValorCabecalhoRelatorio, Evento } from './jogo'
 import type { Competicao } from './competicao'
 import type { Campo, ValorCampo, ValorMvp, ValorPoliciamento, ValorSimNaoComTexto, ValorSimNaoComTextoSeNao, ValorSimNaoComNumero } from './campo'
 import { valorTemConteudo, resumoValorCampo, TIPOS_COM_BOTOES } from './campo'
@@ -41,12 +41,6 @@ export interface ContextoGeracaoBoj {
 // Cabeçalho
 // ---------------------------------------------------------------------------
 
-export interface ValorCabecalhoBoj {
-  id: string
-  etiqueta: string
-  valor: string
-}
-
 /**
  * Os 7 campos do cabeçalho do BOJ são estrutura fixa do próprio relatório (existem em qualquer
  * jogo, de qualquer desporto) — resolvidos por id direto a partir do `Jogo`, nunca por um `Campo`
@@ -55,7 +49,7 @@ export interface ValorCabecalhoBoj {
  * partir do marcador (`PLANO.md` secção 6: eventos não alimentam o corpo de relatório nenhum,
  * só o resultado calculado a partir dos golos).
  */
-export function gerarCabecalhoBoj(config: ConfiguracaoBoj, contexto: ContextoGeracaoBoj): ValorCabecalhoBoj[] {
+export function gerarCabecalhoBoj(config: ConfiguracaoBoj, contexto: ContextoGeracaoBoj): ValorCabecalhoRelatorio[] {
   return config.cabecalho.map((c) => ({ id: c.id, etiqueta: c.etiqueta, valor: valorCabecalho(c.id, contexto) }))
 }
 
@@ -404,7 +398,7 @@ export function gerarBoj(config: ConfiguracaoBoj, contexto: ContextoGeracaoBoj):
 }
 
 /** Concatena as secções num único texto — "copiar tudo" (ver `Relatorio.textoEditado`). */
-export function textoCompletoBoj(cabecalho: ValorCabecalhoBoj[], seccoes: SeccaoTextoRelatorio[]): string {
+export function textoCompletoBoj(cabecalho: ValorCabecalhoRelatorio[], seccoes: SeccaoTextoRelatorio[]): string {
   const linhasCabecalho = cabecalho.map((c) => `${c.etiqueta}: ${c.valor || '—'}`).join('\n')
   const blocosSeccoes = seccoes.map((s) => {
     const titulo = s.escala ? `${s.titulo} — ${rotuloEscala(s.escala)}` : s.titulo

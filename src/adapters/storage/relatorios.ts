@@ -105,9 +105,10 @@ async function contextoGeracaoRo(jogoId: string): Promise<ContextoGeracaoRo | nu
 /**
  * `frasesModelo` vem sempre do campo de topo da própria linha de configuração (editável em
  * Configuração > Relatórios), nunca da cópia congelada dentro de `dadosFicheiro` — essa fica
- * desatualizada assim que o utilizador editar a biblioteca.
+ * desatualizada assim que o utilizador editar a biblioteca. Exportada (não só usada aqui dentro)
+ * porque `RegistoOcorrencias.tsx` também precisa das secções, para o dropdown de "Tema do reporte".
  */
-async function configuracaoRo(): Promise<ConfiguracaoRo | null> {
+export async function configuracaoRo(): Promise<ConfiguracaoRo | null> {
   const config = await db.configuracoesRelatorio.get('relatorio-ocorrencias')
   if (!config) return null
   const bruto = config.dadosFicheiro as Omit<ConfiguracaoRo, 'frasesModelo'>

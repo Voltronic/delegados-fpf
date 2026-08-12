@@ -22,6 +22,17 @@ export async function definirEquipaOcorrencia(id: string, equipa: 'visitada' | '
   await db.ocorrencias.update(id, { equipa })
 }
 
+/**
+ * Tema do reporte — id de uma secção do RO (`SeccaoRo.id`) ou `'outro'` quando não encaixa em
+ * nenhuma. Não é obrigatório preencher (regra 5 do `CLAUDE.md`, registo em três toques), mas
+ * sabendo-o já dá para filtrar as frases-modelo certas na geração do RO, sem depender de em que
+ * secção do wizard o delegado o insere (pedido do utilizador: o filtro é sobre o tema escolhido
+ * aqui, nunca sobre a secção onde o candidato acaba por entrar).
+ */
+export async function definirTemaOcorrencia(id: string, seccaoRelatorio: string): Promise<void> {
+  await db.ocorrencias.update(id, { seccaoRelatorio })
+}
+
 export async function definirDescricaoOcorrencia(id: string, descricao: string): Promise<void> {
   await db.ocorrencias.update(id, { descricao })
 }

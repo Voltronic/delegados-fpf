@@ -7,16 +7,21 @@ import {
   definirEquipaOcorrencia,
   definirFotosOcorrencia,
   definirTempoOcorrencia,
+  definirTemaOcorrencia,
   eliminarOcorrencia,
 } from '@/adapters/storage/ocorrencias'
+import { configuracaoRo } from '@/adapters/storage/relatorios'
 import { formatarMomentoOcorrencia } from '@/domain/formatacao'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { GaleriaFotos } from '@/ui/comum/GaleriaFotos'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Trash2 } from 'lucide-react'
+
+const TEMA_OUTRO = 'outro'
 
 interface RegistoOcorrenciasProps {
   jogoId: string
@@ -56,9 +61,17 @@ export function RegistoOcorrencias({
         .then((lista) => lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))),
     [jogoId],
   )
+  const config = useLiveQuery(() => configuracaoRo(), [])
+  const temas = config?.seccoes ?? []
   const [draftId, setDraftId] = useState<string | null>(null)
   const draft = useLiveQuery(() => (draftId ? db.ocorrencias.get(draftId) : undefined), [draftId])
   const [descricao, setDescricao] = useState('')
+
+  function tituloTema(seccaoRelatorio: string | undefined): string | null {
+    if (!seccaoRelatorio) return null
+    if (seccaoRelatorio === TEMA_OUTRO) return 'Outro'
+    return temas.find((t) => t.id === seccaoRelatorio)?.titulo ?? null
+  }
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarOcorrencia(id), {
     titulo: 'Eliminar registo?',
   })
@@ -78,6 +91,11 @@ export function RegistoOcorrencias({
   async function escolherEquipa(equipa: 'visitada' | 'visitante') {
     const id = await garantirRascunho()
     await definirEquipaOcorrencia(id, draft?.equipa === equipa ? undefined : equipa)
+  }
+
+  async function escolherTema(tema: string) {
+    const id = await garantirRascunho()
+    await definirTemaOcorrencia(id, tema)
   }
 
   async function concluir() {
@@ -132,6 +150,20 @@ export function RegistoOcorrencias({
             </Button>
           </div>
 
+          <Select value={draft?.seccaoRelatorio || undefined} onValueChange={escolherTema}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Tema do reporte (opcional)" />
+            </SelectTrigger>
+            <SelectContent>
+              {temas.map((tema) => (
+                <SelectItem key={tema.id} value={tema.id}>
+                  {tema.titulo}
+                </SelectItem>
+              ))}
+              <SelectItem value={TEMA_OUTRO}>Outro</SelectItem>
+            </SelectContent>
+          </Select>
+
           <GaleriaFotos
             jogoId={jogoId}
             fotoIds={draft?.fotos ?? []}
@@ -169,6 +201,11 @@ export function RegistoOcorrencias({
                   {o.equipa && (
                     <Badge variant="secondary" className="shrink-0">
                       {o.equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}
+                    </Badge>
+                  )}
+                  {tituloTema(o.seccaoRelatorio) && (
+                    <Badge variant="secondary" className="shrink-0">
+                      {tituloTema(o.seccaoRelatorio)}
                     </Badge>
                   )}
                   {o.descricao && <span className="text-sm">{o.descricao}</span>}

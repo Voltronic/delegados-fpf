@@ -51,11 +51,6 @@ function ehEscalaSimNao(escala: string | undefined): escala is EstadoSimNaoRo {
   return escala === 'sim' || escala === 'nao'
 }
 
-/** Id da secção sem o sufixo de equipa (`organizacao-seguranca:visitada` → `organizacao-seguranca`) — usado para filtrar as frases-modelo pela secção certa. */
-function seccaoBaseId(seccaoId: string): string {
-  return seccaoId.split(':')[0]!
-}
-
 export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
   // Secções ainda não editadas à mão vêm sempre recalculadas a partir dos dados atuais do jogo —
   // nunca presas ao momento em que o RO foi gerado (ver `obterRoAtualizado`).
@@ -145,7 +140,6 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
   const seccaoAtual = naRevisaoFinal ? null : seccoes[indiceSeguro]!
 
   const candidatosPorInserir = (candidatos ?? []).filter((c) => !relatorio.registosUsadosIds?.includes(c.id))
-  const frasesModeloDaSeccao = seccaoAtual ? frasesModelo.filter((f) => f.seccao === seccaoBaseId(seccaoAtual.id)) : []
 
   function irPara(novo: number) {
     setIndice(Math.max(0, Math.min(totalPassos - 1, novo)))
@@ -258,7 +252,7 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
                 <PainelCandidatos
                   candidatos={candidatosPorInserir}
                   fotos={fotos ?? []}
-                  frasesModelo={frasesModeloDaSeccao}
+                  frasesModelo={frasesModelo}
                   onInserir={inserirCandidato}
                 />
               )}
@@ -338,7 +332,7 @@ function PainelCandidatos({
             key={candidato.id}
             candidato={candidato}
             fotos={fotos.filter((f) => candidato.fotos.includes(f.id))}
-            frasesModelo={frasesModelo}
+            frasesModelo={frasesModelo.filter((f) => f.seccao === candidato.ocorrencia.seccaoRelatorio)}
             onInserir={(modeloEscolhido) => onInserir(candidato, modeloEscolhido)}
           />
         ))}

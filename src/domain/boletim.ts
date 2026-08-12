@@ -58,6 +58,13 @@ export interface SeccaoTextoLivre {
   titulo: string
   comEscala?: boolean
   camposReferenciados?: string[]
+  /**
+   * Linhas compostas diretamente do estado de uma `CondicaoJogo` (ex.: "Requisitos médicos
+   * mínimos: Sim/Não", derivado de "Emergência médica por entidade externa" — nunca uma pergunta
+   * própria no wizard, é sempre a mesma resposta já dada nas condições da reunião). Omitida
+   * enquanto a condição não estiver respondida, nunca "Sim"/"Não" adivinhado.
+   */
+  condicoesReferenciadas?: { condicaoId: string; etiqueta: string }[]
 }
 
 export interface SeccaoComSubseccoes {

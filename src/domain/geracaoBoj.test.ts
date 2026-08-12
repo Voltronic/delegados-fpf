@@ -68,6 +68,7 @@ const CONFIG: ConfiguracaoBoj = {
       tipo: 'texto-livre',
       id: 'informacoes-gerais',
       titulo: 'Informações Gerais',
+      condicoesReferenciadas: [{ condicaoId: 'emergencia-externa', etiqueta: 'Requisitos médicos mínimos' }],
       camposReferenciados: ['lotacao-esgotada', 'receita-bruta', 'espectadores'],
     },
     {
@@ -278,6 +279,21 @@ describe('gerarSeccoesBoj — secção "texto-livre" (decisão 3)', () => {
     const seccoes = gerarSeccoesBoj(CONFIG, contextoBase())
     const preparacao = seccoes.find((s) => s.id === 'preparacao-jogo')!
     expect(preparacao.texto).toBe('')
+  })
+
+  it('condicoesReferenciadas: "Sim"/"Não" derivados diretamente da condição, nunca uma pergunta própria', () => {
+    const condicaoSim: CondicaoJogo[] = [{ id: 'c1', jogoId: 'j1', condicaoId: 'emergencia-externa', estado: 'sim' }]
+    const seccoesSim = gerarSeccoesBoj(CONFIG, contextoBase({ condicoesJogo: condicaoSim }))
+    expect(seccoesSim.find((s) => s.id === 'informacoes-gerais')!.texto).toContain('Requisitos médicos mínimos: Sim')
+
+    const condicaoNao: CondicaoJogo[] = [{ id: 'c1', jogoId: 'j1', condicaoId: 'emergencia-externa', estado: 'nao' }]
+    const seccoesNao = gerarSeccoesBoj(CONFIG, contextoBase({ condicoesJogo: condicaoNao }))
+    expect(seccoesNao.find((s) => s.id === 'informacoes-gerais')!.texto).toContain('Requisitos médicos mínimos: Não')
+  })
+
+  it('condicoesReferenciadas: condição ainda não respondida — omitida, nunca "Sim"/"Não" adivinhado', () => {
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ condicoesJogo: [] }))
+    expect(seccoes.find((s) => s.id === 'informacoes-gerais')!.texto).not.toContain('Requisitos médicos mínimos')
   })
 })
 

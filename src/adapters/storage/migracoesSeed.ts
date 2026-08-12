@@ -1057,6 +1057,53 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Esclarecimento final do utilizador: "Requisitos médicos mínimos" nunca foi suposto ser uma
+    // pergunta própria — é sempre a mesma resposta da condição "Emergência médica por entidade
+    // externa" (não pelas equipas), já dada nas condições da reunião: sim → Sim, não → Não,
+    // automático. Volta a desfazer o `Campo` (create-then-delete-then-recreate-then-delete outra
+    // vez, ao estilo do ponto 189 — nunca editar uma migração já aplicada). `em-entidade`/
+    // `em-num-elementos` voltam a ter a condição `emergencia-externa/sim` (o ponto 203 tinha-a
+    // removido por engano — só fazem sentido quando a emergência É externa, "já recolho na reunião
+    // preparatória" nas palavras do próprio utilizador). Corrige `db.guioes` E `db.jogos`
+    // (`guiaoCongelado`), mesmo padrão do ponto 203.
+    id: '2026-08-12-emergencia-medica-derivada-da-condicao',
+    aplicar: async () => {
+      await db.transaction('rw', [db.campos, db.valoresCampos], async () => {
+        await db.valoresCampos.filter((v) => v.campoId === 'requisitos-medicos-minimos').delete()
+        await db.campos.delete('requisitos-medicos-minimos')
+      })
+
+      function restaurarCondicaoEmergencia(slides: { campos: { campoRef: string; condicao?: unknown }[] }[]): boolean {
+        let alterado = false
+        for (const slide of slides) {
+          for (const ref of slide.campos) {
+            if ((ref.campoRef === 'em-entidade' || ref.campoRef === 'em-num-elementos') && !ref.condicao) {
+              ref.condicao = { id: 'emergencia-externa', quando: 'sim' }
+              alterado = true
+            }
+          }
+        }
+        return alterado
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && restaurarCondicaoEmergencia(guiao.slides)) {
+          await db.guioes.update(guiaoId, { slides: guiao.slides })
+        }
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (restaurarCondicaoEmergencia(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+        }
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

@@ -45,7 +45,8 @@
       "tipo": "texto-livre",
       "id": "apoio-medico",
       "titulo": "Apoio Médico",
-      "camposReferenciados": ["requisitos-medicos-minimos", "em-entidade", "em-num-elementos"]
+      "condicoesReferenciadas": [{ "condicaoId": "emergencia-externa", "etiqueta": "Requisitos médicos mínimos" }],
+      "camposReferenciados": ["em-entidade", "em-num-elementos"]
     },
     {
       "tipo": "subseccoes",

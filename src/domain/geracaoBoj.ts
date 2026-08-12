@@ -253,7 +253,15 @@ function linhaVerificacao(v: Verificacao, contexto: ContextoGeracaoBoj, consider
  * bate com uma linha gravada `equipa: 'visitada'`) — secção ficava sempre vazia mesmo com dados.
  */
 function gerarSeccaoTextoLivre(seccao: SeccaoTextoLivre, contexto: ContextoGeracaoBoj): SeccaoTextoRelatorio {
-  const linhas = (seccao.camposReferenciados ?? [])
+  const linhasCondicoes = (seccao.condicoesReferenciadas ?? [])
+    .map(({ condicaoId, etiqueta }) => {
+      const estado = avaliarCondicao({ id: condicaoId, quando: 'sim' }, [...contexto.condicoesJogo])
+      if (estado !== 'sim' && estado !== 'nao') return ''
+      return `${etiqueta}: ${estado === 'sim' ? 'Sim' : 'Não'}`
+    })
+    .filter(Boolean)
+
+  const linhasCampos = (seccao.camposReferenciados ?? [])
     .map((campoId) => {
       const campo = contexto.bibliotecaCampos.find((c) => c.id === campoId)
       if (!campo) return ''
@@ -262,6 +270,8 @@ function gerarSeccaoTextoLivre(seccao: SeccaoTextoLivre, contexto: ContextoGerac
       return valor ? `${campo.etiqueta}: ${valor}` : ''
     })
     .filter(Boolean)
+
+  const linhas = [...linhasCondicoes, ...linhasCampos]
   return {
     id: seccao.id,
     titulo: seccao.titulo,

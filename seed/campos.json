@@ -480,14 +480,6 @@
       "ordem": 1
     },
     {
-      "id": "requisitos-medicos-minimos",
-      "etiqueta": "Requisitos médicos mínimos cumpridos (ambulância medicalizada e apoio médico)",
-      "tipo": "sim-nao",
-      "momento": "pre",
-      "universal": true,
-      "ordem": 1.1
-    },
-    {
       "id": "marcas-tunel",
       "etiqueta": "Presença de marcas concorrentes — Túnel",
       "tipo": "sim-nao",

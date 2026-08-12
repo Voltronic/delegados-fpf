@@ -33,15 +33,6 @@ export type OrigemAgregadaBoj =
   | { tipo: 'pontosValidar' }
   | { tipo: 'registosBoj' }
 
-/** Secção respondida diretamente por `Campo`s da biblioteca partilhada (decisão 1) — resolvidos e formatados por `resumoValorCampo`. */
-export interface SeccaoCampos {
-  tipo: 'campos'
-  id: string
-  titulo: string
-  campos: string[]
-  observacoes?: boolean
-}
-
 /** Secção calculada a partir de `Verificacao`/`PontoValidar`/`RegistoBoj` — nunca um `Campo` (decisão 2). */
 export interface SeccaoAgregada {
   tipo: 'agregada'
@@ -51,10 +42,15 @@ export interface SeccaoAgregada {
 }
 
 /**
- * Secção de texto livre, sem `Campo`/pendente próprio — o texto sugerido de arranque compõe-se a
- * partir de `camposReferenciados` (ids de `Campo` já existentes na biblioteca, relevantes ao tema),
- * mas continua sempre editável por cima; `comEscala` mostra também o seletor de escala qualitativa
- * junto ao texto (decisão 3 — "Preparação do jogo"/"Organização da imprensa").
+ * Secção de texto livre — nenhum campo do BOJ tem `Campo`/pendente próprio (nem os "diretos" como
+ * "Lotação Esgotada", nem os agregados): tudo se responde diretamente no wizard, com ajuda de
+ * duas fontes opcionais — `camposReferenciados` compõe uma sugestão de arranque a partir de ids de
+ * `Campo` genuinamente já recolhidos noutro sítio da app (guião, procedimentos existentes), e o
+ * wizard oferece também um painel de candidatos a inserir (registos do BOJ, pontos a validar,
+ * campos obrigatórios da competição, feedback negativo — ver `candidatosInsercaoBoj` em
+ * `geracaoBoj.ts`); o texto continua sempre editável por cima de qualquer sugestão. `comEscala`
+ * mostra também o seletor de escala qualitativa junto ao texto (Condições, Preparação do
+ * jogo/Organização da imprensa).
  */
 export interface SeccaoTextoLivre {
   tipo: 'texto-livre'
@@ -64,16 +60,14 @@ export interface SeccaoTextoLivre {
   camposReferenciados?: string[]
 }
 
-export type ItemSeccaoBoj = SeccaoCampos | SeccaoTextoLivre
-
 export interface SeccaoComSubseccoes {
   tipo: 'subseccoes'
   id: string
   titulo: string
-  subseccoes: ItemSeccaoBoj[]
+  subseccoes: SeccaoTextoLivre[]
 }
 
-export type SeccaoBoj = SeccaoCampos | SeccaoAgregada | SeccaoComSubseccoes
+export type SeccaoBoj = SeccaoAgregada | SeccaoComSubseccoes | SeccaoTextoLivre
 
 /**
  * Um `{{placeholder}}` de um bloco, ligado a um `Campo` da biblioteca partilhada. `subCampo`
@@ -136,8 +130,8 @@ export function seccaoPorId(config: ConfiguracaoBoj, id: string): SeccaoBoj | un
 }
 
 /** Todas as secções "de folha" (para percorrer no wizard) — achata as `subseccoes` de `SeccaoComSubseccoes`, mantendo a ordem. */
-export function seccoesFolha(config: ConfiguracaoBoj): (SeccaoCampos | SeccaoAgregada | SeccaoTextoLivre)[] {
-  const folhas: (SeccaoCampos | SeccaoAgregada | SeccaoTextoLivre)[] = []
+export function seccoesFolha(config: ConfiguracaoBoj): (SeccaoAgregada | SeccaoTextoLivre)[] {
+  const folhas: (SeccaoAgregada | SeccaoTextoLivre)[] = []
   for (const seccao of config.seccoes) {
     if (seccao.tipo === 'subseccoes') folhas.push(...seccao.subseccoes)
     else folhas.push(seccao)

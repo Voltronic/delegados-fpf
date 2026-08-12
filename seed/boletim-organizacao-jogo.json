@@ -3,9 +3,8 @@
   "nome": "Boletim de Organização de Jogo (BOJ)",
   "notas": {
     "destino": "Plataforma SCORE. A app produz texto por secção, com botão de copiar individual.",
-    "composicaoAutomatica": "Quase todos os blocos são preenchidos a partir de dados já recolhidos no guião da reunião e no pré-jogo — o delegado só acrescenta o debriefing e os desvios, sempre em texto livre.",
+    "respostaDireta": "Nenhuma secção do BOJ tem Campo/pendente próprio — tudo se responde diretamente no wizard de geração. `camposReferenciados` só compõe uma sugestão de arranque a partir de dados genuinamente já recolhidos noutro sítio da app (guião, procedimentos existentes); o wizard oferece também um painel de candidatos a inserir (registos do BOJ, pontos a validar, campos obrigatórios da competição, feedback negativo de qualquer parte da app) — ver `candidatosInsercaoBoj` em `domain/geracaoBoj.ts`.",
     "origemDados": "Condições do relvado/piso e do estádio/pavilhão são calculadas a partir das verificações, pontos a validar e registos do BOJ — nunca um Campo próprio.",
-    "camposObrigatoriosCompeticao": "Cada competição pode acrescentar campos obrigatórios próprios (Liga 3, Liga BPI, etc.), definidos na biblioteca de campos — independente desta configuração.",
     "equipaVisitada": "Preparação do jogo e Organização da imprensa são avaliadas apenas para a equipa visitada.",
     "rascunho": "Wiring campoId/subCampo é um primeiro rascunho — os blocos 'ativacoes' e 'presencas-comunicacao' ficam 'manual' por agora (agregação de confirmacoesAcoes por atividade/equipa, por construir); os restantes 'manual' (vistoria, zona-mista, debriefing) são-no por desenho, não por lacuna — PLANO.md secção 7."
   },
@@ -20,10 +19,10 @@
   ],
   "seccoes": [
     {
-      "tipo": "campos",
+      "tipo": "texto-livre",
       "id": "informacoes-gerais",
       "titulo": "Informações Gerais",
-      "campos": ["assistencia", "lotacao-esgotada", "transmissao", "ecra-gigante-utilizacao", "internet-sala-delegado", "receita-bruta"]
+      "camposReferenciados": ["assistencia", "lotacao-esgotada", "transmissao"]
     },
     {
       "tipo": "agregada",
@@ -42,10 +41,10 @@
       "alimentadoPor": [{ "tipo": "verificacoesRestantes" }, { "tipo": "pontosValidar" }, { "tipo": "registosBoj" }]
     },
     {
-      "tipo": "campos",
+      "tipo": "texto-livre",
       "id": "apoio-medico",
       "titulo": "Apoio Médico",
-      "campos": ["em-entidade", "em-num-elementos", "requisitos-medicos-minimos"]
+      "camposReferenciados": ["em-entidade", "em-num-elementos"]
     },
     {
       "tipo": "subseccoes",
@@ -74,26 +73,23 @@
       "titulo": "Organização Comercial",
       "subseccoes": [
         {
-          "tipo": "campos",
+          "tipo": "texto-livre",
           "id": "marcas-concorrentes",
-          "titulo": "Presença de marcas concorrentes com as marcas dos patrocinadores",
-          "campos": ["marcas-tunel", "marcas-bancos-suplentes", "marcas-1a-linha-bancadas", "marcas-2a-linha-bancadas"],
-          "observacoes": true
+          "titulo": "Presença de marcas concorrentes com as marcas dos patrocinadores"
         },
         {
-          "tipo": "campos",
+          "tipo": "texto-livre",
           "id": "publicidade-competicoes",
           "titulo": "Publicidade das competições",
-          "campos": ["primeira-linha-publicidade", "pub-flash-competicoes", "pub-conferencia-competicoes", "pub-zona-mista-competicoes"],
-          "observacoes": true
+          "camposReferenciados": ["primeira-linha-publicidade"]
         }
       ]
     },
     {
-      "tipo": "campos",
+      "tipo": "texto-livre",
       "id": "organizacao-seguranca",
       "titulo": "Organização de Segurança",
-      "campos": ["clube-tem-gestor-seguranca", "gestor-seguranca"]
+      "camposReferenciados": ["gestor-seguranca"]
     }
   ],
   "outrosComentarios": {

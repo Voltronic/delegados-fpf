@@ -19,9 +19,7 @@
     {
       "id": "primeira-linha-publicidade",
       "etiqueta": "1.ª linha de publicidade",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
+      "tipo": "sim-nao"
     },
     {
       "id": "presenca-gestor-seguranca",
@@ -444,9 +442,7 @@
     {
       "id": "elementos-comunicacao-social",
       "etiqueta": "Elementos da comunicação social",
-      "tipo": "lista-repetivel",
-      "momento": "pos",
-      "universal": true
+      "tipo": "lista-repetivel"
     },
     {
       "id": "rega-sim-nao",
@@ -592,91 +588,6 @@
       "momento": "pos",
       "universal": true,
       "ordem": 9
-    },
-    {
-      "id": "receita-bruta",
-      "etiqueta": "Receita Bruta",
-      "tipo": "texto",
-      "momento": "pos",
-      "obrigatorio": false,
-      "universal": true
-    },
-    {
-      "id": "ecra-gigante-utilizacao",
-      "etiqueta": "Ecrã Gigante — utilização correta",
-      "tipo": "sim-nao-naoutilizado",
-      "momento": "jogo",
-      "universal": true
-    },
-    {
-      "id": "internet-sala-delegado",
-      "etiqueta": "Ligação à Internet na Sala de Delegado",
-      "tipo": "sim-nao-naoutilizado",
-      "momento": "jogo",
-      "universal": true
-    },
-    {
-      "id": "requisitos-medicos-minimos",
-      "etiqueta": "Requisitos Médicos Mínimos (ambulância medicalizada e apoio médico)",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "marcas-tunel",
-      "etiqueta": "Marcas concorrentes — Túnel",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "marcas-bancos-suplentes",
-      "etiqueta": "Marcas concorrentes — Bancos de suplentes",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "marcas-1a-linha-bancadas",
-      "etiqueta": "Marcas concorrentes — 1.ª linha ou muro de bancadas",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "marcas-2a-linha-bancadas",
-      "etiqueta": "Marcas concorrentes — 2.ª linha ou muro de bancadas",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "pub-flash-competicoes",
-      "etiqueta": "Publicidade das competições — Flash",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "pub-conferencia-competicoes",
-      "etiqueta": "Publicidade das competições — Conferência de Imprensa",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "pub-zona-mista-competicoes",
-      "etiqueta": "Publicidade das competições — Zona mista",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
-    },
-    {
-      "id": "clube-tem-gestor-seguranca",
-      "etiqueta": "Clube tem Gestor de Segurança",
-      "tipo": "sim-nao",
-      "momento": "pos",
-      "universal": true
     }
   ]
 }

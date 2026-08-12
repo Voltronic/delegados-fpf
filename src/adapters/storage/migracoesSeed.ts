@@ -890,6 +890,59 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Desfaz o ponto "F4 BOJ (1/N)": os 12 `Campo`s novos e os 2 órfãos ativados (`universal: true`)
+    // nunca deviam ter sido Procedimentos — pedido do utilizador, testado ao vivo: "retira todos os
+    // campos que adicionaste nos procedimentos, nem sequer são procedimentos... são respondidos
+    // diretamente no wizard ou vêm dos registos do BOJ". Elimina por completo os 12 novos (e
+    // qualquer `ValorCampo` que já lá apontasse, testado neste dispositivo esta sessão — sem isto
+    // ficavam órfãos, sem campo nenhum a resolvê-los, embora inofensivos por não aparecerem em lado
+    // nenhum); os 2 órfãos originais voltam ao estado de sempre (nunca `universal`, sem `momento`),
+    // continuam a existir na biblioteca, só deixam de ser Pendentes. Mesmo padrão de "desfazer" já
+    // usado (`2026-08-09-desfazer-acompanhar-media`).
+    id: '2026-08-12-desfazer-campos-procedimentos-boj',
+    aplicar: async () => {
+      const idsRemovidos = [
+        'receita-bruta',
+        'ecra-gigante-utilizacao',
+        'internet-sala-delegado',
+        'requisitos-medicos-minimos',
+        'marcas-tunel',
+        'marcas-bancos-suplentes',
+        'marcas-1a-linha-bancadas',
+        'marcas-2a-linha-bancadas',
+        'pub-flash-competicoes',
+        'pub-conferencia-competicoes',
+        'pub-zona-mista-competicoes',
+        'clube-tem-gestor-seguranca',
+      ]
+      await db.transaction('rw', [db.campos, db.valoresCampos], async () => {
+        // `campoId` não é campo indexado em `valoresCampos` (só existe como `[jogoId+campoId]`) —
+        // sem `jogoId` nenhum à mão (migração global, não por jogo), varre tudo com `.filter()` em
+        // vez de `.where()`; aceitável aqui por ser uma migração pontual, não um caminho quente.
+        await db.valoresCampos.filter((v) => idsRemovidos.includes(v.campoId)).delete()
+        await db.campos.bulkDelete(idsRemovidos)
+      })
+
+      for (const id of ['primeira-linha-publicidade', 'elementos-comunicacao-social']) {
+        const campo = await db.campos.get(id)
+        if (campo?.universal) {
+          await db.campos.update(id, { universal: undefined, momento: undefined })
+        }
+      }
+    },
+  },
+  {
+    // Continuação do ponto anterior: as secções "diretas" do BOJ (Informações Gerais, Apoio
+    // Médico, Organização Comercial, Organização de Segurança) passam de `tipo: 'campos'` a
+    // `tipo: 'texto-livre'` — sem Campo/pendente próprio nenhum, respondidas diretamente no
+    // wizard. `dadosFicheiro` já tinha sido sobrescrito uma vez (`2026-08-12-boj-dadosficheiro-v2`,
+    // id diferente, nunca reaplica) — precisa de nova migração para chegar a este dispositivo.
+    id: '2026-08-12-boj-dadosficheiro-v3',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

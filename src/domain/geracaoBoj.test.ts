@@ -54,7 +54,12 @@ const CONFIG: ConfiguracaoBoj = {
     { id: 'resultado', etiqueta: 'Resultado' },
   ],
   seccoes: [
-    { tipo: 'campos', id: 'informacoes-gerais', titulo: 'Informações Gerais', campos: ['lotacao-esgotada', 'receita-bruta', 'espectadores'] },
+    {
+      tipo: 'texto-livre',
+      id: 'informacoes-gerais',
+      titulo: 'Informações Gerais',
+      camposReferenciados: ['lotacao-esgotada', 'receita-bruta', 'espectadores'],
+    },
     {
       tipo: 'agregada',
       id: 'condicoes-relvado',
@@ -163,13 +168,14 @@ describe('gerarCabecalhoBoj', () => {
   })
 })
 
-describe('gerarSeccoesBoj — secção "campos" (decisão 1)', () => {
-  it('uma linha "etiqueta: valor" por campo, "Por preencher" quando ainda sem resposta', () => {
+describe('gerarSeccoesBoj — secção "texto-livre" sem Campo/pendente próprio (decisão 1, revista)', () => {
+  it('uma linha "etiqueta: valor" só para os campos referenciados já preenchidos — nunca "Por preencher" (não são pendentes)', () => {
     const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'lotacao-esgotada', valor: true, estado: 'preenchido' }]
     const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ valoresCampos }))
     const informacoesGerais = seccoes.find((s) => s.id === 'informacoes-gerais')!
     expect(informacoesGerais.texto).toContain('Lotação esgotada: Sim')
-    expect(informacoesGerais.texto).toContain('Receita Bruta: Por preencher')
+    expect(informacoesGerais.texto).not.toContain('Por preencher')
+    expect(informacoesGerais.texto).not.toContain('Receita Bruta')
   })
 
   it('campo tipo texto/numero: usa o valor tal como está, sem formatação extra', () => {
@@ -372,11 +378,10 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
     const idsReferenciados = new Set<string>()
 
     for (const seccao of configReal.seccoes) {
-      if (seccao.tipo === 'campos') seccao.campos.forEach((id) => idsReferenciados.add(id))
+      if (seccao.tipo === 'texto-livre') (seccao.camposReferenciados ?? []).forEach((id) => idsReferenciados.add(id))
       if (seccao.tipo === 'subseccoes') {
         for (const sub of seccao.subseccoes) {
-          if (sub.tipo === 'campos') sub.campos.forEach((id) => idsReferenciados.add(id))
-          if (sub.tipo === 'texto-livre') (sub.camposReferenciados ?? []).forEach((id) => idsReferenciados.add(id))
+          (sub.camposReferenciados ?? []).forEach((id) => idsReferenciados.add(id))
         }
       }
     }

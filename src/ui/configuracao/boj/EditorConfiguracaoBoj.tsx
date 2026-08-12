@@ -6,7 +6,6 @@ import {
   seccoesFolha,
   type ConfiguracaoBoj,
   type SeccaoBoj,
-  type SeccaoCampos,
   type SeccaoAgregada,
   type SeccaoTextoLivre,
   type BlocoOutrosComentarios,
@@ -47,7 +46,7 @@ export function EditorConfiguracaoBoj({ onVoltar }: EditorConfiguracaoBojProps) 
   if (!carregado || !config) return null
 
   /** Substitui uma secção "de folha" (topo ou dentro de `subseccoes`), mantendo o resto da árvore igual. */
-  function alterarSeccao(seccaoId: string, patch: Partial<SeccaoCampos> & Partial<SeccaoAgregada> & Partial<SeccaoTextoLivre>) {
+  function alterarSeccao(seccaoId: string, patch: Partial<SeccaoAgregada> & Partial<SeccaoTextoLivre>) {
     setConfig({
       ...config!,
       seccoes: config!.seccoes.map((seccao): SeccaoBoj => {
@@ -170,9 +169,9 @@ export function EditorConfiguracaoBoj({ onVoltar }: EditorConfiguracaoBojProps) 
 }
 
 interface EditorSeccaoBojProps {
-  seccao: SeccaoCampos | SeccaoAgregada | SeccaoTextoLivre
+  seccao: SeccaoAgregada | SeccaoTextoLivre
   bibliotecaCampos: Campo[]
-  onAlterar: (patch: Partial<SeccaoCampos> & Partial<SeccaoAgregada> & Partial<SeccaoTextoLivre>) => void
+  onAlterar: (patch: Partial<SeccaoAgregada> & Partial<SeccaoTextoLivre>) => void
 }
 
 function EditorSeccaoBoj({ seccao, bibliotecaCampos, onAlterar }: EditorSeccaoBojProps) {
@@ -183,13 +182,19 @@ function EditorSeccaoBoj({ seccao, bibliotecaCampos, onAlterar }: EditorSeccaoBo
         <Input value={seccao.titulo} onChange={(e) => onAlterar({ titulo: e.target.value })} />
       </div>
 
-      {(seccao.tipo === 'campos' || seccao.tipo === 'texto-livre') && (
-        <EditorListaCampos
-          etiqueta={seccao.tipo === 'campos' ? 'Campos desta secção' : 'Campos que alimentam o texto sugerido'}
-          ids={seccao.tipo === 'campos' ? seccao.campos : (seccao.camposReferenciados ?? [])}
-          bibliotecaCampos={bibliotecaCampos}
-          onAlterar={(ids) => onAlterar(seccao.tipo === 'campos' ? { campos: ids } : { camposReferenciados: ids })}
-        />
+      {seccao.tipo === 'texto-livre' && (
+        <>
+          <p className="text-muted-foreground text-sm">
+            Secção de texto livre, respondida diretamente no wizard — os campos abaixo só compõem uma sugestão de arranque, a partir de dados já
+            recolhidos noutro sítio da app.
+          </p>
+          <EditorListaCampos
+            etiqueta="Campos que alimentam o texto sugerido"
+            ids={seccao.camposReferenciados ?? []}
+            bibliotecaCampos={bibliotecaCampos}
+            onAlterar={(ids) => onAlterar({ camposReferenciados: ids })}
+          />
+        </>
       )}
 
       {seccao.tipo === 'texto-livre' && (

@@ -11,7 +11,6 @@ import {
   seccoesFolha,
   ROTULOS_ESCALA_QUALITATIVA,
   type ConfiguracaoBoj,
-  type SeccaoCampos,
   type SeccaoAgregada,
   type SeccaoTextoLivre,
   type OrigemAgregadaBoj,
@@ -157,23 +156,9 @@ function subValoresCampo(campo: Campo, valorCampo: ValorCampo | undefined, conte
   return { valor: '' }
 }
 
-/** Uma linha "{etiqueta}: {valor}" para uma `SeccaoCampos` — "Por preencher" quando ainda não há resposta, nunca omitido em silêncio. */
-function linhaCampoDireto(campoId: string, contexto: ContextoGeracaoBoj): string {
-  const campo = contexto.bibliotecaCampos.find((c) => c.id === campoId)
-  if (!campo) return ''
-  const valorCampo = valorCampoDoContexto(campoId, contexto)
-  const { valor } = subValoresCampo(campo, valorCampo, contexto)
-  return `${campo.etiqueta}: ${valor || 'Por preencher'}`
-}
-
 // ---------------------------------------------------------------------------
 // Secções
 // ---------------------------------------------------------------------------
-
-function gerarSeccaoCampos(seccao: SeccaoCampos, contexto: ContextoGeracaoBoj): SeccaoTextoRelatorio {
-  const linhas = seccao.campos.map((campoId) => linhaCampoDireto(campoId, contexto))
-  return { id: seccao.id, titulo: seccao.titulo, texto: linhas.join('\n') }
-}
 
 const ROTULO_PARA_ESCALA: Record<string, EscalaQualitativa> = {
   ok: 'excelente',
@@ -263,11 +248,7 @@ function gerarSeccaoTextoLivre(seccao: SeccaoTextoLivre, contexto: ContextoGerac
 }
 
 export function gerarSeccoesBoj(config: ConfiguracaoBoj, contexto: ContextoGeracaoBoj): SeccaoTextoRelatorio[] {
-  return seccoesFolha(config).map((seccao) => {
-    if (seccao.tipo === 'campos') return gerarSeccaoCampos(seccao, contexto)
-    if (seccao.tipo === 'agregada') return gerarSeccaoAgregada(seccao, contexto)
-    return gerarSeccaoTextoLivre(seccao, contexto)
-  })
+  return seccoesFolha(config).map((seccao) => (seccao.tipo === 'agregada' ? gerarSeccaoAgregada(seccao, contexto) : gerarSeccaoTextoLivre(seccao, contexto)))
 }
 
 // ---------------------------------------------------------------------------

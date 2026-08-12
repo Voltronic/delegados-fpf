@@ -416,11 +416,24 @@ export interface CandidatoInsercao {
 }
 
 /**
- * Tipos de campo "feedback" — sempre candidatos quando preenchidos, sejam a resposta boa ou má
- * (ex.: "Como correu media?"). Distintos dos tipos "X-com-texto" abaixo, cuja resposta positiva é
- * o caminho normal (silencioso) e só a negativa é que vale a pena oferecer para o BOJ.
+ * Tipos de campo "feedback" — sempre candidatos quando preenchidos, sejam a resposta boa ou má e
+ * mesmo sem ser "um problema" (pedido do utilizador: "campos que podem não ser problema mas têm
+ * dados"). Cobre tanto o feedback direto ("Como correu media?") como os campos com dados
+ * descritivos por trás de um sim — nomes de quem foi à flash interview ou selecionado para o
+ * controlo antidopagem, força policial, tipo de media — nunca os puramente binários (`sim-nao`,
+ * `combinado-nao-combinado`, ...), que não têm nada a acrescentar além do próprio sim/não.
+ * Distintos dos tipos "X-com-texto" abaixo, cuja resposta positiva É o caminho normal (silencioso)
+ * e só a negativa é que vale a pena oferecer para o BOJ.
  */
-const TIPOS_FEEDBACK: readonly Campo['tipo'][] = ['correu-com-texto']
+const TIPOS_FEEDBACK: readonly Campo['tipo'][] = [
+  'correu-com-texto',
+  'sim-nao-com-jogadores',
+  'obtido-com-jogador-treinador',
+  'media-local',
+  'policiamento',
+  'sim-nao-com-texto',
+  'sim-nao-com-numero',
+]
 
 /** Um campo cujo estado negativo ("não ocorreu", "não entregue", ...) é candidato a inserir — "coisas que não correram como esperado". */
 function textoSeEstadoNegativo(campo: Campo, valor: ValorCampo['valor']): string | null {

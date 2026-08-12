@@ -26,6 +26,9 @@ const CAMPOS: Campo[] = [
   { id: 'enviar-mensagem', etiqueta: 'Enviar mensagem', tipo: 'enviado-com-texto' },
   { id: 'curiosidade', etiqueta: 'Curiosidade', tipo: 'sim-nao-com-texto-se-nao' },
   { id: 'marcador-eletrico', etiqueta: 'Marcador elétrico', tipo: 'sim-nao-mal-usado' },
+  { id: 'controlo-antidopagem', etiqueta: 'Controlo Antidopagem', tipo: 'sim-nao-com-jogadores' },
+  { id: 'flash-interview', etiqueta: 'Quem vai à Flash interview', tipo: 'obtido-com-jogador-treinador' },
+  { id: 'media', etiqueta: 'Media', tipo: 'media-local' },
 ]
 
 const ITEM_RELVADO: ItemVerificacao = { id: 'relvado', etiqueta: 'Relvado e marcações', papel: 'superficie-jogo' }
@@ -545,6 +548,64 @@ describe('candidatosInsercaoBoj', () => {
 
     const malUsado: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'marcador-eletrico', valor: { estado: 'mal-usado', descricao: 'Números trocados' }, estado: 'preenchido' }]
     expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: malUsado })).some((c) => c.texto.includes('Marcador elétrico'))).toBe(true)
+  })
+
+  it('campo "sim-nao-com-jogadores" (ex.: seleção para o controlo antidopagem): sempre candidato quando preenchido, com os nomes', () => {
+    const valoresCampos: ValorCampo[] = [
+      {
+        id: '1',
+        jogoId: 'j1',
+        campoId: 'controlo-antidopagem',
+        estado: 'preenchido',
+        valor: { estado: 'sim', jogadorVisitada1: 'Jogador A', jogadorVisitada2: 'Jogador B', jogadorVisitante1: 'Jogador C', jogadorVisitante2: 'Jogador D' },
+      },
+    ]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    const candidato = candidatos.find((c) => c.texto.includes('Controlo Antidopagem'))
+    expect(candidato?.texto).toContain('Jogador A')
+    expect(candidato?.origem).toBe('feedback')
+  })
+
+  it('campo "obtido-com-jogador-treinador" (quem foi à flash interview): sempre candidato quando preenchido, com os nomes', () => {
+    const valoresCampos: ValorCampo[] = [
+      {
+        id: '1',
+        jogoId: 'j1',
+        campoId: 'flash-interview',
+        estado: 'preenchido',
+        valor: { estado: 'obtido', jogadorVisitada: 'Jogador A', treinadorVisitada: 'Treinador A', jogadorVisitante: 'Jogador B', treinadorVisitante: 'Treinador B' },
+      },
+    ]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    const candidato = candidatos.find((c) => c.texto.includes('Quem vai à Flash interview'))
+    expect(candidato?.texto).toContain('Jogador A')
+  })
+
+  it('campo "media-local": sempre candidato quando preenchido, com tipo e local', () => {
+    const valoresCampos: ValorCampo[] = [
+      { id: '1', jogoId: 'j1', campoId: 'media', estado: 'preenchido', valor: { estado: 'sim', media: 'Flash Interview', local: 'Zona mista' } },
+    ]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    const candidato = candidatos.find((c) => c.texto.includes('Media'))
+    expect(candidato?.texto).toContain('Flash Interview')
+  })
+
+  it('campo "sim-nao-com-texto" (ex.: Rega): sempre candidato quando preenchido, mesmo sem ser "problema"', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'rega', estado: 'preenchido', valor: { estado: 'sim', texto: 'Antes do jogo' } }]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    expect(candidatos.some((c) => c.texto === 'Rega: Sim — Antes do jogo')).toBe(true)
+  })
+
+  it('campo "sim-nao-com-numero" (ex.: N.º de apanha-bolas): sempre candidato quando preenchido', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'apanha-bolas', estado: 'preenchido', valor: { estado: 'sim', numero: 6 } }]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    expect(candidatos.some((c) => c.texto.includes('N.º de apanha-bolas') && c.texto.includes('6'))).toBe(true)
+  })
+
+  it('campos puramente binários (sim-nao) nunca entram como candidatos "feedback" — nada a acrescentar além do próprio sim/não', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'lotacao-esgotada', valor: true, estado: 'preenchido' }]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos })).filter((c) => c.origem === 'feedback')
+    expect(candidatos).toHaveLength(0)
   })
 
   it('nunca inclui ocorrências nem eventos — só do RO/cabeçalho (decisão 2.1)', () => {

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { fecharJogo, reabrirPosJogo } from '@/adapters/storage/jogos'
@@ -8,15 +9,17 @@ import { resolverCampo } from '@/domain/campo'
 import type { Campo } from '@/domain/campo'
 import { ControloDisciplina } from './ControloDisciplina'
 import { CampoPosJogo } from './CampoPosJogo'
+import { EcraGeracaoBoj } from './boj/EcraGeracaoBoj'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Play, Square } from 'lucide-react'
+import { FileText, Play, Square } from 'lucide-react'
 
 interface EcraPosJogoProps {
   jogoId: string
 }
 
 export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
+  const [bojAberto, setBojAberto] = useState(false)
   const jogo = useLiveQuery(() => db.jogos.get(jogoId), [jogoId])
   const competicao = useLiveQuery(() => (jogo ? db.competicoes.get(jogo.competicaoId) : undefined), [jogo])
   const desporto = useLiveQuery(() => (competicao ? db.desportos.get(competicao.desportoId) : undefined), [competicao])
@@ -113,6 +116,20 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
           nomeEquipaVisitante={nomeEquipaVisitante}
         />
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Boletim de Organização de Jogo</CardTitle>
+          <CardDescription>Rascunho gerado a partir do que já foi recolhido neste jogo — depois é só ajustar.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="outline" className="gap-1" onClick={() => setBojAberto(true)}>
+            <FileText className="size-4" />
+            Abrir BOJ
+          </Button>
+        </CardContent>
+      </Card>
+      {bojAberto && <EcraGeracaoBoj jogoId={jogoId} onFechar={() => setBojAberto(false)} />}
 
       <Card>
         <CardHeader>

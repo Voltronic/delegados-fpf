@@ -13,7 +13,8 @@ import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from '@/domain/bol
 import type { SeccaoTextoRelatorio, ValorCabecalhoRelatorio } from '@/domain/jogo'
 import type { CandidatoInsercao, OrigemCandidatoInsercao } from '@/domain/geracaoBoj'
 import { nomeFoto, formatarAssuntoEmail } from '@/domain/formatacao'
-import { enviarPorEmail, envioEmailDisponivel } from '@/adapters/nativo/email'
+import { extensaoDoTipo } from '@/adapters/ficheiros/download'
+import { enviarPorEmail, envioEmailDisponivel, type AnexoParaEmail } from '@/adapters/nativo/email'
 import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { copiarTexto } from '@/ui/comum/copiarTexto'
 import { Button } from '@/components/ui/button'
@@ -115,7 +116,7 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
     if (!seccaoAtual) return
     const novoTexto = seccaoAtual.texto ? `${seccaoAtual.texto}\n${candidato.texto}` : candidato.texto
     await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: novoTexto })
-    await marcarRegistoUsado(relatorioId, candidato.id)
+    await marcarRegistoUsado(relatorioId, candidato.id, candidato.fotos)
   }
 
   async function colarSeccao(idOrigem: string) {
@@ -160,7 +161,14 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
       >
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
           {naRevisaoFinal ? (
-            <RevisaoFinal seccoes={seccoes} textoCompleto={relatorio.textoEditado} onCopiar={copiar} copiado={copiado} assuntoEmail={assuntoEmail} />
+            <RevisaoFinal
+              seccoes={seccoes}
+              textoCompleto={relatorio.textoEditado}
+              onCopiar={copiar}
+              copiado={copiado}
+              assuntoEmail={assuntoEmail}
+              fotosAnexadas={relatorio.fotosAnexadas}
+            />
           ) : (
             <div className="mx-auto flex max-w-2xl flex-col gap-4 pt-2">
               {candidatosPorInserir.length > 0 && (
@@ -419,19 +427,21 @@ function RevisaoFinal({
   onCopiar,
   copiado,
   assuntoEmail,
+  fotosAnexadas,
 }: {
   seccoes: SeccaoTextoRelatorio[]
   textoCompleto: string
   onCopiar: (texto: string, chave: string) => void
   copiado: string | null
   assuntoEmail: string | null
+  fotosAnexadas: string[]
 }) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Documento completo</h1>
         <div className="flex flex-wrap gap-2">
-          {assuntoEmail && <BotaoEnviarBojEmail assunto={assuntoEmail} corpo={textoCompleto} />}
+          {assuntoEmail && <BotaoEnviarBojEmail assunto={assuntoEmail} corpo={textoCompleto} fotosAnexadas={fotosAnexadas} />}
           <Button variant="outline" size="sm" onClick={() => onCopiar(textoCompleto, 'tudo')} className="shrink-0 gap-1">
             <Copy className="size-4" />
             {copiado === 'tudo' ? 'Copiado' : 'Copiar tudo'}
@@ -460,18 +470,28 @@ function RevisaoFinal({
 
 /**
  * Abre a app de email já com o assunto e o documento completo do BOJ no corpo — sem destinatário
- * fixo (o delegado escolhe, ex.: enviar a si próprio como cópia de segurança), sem anexo nenhum
- * (o texto vai todo no corpo, não faz sentido duplicar em anexo).
+ * fixo (o delegado escolhe, ex.: enviar a si próprio como cópia de segurança). Vão em anexo todas
+ * as fotos já inseridas nalguma secção (`fotosAnexadas` — ex.: verificação com anomalia
+ * fotografada), pedido do utilizador: "todas as fotos devem ser anexadas ao email se forem também
+ * 'anexadas' ao relatório".
  */
-function BotaoEnviarBojEmail({ assunto, corpo }: { assunto: string; corpo: string }) {
+function BotaoEnviarBojEmail({ assunto, corpo, fotosAnexadas }: { assunto: string; corpo: string; fotosAnexadas: string[] }) {
   const [aEnviar, setAEnviar] = useState(false)
+  const fotos = useLiveQuery(
+    () => db.fotos.where('id').anyOf(fotosAnexadas.length > 0 ? fotosAnexadas : ['__nenhuma__']).toArray(),
+    [fotosAnexadas.join(',')],
+  )
 
   if (!envioEmailDisponivel()) return null
 
   async function enviar() {
     setAEnviar(true)
     try {
-      await enviarPorEmail('', assunto, corpo, [])
+      const anexos: AnexoParaEmail[] = (fotos ?? []).map((foto) => ({
+        nome: `${nomeFoto(foto.numero)}.${extensaoDoTipo(foto.blob.type)}`,
+        ficheiro: foto.blob,
+      }))
+      await enviarPorEmail('', assunto, corpo, anexos)
     } finally {
       setAEnviar(false)
     }

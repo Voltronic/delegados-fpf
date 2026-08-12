@@ -140,11 +140,21 @@ export async function atualizarSeccaoRelatorio(
   })
 }
 
-/** Marca um `RegistoBoj`/`PontoValidar` como já inserido nalguma secção (picker de "dados por inserir"). */
-export async function marcarRegistoUsado(relatorioId: string, registoId: string): Promise<void> {
+/**
+ * Marca um `RegistoBoj`/`PontoValidar`/verificação como já inserido nalguma secção (picker de
+ * "dados por inserir") — `fotos` (ids de `db.fotos`, ex.: verificação com anomalia fotografada)
+ * fica também em `fotosAnexadas`, para ir automaticamente como anexo ao enviar o relatório por
+ * email (pedido do utilizador: "todas as fotos devem ser anexadas ao email se forem também
+ * 'anexadas' ao relatório").
+ */
+export async function marcarRegistoUsado(relatorioId: string, registoId: string, fotos: readonly string[] = []): Promise<void> {
   const relatorio = await db.relatorios.get(relatorioId)
-  if (!relatorio || relatorio.registosUsadosIds?.includes(registoId)) return
-  await db.relatorios.update(relatorioId, { registosUsadosIds: [...(relatorio.registosUsadosIds ?? []), registoId] })
+  if (!relatorio) return
+  const registosUsadosIds = relatorio.registosUsadosIds?.includes(registoId)
+    ? relatorio.registosUsadosIds
+    : [...(relatorio.registosUsadosIds ?? []), registoId]
+  const fotosAnexadas = [...new Set([...(relatorio.fotosAnexadas ?? []), ...fotos])]
+  await db.relatorios.update(relatorioId, { registosUsadosIds, fotosAnexadas })
 }
 
 export async function atualizarTextoCompleto(relatorioId: string, textoEditado: string): Promise<void> {
@@ -160,6 +170,7 @@ export async function candidatosParaInserir(jogoId: string): Promise<CandidatoIn
 export interface BojAtualizado {
   id: string
   registosUsadosIds: string[]
+  fotosAnexadas: string[]
   cabecalho: ValorCabecalhoRelatorio[]
   seccoes: SeccaoTextoRelatorio[]
   textoEditado: string
@@ -179,7 +190,14 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
 
   const [contexto, config] = await Promise.all([contextoGeracaoBoj(jogoId), configuracaoBoj()])
   if (!contexto || !config) {
-    return { id: relatorio.id, registosUsadosIds: relatorio.registosUsadosIds ?? [], cabecalho: relatorio.cabecalho, seccoes: relatorio.seccoes, textoEditado: relatorio.textoEditado }
+    return {
+      id: relatorio.id,
+      registosUsadosIds: relatorio.registosUsadosIds ?? [],
+      fotosAnexadas: relatorio.fotosAnexadas ?? [],
+      cabecalho: relatorio.cabecalho,
+      seccoes: relatorio.seccoes,
+      textoEditado: relatorio.textoEditado,
+    }
   }
 
   const cabecalho = gerarCabecalhoBoj(config, contexto)
@@ -192,6 +210,7 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
   return {
     id: relatorio.id,
     registosUsadosIds: relatorio.registosUsadosIds ?? [],
+    fotosAnexadas: relatorio.fotosAnexadas ?? [],
     cabecalho,
     seccoes,
     textoEditado: reconstituirTextoEditado(cabecalho, seccoes),

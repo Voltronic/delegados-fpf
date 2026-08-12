@@ -244,6 +244,8 @@ export interface Relatorio {
   seccoes?: SeccaoTextoRelatorio[]
   /** Ids de `RegistoBoj`/`PontoValidar` já inseridos nalguma secção — evita repetir a mesma sugestão no picker de "dados por inserir". */
   registosUsadosIds?: string[]
+  /** Ids de `db.fotos` de candidatos já inseridos nalguma secção (ex.: verificação com anomalia) — anexadas automaticamente ao enviar o relatório por email. */
+  fotosAnexadas?: string[]
 }
 
 /**

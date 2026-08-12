@@ -1,15 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { gerarBoj, regenerarSeccaoBoj, atualizarSeccaoRelatorio, marcarRegistoUsado, obterRelatorio } from '@/adapters/storage/relatorios'
+import {
+  gerarBoj,
+  regenerarSeccaoBoj,
+  atualizarSeccaoRelatorio,
+  marcarRegistoUsado,
+  obterRelatorio,
+  candidatosParaInserir,
+} from '@/adapters/storage/relatorios'
 import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from '@/domain/boletim'
 import type { SeccaoTextoRelatorio } from '@/domain/jogo'
+import type { CandidatoInsercao, OrigemCandidatoInsercao } from '@/domain/geracaoBoj'
+import { nomeFoto } from '@/domain/formatacao'
+import { PreviewImagem } from '@/ui/comum/PreviewImagem'
 import { copiarTexto } from '@/ui/comum/copiarTexto'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
-import { ChevronLeft, ChevronRight, Copy, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, GripVertical, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
 
 interface EcraGeracaoBojProps {
   jogoId: string
@@ -18,14 +30,25 @@ interface EcraGeracaoBojProps {
 
 const ESCALAS: EscalaQualitativa[] = ['excelente', 'bom', 'satisfatorio', 'insatisfatorio']
 
+const ROTULOS_ORIGEM: Record<OrigemCandidatoInsercao, string> = {
+  registoBoj: 'Registos do BOJ',
+  pontoValidar: 'Pontos a validar',
+  verificacao: 'Verificações',
+  campoCompeticao: 'Campos da competição',
+  feedback: 'Feedback',
+}
+
 export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
   const relatorio = useLiveQuery(() => obterRelatorio(jogoId, 'boj'), [jogoId])
-  const registosBoj = useLiveQuery(() => db.registosBoj.where('jogoId').equals(jogoId).toArray(), [jogoId])
-  const pontosValidar = useLiveQuery(() => db.pontosValidar.where('jogoId').equals(jogoId).toArray(), [jogoId])
+  const candidatos = useLiveQuery(() => candidatosParaInserir(jogoId), [jogoId])
+  const idsFotos = [...new Set((candidatos ?? []).flatMap((c) => c.fotos))]
+  const fotos = useLiveQuery(() => db.fotos.where('id').anyOf(idsFotos.length > 0 ? idsFotos : ['__nenhuma__']).toArray(), [idsFotos.join(',')])
   const [indice, setIndice] = useState(0)
   const [aGerar, setAGerar] = useState(false)
   const [aRegenerar, setARegenerar] = useState(false)
   const [copiado, setCopiado] = useState<string | null>(null)
+  const [candidatoArrastado, setCandidatoArrastado] = useState<CandidatoInsercao | null>(null)
+  const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   if (relatorio === undefined) return null // useLiveQuery ainda a carregar
 
@@ -59,14 +82,7 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
   const naRevisaoFinal = indiceSeguro === seccoes.length
   const seccaoAtual = naRevisaoFinal ? null : seccoes[indiceSeguro]!
 
-  const registosPorInserir = [
-    ...(registosBoj ?? [])
-      .filter((r) => !relatorio.registosUsadosIds?.includes(r.id))
-      .map((r) => ({ id: r.id, texto: r.anomalia ? `Anomalia: ${r.descricao}` : r.descricao })),
-    ...(pontosValidar ?? [])
-      .filter((p) => !relatorio.registosUsadosIds?.includes(p.id))
-      .map((p) => ({ id: p.id, texto: p.desfecho ? `${p.descricao} (${p.desfecho})` : p.descricao })),
-  ]
+  const candidatosPorInserir = (candidatos ?? []).filter((c) => !relatorio.registosUsadosIds?.includes(c.id))
 
   function irPara(novo: number) {
     setIndice(Math.max(0, Math.min(totalPassos - 1, novo)))
@@ -79,11 +95,11 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
     setARegenerar(false)
   }
 
-  async function inserirRegisto(registoId: string, texto: string) {
+  async function inserirCandidato(candidato: CandidatoInsercao) {
     if (!seccaoAtual) return
-    const novoTexto = seccaoAtual.texto ? `${seccaoAtual.texto}\n${texto}` : texto
+    const novoTexto = seccaoAtual.texto ? `${seccaoAtual.texto}\n${candidato.texto}` : candidato.texto
     await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: novoTexto })
-    await marcarRegistoUsado(relatorioId, registoId)
+    await marcarRegistoUsado(relatorioId, candidato.id)
   }
 
   async function colarSeccao(idOrigem: string) {
@@ -101,6 +117,12 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
     }
   }
 
+  function aoLargar(evento: DragEndEvent) {
+    const candidato = candidatoArrastado
+    setCandidatoArrastado(null)
+    if (candidato && evento.over?.id === 'zona-texto') inserirCandidato(candidato)
+  }
+
   return (
     <div className="bg-background fixed inset-0 z-50 flex flex-col">
       <div className="flex items-center justify-between p-3" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
@@ -112,25 +134,41 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-        {naRevisaoFinal ? (
-          <RevisaoFinal seccoes={seccoes} textoCompleto={relatorio.textoEditado} onCopiar={copiar} copiado={copiado} />
-        ) : (
-          <PassoSeccao
-            seccao={seccaoAtual!}
-            outrasSeccoes={seccoes.filter((s) => s.id !== seccaoAtual!.id && s.texto)}
-            registosPorInserir={registosPorInserir}
-            aRegenerar={aRegenerar}
-            onAlterarTexto={(texto) => atualizarSeccaoRelatorio(relatorio.id, seccaoAtual!.id, { texto })}
-            onAlterarEscala={(escala) => atualizarSeccaoRelatorio(relatorio.id, seccaoAtual!.id, { escala })}
-            onRegenerar={regenerarAtual}
-            onInserirRegisto={inserirRegisto}
-            onColarSeccao={colarSeccao}
-            onCopiar={() => copiar(seccaoAtual!.texto, seccaoAtual!.id)}
-            copiado={copiado === seccaoAtual!.id}
-          />
-        )}
-      </div>
+      <DndContext
+        sensors={sensores}
+        onDragStart={(e) => setCandidatoArrastado(candidatosPorInserir.find((c) => c.id === e.active.id) ?? null)}
+        onDragEnd={aoLargar}
+        onDragCancel={() => setCandidatoArrastado(null)}
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+          {naRevisaoFinal ? (
+            <RevisaoFinal seccoes={seccoes} textoCompleto={relatorio.textoEditado} onCopiar={copiar} copiado={copiado} />
+          ) : (
+            <div className="mx-auto flex max-w-2xl flex-col gap-4 pt-2">
+              {candidatosPorInserir.length > 0 && (
+                <PainelCandidatos candidatos={candidatosPorInserir} fotos={fotos ?? []} onInserir={inserirCandidato} />
+              )}
+              <PassoSeccao
+                seccao={seccaoAtual!}
+                outrasSeccoes={seccoes.filter((s) => s.id !== seccaoAtual!.id && s.texto)}
+                aRegenerar={aRegenerar}
+                onAlterarTexto={(texto) => atualizarSeccaoRelatorio(relatorioId, seccaoAtual!.id, { texto })}
+                onAlterarEscala={(escala) => atualizarSeccaoRelatorio(relatorioId, seccaoAtual!.id, { escala })}
+                onRegenerar={regenerarAtual}
+                onColarSeccao={colarSeccao}
+                onCopiar={() => copiar(seccaoAtual!.texto, seccaoAtual!.id)}
+                copiado={copiado === seccaoAtual!.id}
+              />
+            </div>
+          )}
+        </div>
+
+        <DragOverlay>
+          {candidatoArrastado && (
+            <div className="bg-background max-w-xs rounded-md border p-2 text-sm shadow-lg">{candidatoArrastado.texto}</div>
+          )}
+        </DragOverlay>
+      </DndContext>
 
       <div className="flex items-center gap-3 border-t p-4" style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
         <Button variant="outline" size="lg" disabled={indiceSeguro === 0} onClick={() => irPara(indiceSeguro - 1)} className="h-12 flex-1 gap-1">
@@ -146,15 +184,118 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
   )
 }
 
+function PainelCandidatos({
+  candidatos,
+  fotos,
+  onInserir,
+}: {
+  candidatos: CandidatoInsercao[]
+  fotos: { id: string; blob: Blob; numero: number }[]
+  onInserir: (candidato: CandidatoInsercao) => void
+}) {
+  const porOrigem = new Map<OrigemCandidatoInsercao, CandidatoInsercao[]>()
+  for (const candidato of candidatos) {
+    porOrigem.set(candidato.origem, [...(porOrigem.get(candidato.origem) ?? []), candidato])
+  }
+
+  return (
+    <div className="bg-muted/50 rounded-lg border p-3">
+      <div className="mb-2 flex items-center gap-2">
+        <span className="text-sm font-medium">Dados por inserir</span>
+        <Badge variant="secondary">{candidatos.length}</Badge>
+      </div>
+      <p className="text-muted-foreground mb-3 text-xs">Arrasta para o texto da secção, ou toca em "Inserir aqui".</p>
+      <div className="flex flex-col gap-3">
+        {[...porOrigem.entries()].map(([origem, itens]) => (
+          <div key={origem} className="flex flex-col gap-1.5">
+            <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{ROTULOS_ORIGEM[origem]}</p>
+            {itens.map((candidato) => (
+              <CandidatoCard
+                key={candidato.id}
+                candidato={candidato}
+                fotos={fotos.filter((f) => candidato.fotos.includes(f.id))}
+                onInserir={() => onInserir(candidato)}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function CandidatoCard({
+  candidato,
+  fotos,
+  onInserir,
+}: {
+  candidato: CandidatoInsercao
+  fotos: { id: string; blob: Blob; numero: number }[]
+  onInserir: () => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: candidato.id })
+  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn('bg-background flex items-start gap-2 rounded-md border p-2', isDragging && 'z-10 opacity-40')}
+    >
+      <button type="button" {...attributes} {...listeners} aria-label="Arrastar para inserir" className="text-muted-foreground shrink-0 touch-none p-1">
+        <GripVertical className="size-4" />
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm break-words">{candidato.texto}</p>
+        {fotos.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {fotos.map((foto) => (
+              <MiniaturaFotoCandidato key={foto.id} blob={foto.blob} numero={foto.numero} />
+            ))}
+          </div>
+        )}
+      </div>
+      <Button type="button" variant="ghost" size="sm" onClick={onInserir} className="shrink-0 gap-1">
+        <Plus className="size-3.5" />
+        Inserir aqui
+      </Button>
+    </div>
+  )
+}
+
+function MiniaturaFotoCandidato({ blob, numero }: { blob: Blob; numero: number }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [aVerGrande, setAVerGrande] = useState(false)
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(blob)
+    setUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [blob])
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAVerGrande(true)}
+        disabled={!url}
+        aria-label={`Ver ${nomeFoto(numero)} em grande`}
+        className="size-10 shrink-0 overflow-hidden rounded border"
+      >
+        {url && <img src={url} alt={nomeFoto(numero)} className="size-full object-cover" />}
+      </button>
+      {aVerGrande && url && <PreviewImagem url={url} etiqueta={nomeFoto(numero)} onFechar={() => setAVerGrande(false)} />}
+    </>
+  )
+}
+
 interface PassoSeccaoProps {
   seccao: SeccaoTextoRelatorio
   outrasSeccoes: SeccaoTextoRelatorio[]
-  registosPorInserir: { id: string; texto: string }[]
   aRegenerar: boolean
   onAlterarTexto: (texto: string) => void
   onAlterarEscala: (escala: EscalaQualitativa) => void
   onRegenerar: () => void
-  onInserirRegisto: (registoId: string, texto: string) => void
   onColarSeccao: (idOrigem: string) => void
   onCopiar: () => void
   copiado: boolean
@@ -163,18 +304,18 @@ interface PassoSeccaoProps {
 function PassoSeccao({
   seccao,
   outrasSeccoes,
-  registosPorInserir,
   aRegenerar,
   onAlterarTexto,
   onAlterarEscala,
   onRegenerar,
-  onInserirRegisto,
   onColarSeccao,
   onCopiar,
   copiado,
 }: PassoSeccaoProps) {
+  const { setNodeRef, isOver } = useDroppable({ id: 'zona-texto' })
+
   return (
-    <div key={seccao.id} className="mx-auto flex max-w-2xl flex-col gap-4 pt-2">
+    <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight break-words">{seccao.titulo}</h1>
         <Button variant="ghost" size="icon" onClick={onCopiar} aria-label={`Copiar ${seccao.titulo}`} className="shrink-0">
@@ -197,13 +338,15 @@ function PassoSeccao({
         </Select>
       )}
 
-      <Textarea
-        key={seccao.id}
-        defaultValue={seccao.texto}
-        onBlur={(e) => e.target.value !== seccao.texto && onAlterarTexto(e.target.value)}
-        placeholder="Texto desta secção…"
-        className="min-h-40"
-      />
+      <div ref={setNodeRef} className={cn('rounded-lg transition-shadow', isOver && 'ring-primary ring-2')}>
+        <Textarea
+          key={`${seccao.id}:${seccao.texto}`}
+          defaultValue={seccao.texto}
+          onBlur={(e) => e.target.value !== seccao.texto && onAlterarTexto(e.target.value)}
+          placeholder="Texto desta secção…"
+          className="min-h-40"
+        />
+      </div>
 
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onRegenerar} disabled={aRegenerar} className="gap-1">
@@ -225,27 +368,6 @@ function PassoSeccao({
           </Select>
         )}
       </div>
-
-      {registosPorInserir.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-lg border p-3">
-          <p className="text-muted-foreground text-sm font-medium">Dados recolhidos ainda não inseridos em nenhuma secção</p>
-          {registosPorInserir.map((r) => (
-            <div key={r.id} className="flex items-start gap-2">
-              <p className="min-w-0 flex-1 text-sm break-words">{r.texto}</p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => onInserirRegisto(r.id, r.texto)}
-                className="shrink-0 gap-1"
-              >
-                <Plus className="size-3.5" />
-                Inserir aqui
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   )
 }

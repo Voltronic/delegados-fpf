@@ -1,5 +1,13 @@
 import { db } from './db'
-import { gerarBoj as gerarSeccoesEEstruturaBoj, gerarCabecalhoBoj, gerarSeccoesBoj, textoCompletoBoj, type ContextoGeracaoBoj } from '@/domain/geracaoBoj'
+import {
+  gerarBoj as gerarSeccoesEEstruturaBoj,
+  gerarCabecalhoBoj,
+  gerarSeccoesBoj,
+  textoCompletoBoj,
+  candidatosInsercaoBoj,
+  type ContextoGeracaoBoj,
+  type CandidatoInsercao,
+} from '@/domain/geracaoBoj'
 import type { ConfiguracaoBoj } from '@/domain/boletim'
 import type { Relatorio, SeccaoTextoRelatorio, ValorCabecalhoRelatorio } from '@/domain/jogo'
 
@@ -134,4 +142,10 @@ export async function marcarRegistoUsado(relatorioId: string, registoId: string)
 
 export async function atualizarTextoCompleto(relatorioId: string, textoEditado: string): Promise<void> {
   await db.relatorios.update(relatorioId, { textoEditado, atualizadoEm: new Date().toISOString() })
+}
+
+/** Painel de candidatos a inserir do wizard (registos do BOJ, pontos a validar, verificações com anomalia, campos da competição, feedback) — `[]` se o jogo/competição/desporto ainda não existirem. */
+export async function candidatosParaInserir(jogoId: string): Promise<CandidatoInsercao[]> {
+  const contexto = await contextoGeracaoBoj(jogoId)
+  return contexto ? candidatosInsercaoBoj(contexto) : []
 }

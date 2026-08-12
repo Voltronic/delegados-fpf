@@ -19,7 +19,8 @@ import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { GaleriaFotos } from '@/ui/comum/GaleriaFotos'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
+import type { Ocorrencia } from '@/domain/jogo'
 
 const TEMA_OUTRO = 'outro'
 
@@ -66,6 +67,7 @@ export function RegistoOcorrencias({
   const [draftId, setDraftId] = useState<string | null>(null)
   const draft = useLiveQuery(() => (draftId ? db.ocorrencias.get(draftId) : undefined), [draftId])
   const [descricao, setDescricao] = useState('')
+  const [aEditarExistente, setAEditarExistente] = useState(false)
 
   function tituloTema(seccaoRelatorio: string | undefined): string | null {
     if (!seccaoRelatorio) return null
@@ -104,6 +106,20 @@ export function RegistoOcorrencias({
     await definirDescricaoOcorrencia(id, descricao.trim())
     setDraftId(null)
     setDescricao('')
+    setAEditarExistente(false)
+  }
+
+  /** Reabre um registo já fechado no composer de cima — reaproveita os mesmos botões (momento/equipa/tema/fotos), que já escrevem direto na BD independentemente de estar a criar ou a editar. */
+  function editar(o: Ocorrencia) {
+    setDraftId(o.id)
+    setDescricao(o.descricao)
+    setAEditarExistente(true)
+  }
+
+  function cancelarEdicao() {
+    setDraftId(null)
+    setDescricao('')
+    setAEditarExistente(false)
   }
 
   // O rascunho já está persistido (regra 2) — não aparece duplicado na lista de baixo enquanto se compõe.
@@ -181,8 +197,13 @@ export function RegistoOcorrencias({
               onKeyDown={(e) => e.key === 'Enter' && concluir()}
               className="flex-1"
             />
+            {aEditarExistente && (
+              <Button type="button" variant="ghost" onClick={cancelarEdicao}>
+                Cancelar
+              </Button>
+            )}
             <Button type="button" onClick={concluir} disabled={!descricao.trim() && !draftId}>
-              Adicionar
+              {aEditarExistente ? 'Guardar' : 'Adicionar'}
             </Button>
           </div>
         </div>
@@ -210,9 +231,14 @@ export function RegistoOcorrencias({
                   )}
                   {o.descricao && <span className="text-sm">{o.descricao}</span>}
                 </div>
-                <Button type="button" variant="ghost" size="icon" aria-label="Eliminar registo" onClick={() => pedirConfirmacao(o.id)}>
-                  <Trash2 className="size-4" />
-                </Button>
+                <div className="flex shrink-0 gap-1">
+                  <Button type="button" variant="ghost" size="icon" aria-label="Editar registo" onClick={() => editar(o)}>
+                    <Pencil className="size-4" />
+                  </Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Eliminar registo" onClick={() => pedirConfirmacao(o.id)}>
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
               </div>
               <GaleriaFotos jogoId={jogoId} fotoIds={o.fotos} onAlterar={(fotos) => definirFotosOcorrencia(o.id, fotos)} />
             </div>

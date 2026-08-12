@@ -474,7 +474,12 @@ function candidatosDeValoresCampos(contexto: ContextoGeracaoBoj): CandidatoInser
   return candidatos
 }
 
-/** Campos obrigatórios desta competição, com valor já preenchido (ex.: MVP, Ranking Puro Futebol) — candidatos a inserir tal como qualquer outro dado já recolhido. */
+/**
+ * Campos obrigatórios desta competição (ex.: MVP, Ranking Puro Futebol) — aparecem sempre na
+ * lista, preenchidos ou não ("Por preencher" enquanto não há resposta), para nunca ficarem fora
+ * de vista: são obrigatórios desta competição, o delegado tem de saber que existem mesmo antes de
+ * os responder. Id estável por campo+equipa (não pelo `ValorCampo`, que pode ainda não existir).
+ */
 function candidatosCamposCompeticao(contexto: ContextoGeracaoBoj): CandidatoInsercao[] {
   const candidatos: CandidatoInsercao[] = []
   for (const ref of contexto.competicao.camposObrigatorios) {
@@ -483,14 +488,13 @@ function candidatosCamposCompeticao(contexto: ContextoGeracaoBoj): CandidatoInse
     const equipas: (undefined | 'visitada' | 'visitante')[] = campo.ambito === 'por-equipa' ? ['visitada', 'visitante'] : [undefined]
     for (const equipa of equipas) {
       const valorCampo = valorCampoDoContexto(campo.id, contexto, equipa)
-      if (!valorCampo || !valorTemConteudo(campo, valorCampo)) continue
       const { valor } = subValoresCampo(campo, valorCampo, contexto)
-      if (!valor) continue
       const etiquetaEquipa = equipa === 'visitada' ? contexto.nomeEquipaVisitada : equipa === 'visitante' ? contexto.nomeEquipaVisitante : ''
+      const etiqueta = etiquetaEquipa ? `${campo.etiqueta} (${etiquetaEquipa})` : campo.etiqueta
       candidatos.push({
-        id: `campoCompeticao:${valorCampo.id}`,
+        id: `campoCompeticao:${campo.id}:${equipa ?? 'jogo'}`,
         origem: 'campoCompeticao',
-        texto: etiquetaEquipa ? `${campo.etiqueta} (${etiquetaEquipa}): ${valor}` : `${campo.etiqueta}: ${valor}`,
+        texto: `${etiqueta}: ${valor || 'Por preencher'}`,
         fotos: [],
       })
     }

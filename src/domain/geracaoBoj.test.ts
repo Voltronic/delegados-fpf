@@ -472,7 +472,7 @@ describe('candidatosInsercaoBoj', () => {
     expect(candidatos.some((c) => c.id === 'v2')).toBe(false)
   })
 
-  it('campos obrigatórios da competição: só os já preenchidos, um por equipa quando ambito por-equipa', () => {
+  it('campos obrigatórios da competição: um candidato por equipa quando ambito por-equipa, com o nome da equipa na etiqueta', () => {
     const valoresCampos: ValorCampo[] = [
       { id: '1', jogoId: 'j1', campoId: 'diretor-imprensa', equipa: 'visitada', valor: true, nome: 'Ana Torres', estado: 'preenchido' },
     ]
@@ -480,10 +480,22 @@ describe('candidatosInsercaoBoj', () => {
       valoresCampos,
       competicao: { id: 'liga-3-placard', camposObrigatorios: [{ campoRef: 'diretor-imprensa', momento: 'pos' }] },
     })
-    const candidatos = candidatosInsercaoBoj(contexto)
-    const candidato = candidatos.find((c) => c.origem === 'campoCompeticao')
-    expect(candidato?.texto).toContain('Casa FC')
-    expect(candidato?.texto).toContain('Ana Torres')
+    const candidatos = candidatosInsercaoBoj(contexto).filter((c) => c.origem === 'campoCompeticao')
+    expect(candidatos).toHaveLength(2)
+    expect(candidatos.find((c) => c.texto.includes('Casa FC'))?.texto).toContain('Ana Torres')
+    // Campo tipo "presenca" sem `ValorCampo` nenhum lê "Ausente" (mesmo comportamento de sempre
+    // de `subValoresCampo` para este tipo) — "Por preencher" é só para os outros tipos (ver teste
+    // seguinte), presença nunca teve um terceiro estado "por responder".
+    expect(candidatos.find((c) => c.texto.includes('Visitante FC'))?.texto).toContain('Ausente')
+  })
+
+  it('campos obrigatórios da competição: aparecem sempre na lista, mesmo sem valor nenhum ainda ("Por preencher")', () => {
+    const contexto = contextoBase({
+      competicao: { id: 'liga-3-placard', camposObrigatorios: [{ campoRef: 'lotacao-esgotada', momento: 'pos' }] },
+    })
+    const candidatos = candidatosInsercaoBoj(contexto).filter((c) => c.origem === 'campoCompeticao')
+    expect(candidatos).toHaveLength(1)
+    expect(candidatos[0]?.texto).toBe('Lotação esgotada: Por preencher')
   })
 
   it('campo tipo "feedback" (correu-com-texto): sempre candidato quando preenchido, mesmo com resposta positiva', () => {

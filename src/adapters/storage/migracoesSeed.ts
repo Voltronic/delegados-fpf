@@ -952,6 +952,19 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
     },
   },
+  {
+    // Liga toda a informação já recolhida pela app que ainda não entrava no BOJ: Internet
+    // (Informações Gerais), cor dos coletes/local de aquecimento/rega em futebol de praia
+    // (Preparação do jogo), ambulâncias/DAE/macas/responsável médico/comandante da força
+    // policial/PCSs (novos blocos) e a nova "Equipa de Arbitragem" (árbitro, assistentes, VAR/AVAR,
+    // observador, cronometrista, técnico de limpeza). dadosFicheiro já sobrescrito três vezes antes
+    // (v2/v3/v4, ids diferentes, nunca reaplicam), precisa de nova migração para chegar a este
+    // dispositivo.
+    id: '2026-08-12-boj-dadosficheiro-v5',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

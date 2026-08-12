@@ -22,7 +22,7 @@
       "tipo": "texto-livre",
       "id": "informacoes-gerais",
       "titulo": "Informações Gerais",
-      "camposReferenciados": ["assistencia", "lotacao-esgotada", "transmissao"]
+      "camposReferenciados": ["assistencia", "lotacao-esgotada", "transmissao", "internet"]
     },
     {
       "tipo": "agregada",
@@ -56,7 +56,16 @@
           "id": "preparacao-jogo",
           "titulo": "Preparação do jogo — Equipa Visitada",
           "comEscala": true,
-          "camposReferenciados": ["apanha-bolas", "apanha-bolas-min", "coletes-apanha-bolas", "comportamento-apanha-bolas", "rega"]
+          "camposReferenciados": [
+            "apanha-bolas",
+            "apanha-bolas-min",
+            "coletes-apanha-bolas",
+            "comportamento-apanha-bolas",
+            "rega",
+            "rega-sim-nao",
+            "cor-coletes",
+            "local-aquecimento"
+          ]
         },
         {
           "tipo": "texto-livre",
@@ -127,6 +136,78 @@
         "modelo": "Rega: {{descricao}};"
       },
       {
+        "id": "num-ambulancias",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "numero": { "campoId": "num-ambulancias" } }
+        },
+        "modelo": "N.º de ambulâncias: {{numero}};"
+      },
+      {
+        "id": "localizacao-ambulancia",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "descricao": { "campoId": "localizacao-ambulancia" } }
+        },
+        "modelo": "Localização da ambulância: {{descricao}};"
+      },
+      {
+        "id": "em-localizacao",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "descricao": { "campoId": "em-localizacao" } }
+        },
+        "modelo": "Localização da equipa médica: {{descricao}};"
+      },
+      {
+        "id": "em-num-macas",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "numero": { "campoId": "em-num-macas" } }
+        },
+        "modelo": "N.º de macas: {{numero}};"
+      },
+      {
+        "id": "dae-localizacao",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "descricao": { "campoId": "dae-localizacao" } }
+        },
+        "modelo": "Localização do DAE: {{descricao}};"
+      },
+      {
+        "id": "dae-manuseia",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "descricao": { "campoId": "dae-manuseia" } }
+        },
+        "modelo": "Quem manuseia o DAE: {{descricao}};"
+      },
+      {
+        "id": "responsavel-emergencia-medica",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "nome": { "campoId": "responsavel-emergencia-medica", "subCampo": "nome" } }
+        },
+        "modelo": "Responsável da Emergência Médica: {{nome}};"
+      },
+      {
+        "id": "comandante-forca-policial",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "nome": { "campoId": "comandante-forca-policial", "subCampo": "nome" } }
+        },
+        "modelo": "Comandante da Força Policial: {{nome}};"
+      },
+      {
+        "id": "num-pcss",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": { "numero": { "campoId": "num-pcss", "subCampo": "numero" } }
+        },
+        "modelo": "N.º de PCSs: {{numero}};"
+      },
+      {
         "id": "ativacoes",
         "origem": { "tipo": "manual" },
         "modelo": "Ativações autorizadas do clube visitado: {{desfecho}};"
@@ -144,6 +225,41 @@
       }
     ],
     "informacoesAdicionais": [
+      {
+        "id": "equipa-arbitragem",
+        "titulo": "Equipa de Arbitragem",
+        "origem": {
+          "tipo": "camposNomeados",
+          "campos": {
+            "arbitro": { "campoId": "arbitro-nome-associacao" },
+            "segundo_arbitro": { "campoId": "segundo-arbitro" },
+            "terceiro_arbitro": { "campoId": "terceiro-arbitro" },
+            "quarto_arbitro": { "campoId": "quarto-arbitro" },
+            "aa1": { "campoId": "aa1" },
+            "aa2": { "campoId": "aa2" },
+            "var": { "campoId": "var" },
+            "avar": { "campoId": "avar" },
+            "observador": { "campoId": "observador" },
+            "cronometrista": { "campoId": "cronometrista" },
+            "tecnico_limpeza": { "campoId": "tecnico-limpeza" }
+          }
+        },
+        "modelo": "- Equipa de Arbitragem:\n{{lista_elementos}}",
+        "subFrase": "   - {{funcao}}: {{valor}}",
+        "funcoes": [
+          "Árbitro",
+          "2.º Árbitro",
+          "3.º Árbitro",
+          "4.º Árbitro",
+          "1.º Assistente",
+          "2.º Assistente",
+          "VAR",
+          "AVAR",
+          "Observador",
+          "Cronometrista",
+          "Técnico de limpeza"
+        ]
+      },
       {
         "id": "elementos-organizacao",
         "titulo": "Elementos de organização de jogo",

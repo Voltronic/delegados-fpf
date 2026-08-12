@@ -303,6 +303,7 @@ function gerarInformacaoAdicional(item: InformacaoAdicionalBoj, contexto: Contex
 
   if (item.id === 'elementos-organizacao') return gerarElementosOrganizacao(item, contexto)
   if (item.id === 'ranking-puro-futebol') return gerarRankingPuroFutebol(contexto)
+  if (item.id === 'equipa-arbitragem') return gerarEquipaArbitragem(item, contexto)
 
   if (item.ambito === 'por-equipa') {
     const linhas = (['visitada', 'visitante'] as const)
@@ -345,6 +346,35 @@ function gerarElementosOrganizacao(item: InformacaoAdicionalBoj, contexto: Conte
 
   const preenchidos = blocosPorEquipa.filter((b): b is string => b !== null)
   return preenchidos.length > 0 ? preenchidos.join('\n') : null
+}
+
+/**
+ * Equipa de arbitragem (árbitro, assistentes, 4.º árbitro, VAR/AVAR, observador, cronometrista,
+ * técnico de limpeza) — uma linha só por função com valor, nunca uma lista fixa: nem todos os
+ * desportos têm todas estas funções (ex.: AA1/AA2/VAR só existem em futebol; 2.º/3.º árbitro só em
+ * futsal/futebol de praia), mas o `campoId` de cada uma é o mesmo em qualquer guião — a própria
+ * ausência de valor é que decide, nunca um `if (desporto === ...)` aqui (regra 4 do `CLAUDE.md`).
+ */
+function gerarEquipaArbitragem(item: InformacaoAdicionalBoj, contexto: ContextoGeracaoBoj): string | null {
+  if (item.origem.tipo !== 'camposNomeados') return null
+  const referencias = Object.entries(item.origem.campos)
+  const funcoes = item.funcoes ?? []
+
+  const linhas = referencias
+    .map(([, ref], indice) => {
+      const campo = contexto.bibliotecaCampos.find((c) => c.id === ref.campoId)
+      if (!campo) return null
+      const valorCampo = valorCampoDoContexto(ref.campoId, contexto)
+      const extraidos = subValoresCampo(campo, valorCampo, contexto)
+      const valor = campo.tipo === 'presenca' ? extraidos.nome : extraidos.valor
+      if (!valor?.trim()) return null
+      const funcao = funcoes[indice] ?? campo.etiqueta
+      return preencherModelo(item.subFrase ?? '', { funcao, valor })
+    })
+    .filter((l): l is string => l !== null)
+
+  if (linhas.length === 0) return null
+  return preencherModelo(item.modelo, { lista_elementos: linhas.join('\n') })
 }
 
 /** Ranking Puro Futebol — soma calculada pela app a partir das parcelas já registadas (`Campo.tipo === 'lista-numerica-com-soma'`). */
@@ -479,6 +509,16 @@ function candidatosDeValoresCampos(contexto: ContextoGeracaoBoj): CandidatoInser
         texto: `${campo.etiqueta}: ${resumoValorCampo(campo, valorCampo.valor)}`,
         fotos: [],
       })
+      continue
+    }
+
+    // `lista-repetivel` (ex.: Ações do clube/FPF, Notas adicionais) — sem resumo de uma linha em
+    // `resumoValorCampo` (não é um dos `TIPOS_COM_BOTOES`), junta as entradas à parte.
+    if (campo.tipo === 'lista-repetivel' && Array.isArray(valorCampo.valor)) {
+      const entradas = valorCampo.valor.filter((item) => item.trim() !== '')
+      if (entradas.length > 0) {
+        candidatos.push({ id: `feedback:${valorCampo.id}`, origem: 'feedback', texto: `${campo.etiqueta}: ${entradas.join('; ')}`, fotos: [] })
+      }
       continue
     }
 

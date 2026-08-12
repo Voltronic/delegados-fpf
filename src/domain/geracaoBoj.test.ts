@@ -29,6 +29,7 @@ const CAMPOS: Campo[] = [
   { id: 'controlo-antidopagem', etiqueta: 'Controlo Antidopagem', tipo: 'sim-nao-com-jogadores' },
   { id: 'flash-interview', etiqueta: 'Quem vai à Flash interview', tipo: 'obtido-com-jogador-treinador' },
   { id: 'media', etiqueta: 'Media', tipo: 'media-local' },
+  { id: 'acoes-clube', etiqueta: 'Ações do clube', tipo: 'lista-repetivel' },
 ]
 
 const ITEM_RELVADO: ItemVerificacao = { id: 'relvado', etiqueta: 'Relvado e marcações', papel: 'superficie-jogo' }
@@ -430,6 +431,58 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
     const itemSuperficie = futebol.catalogoVerificacoes.find((i) => i.papel === 'superficie-jogo')
     expect(itemSuperficie?.id).toBe('relvado')
   })
+
+  it('Equipa de Arbitragem: só entram as funções com valor — nem todos os desportos têm todas (AA1/AA2/VAR só em futebol)', () => {
+    const valoresCampos: ValorCampo[] = [
+      { id: '1', jogoId: 'j1', campoId: 'arbitro-nome-associacao', valor: true, nome: 'Rui Oliveira / AF Porto', estado: 'preenchido' },
+      { id: '2', jogoId: 'j1', campoId: 'aa1', valor: true, nome: 'Nuno Costa', estado: 'preenchido' },
+      { id: '3', jogoId: 'j1', campoId: 'var', valor: 'Paulo Sousa', estado: 'preenchido' },
+      { id: '4', jogoId: 'j1', campoId: 'cronometrista', valor: true, nome: 'Marta Lima', estado: 'preenchido' },
+      // 2.º/3.º árbitro são de futsal/futebol de praia — nunca preenchidos num jogo de futebol, não podem aparecer.
+    ]
+    const contexto: ContextoGeracaoBoj = {
+      jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
+      competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
+      desporto: futebol,
+      bibliotecaCampos: camposReal,
+      valoresCampos,
+      condicoesJogo: [],
+      verificacoes: [],
+      pontosValidar: [],
+      registosBoj: [],
+      eventos: [],
+      nomeEquipaVisitada: 'Casa FC',
+      nomeEquipaVisitante: 'Visitante FC',
+    }
+    const texto = gerarOutrosComentarios(configReal, contexto)
+
+    expect(texto).toContain('Equipa de Arbitragem')
+    expect(texto).toContain('Árbitro: Rui Oliveira / AF Porto')
+    expect(texto).toContain('1.º Assistente: Nuno Costa')
+    expect(texto).toContain('VAR: Paulo Sousa')
+    expect(texto).toContain('Cronometrista: Marta Lima')
+    expect(texto).not.toContain('2.º Árbitro')
+    expect(texto).not.toContain('{{')
+  })
+
+  it('sem nenhum elemento da equipa de arbitragem preenchido: bloco fica de fora, nunca um "{{lista_elementos}}" vazio', () => {
+    const contexto: ContextoGeracaoBoj = {
+      jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
+      competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
+      desporto: futebol,
+      bibliotecaCampos: camposReal,
+      valoresCampos: [],
+      condicoesJogo: [],
+      verificacoes: [],
+      pontosValidar: [],
+      registosBoj: [],
+      eventos: [],
+      nomeEquipaVisitada: 'Casa FC',
+      nomeEquipaVisitante: 'Visitante FC',
+    }
+    const texto = gerarOutrosComentarios(configReal, contexto)
+    expect(texto).not.toContain('Equipa de Arbitragem')
+  })
 })
 
 describe('candidatosInsercaoBoj', () => {
@@ -606,6 +659,20 @@ describe('candidatosInsercaoBoj', () => {
     const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'lotacao-esgotada', valor: true, estado: 'preenchido' }]
     const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos })).filter((c) => c.origem === 'feedback')
     expect(candidatos).toHaveLength(0)
+  })
+
+  it('campo "lista-repetivel" (ex.: Ações do clube): candidato quando há pelo menos uma entrada, juntando-as', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'acoes-clube', estado: 'preenchido', valor: ['Sorteio de camisolas', 'Coreografia de boas-vindas'] }]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    const candidato = candidatos.find((c) => c.texto.startsWith('Ações do clube'))
+    expect(candidato?.texto).toBe('Ações do clube: Sorteio de camisolas; Coreografia de boas-vindas')
+    expect(candidato?.origem).toBe('feedback')
+  })
+
+  it('campo "lista-repetivel" sem nenhuma entrada preenchida: nunca candidato', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'acoes-clube', estado: 'preenchido', valor: [] }]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    expect(candidatos.some((c) => c.texto.startsWith('Ações do clube'))).toBe(false)
   })
 
   it('nunca inclui ocorrências nem eventos — só do RO/cabeçalho (decisão 2.1)', () => {

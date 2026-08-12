@@ -50,8 +50,9 @@ async function configuracaoBoj(): Promise<ConfiguracaoBoj | null> {
   return config ? (config.dadosFicheiro as ConfiguracaoBoj) : null
 }
 
-export async function obterRelatorio(jogoId: string, tipo: Relatorio['tipo']): Promise<Relatorio | undefined> {
-  return db.relatorios.where('[jogoId+tipo]').equals([jogoId, tipo]).first()
+/** `null` quando confirmado que ainda não há relatório (distinto do `undefined` de "useLiveQuery ainda a carregar" — nunca conflatar os dois no lado da UI). */
+export async function obterRelatorio(jogoId: string, tipo: Relatorio['tipo']): Promise<Relatorio | null> {
+  return (await db.relatorios.where('[jogoId+tipo]').equals([jogoId, tipo]).first()) ?? null
 }
 
 async function obterOuCriarRelatorio(jogoId: string, tipo: Relatorio['tipo']): Promise<Relatorio> {

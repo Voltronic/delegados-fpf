@@ -27,7 +27,7 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
   const [aRegenerar, setARegenerar] = useState(false)
   const [copiado, setCopiado] = useState<string | null>(null)
 
-  if (relatorio === undefined) return null
+  if (relatorio === undefined) return null // useLiveQuery ainda a carregar
 
   async function gerar() {
     setAGerar(true)
@@ -35,7 +35,7 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
     setAGerar(false)
   }
 
-  if (!relatorio.seccoes || relatorio.seccoes.length === 0) {
+  if (!relatorio || !relatorio.seccoes || relatorio.seccoes.length === 0) {
     return (
       <div className="bg-background fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-6 text-center">
         <Sparkles className="text-muted-foreground size-10" />

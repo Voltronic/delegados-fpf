@@ -209,6 +209,14 @@ export interface Ocorrencia {
 
 export type TipoRelatorio = 'ocorrencias' | 'boj'
 
+/** Uma secção de texto de um `Relatorio` — `escala` só faz sentido nas secções qualitativas do BOJ (Condições do Relvado/Estádio, Preparação do jogo, Organização da imprensa), nunca um `Campo`/`ValorCampo` (ver `domain/geracaoBoj.ts`). */
+export interface SeccaoTextoRelatorio {
+  id: string
+  titulo: string
+  escala?: 'excelente' | 'bom' | 'satisfatorio' | 'insatisfatorio'
+  texto: string
+}
+
 export interface Relatorio {
   id: string
   jogoId: string
@@ -216,6 +224,10 @@ export interface Relatorio {
   textoEditado: string
   geradoEm: string
   atualizadoEm: string
+  /** Estado por secção que o wizard de geração lê/escreve (`ui/posjogo/boj/EcraGeracaoBoj.tsx`) — `textoEditado` é sempre a concatenação, recalculada a cada alteração. Sem isto (jogo antigo, ou relatório ainda nunca gerado), o wizard arranca do zero. */
+  seccoes?: SeccaoTextoRelatorio[]
+  /** Ids de `RegistoBoj`/`PontoValidar` já inseridos nalguma secção — evita repetir a mesma sugestão no picker de "dados por inserir". */
+  registosUsadosIds?: string[]
 }
 
 /**

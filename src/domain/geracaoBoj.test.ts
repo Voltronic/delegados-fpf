@@ -1,0 +1,419 @@
+import { describe, expect, it } from 'vitest'
+import { gerarBoj, gerarCabecalhoBoj, gerarOutrosComentarios, gerarSeccoesBoj, textoCompletoBoj, type ContextoGeracaoBoj } from './geracaoBoj'
+import type { ConfiguracaoBoj } from './boletim'
+import type { Campo, ValorCampo } from './campo'
+import type { Verificacao, PontoValidar, RegistoBoj, CondicaoJogo, Evento } from './jogo'
+import type { Desporto, ItemVerificacao } from './desporto'
+import bojSeedBruto from '../../seed/boletim-organizacao-jogo.json'
+import camposSeedBruto from '../../seed/campos.json'
+import desportosSeedBruto from '../../seed/desportos.json'
+
+const CAMPOS: Campo[] = [
+  { id: 'lotacao-esgotada', etiqueta: 'Lotação esgotada', tipo: 'sim-nao' },
+  { id: 'receita-bruta', etiqueta: 'Receita Bruta', tipo: 'texto' },
+  { id: 'espectadores', etiqueta: 'Espectadores', tipo: 'numero' },
+  { id: 'diretor-campo', etiqueta: 'Diretor de Campo', tipo: 'presenca' },
+  { id: 'delegado', etiqueta: 'Delegado', tipo: 'presenca' },
+  { id: 'diretor-imprensa', etiqueta: 'Diretor de Comunicação', tipo: 'presenca', ambito: 'por-equipa' },
+  { id: 'rega', etiqueta: 'Rega', tipo: 'sim-nao-com-texto' },
+  { id: 'apanha-bolas', etiqueta: 'N.º de apanha-bolas', tipo: 'sim-nao-com-numero' },
+  { id: 'mvp', etiqueta: 'MVP', tipo: 'mvp' },
+  { id: 'policiamento', etiqueta: 'Policiamento', tipo: 'policiamento' },
+  { id: 'ranking-puro-futebol', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' },
+]
+
+const ITEM_RELVADO: ItemVerificacao = { id: 'relvado', etiqueta: 'Relvado e marcações', papel: 'superficie-jogo' }
+const ITEM_BALNEARIOS: ItemVerificacao = { id: 'balnearios', etiqueta: 'Balneários' }
+
+function contextoBase(overrides: Partial<ContextoGeracaoBoj> = {}): ContextoGeracaoBoj {
+  return {
+    jogo: { numero: '123', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
+    competicao: { id: 'liga-3-placard' },
+    desporto: { registaEventos: true, catalogoVerificacoes: [ITEM_RELVADO, ITEM_BALNEARIOS] },
+    bibliotecaCampos: CAMPOS,
+    valoresCampos: [],
+    condicoesJogo: [],
+    verificacoes: [],
+    pontosValidar: [],
+    registosBoj: [],
+    eventos: [],
+    nomeEquipaVisitada: 'Casa FC',
+    nomeEquipaVisitante: 'Visitante FC',
+    ...overrides,
+  }
+}
+
+const CONFIG: ConfiguracaoBoj = {
+  id: 'boletim-organizacao-jogo',
+  nome: 'BOJ',
+  cabecalho: [
+    { id: 'jogo', etiqueta: 'Jogo' },
+    { id: 'numero-jogo', etiqueta: 'N.º do Jogo' },
+    { id: 'estadio', etiqueta: 'Estádio/Pavilhão' },
+    { id: 'delegados', etiqueta: 'Delegados' },
+    { id: 'resultado', etiqueta: 'Resultado' },
+  ],
+  seccoes: [
+    { tipo: 'campos', id: 'informacoes-gerais', titulo: 'Informações Gerais', campos: ['lotacao-esgotada', 'receita-bruta', 'espectadores'] },
+    {
+      tipo: 'agregada',
+      id: 'condicoes-relvado',
+      titulo: 'Condições do Relvado/Piso',
+      alimentadoPor: [{ tipo: 'verificacaoPorPapel', papel: 'superficie-jogo' }, { tipo: 'pontosValidar' }, { tipo: 'registosBoj' }],
+    },
+    {
+      tipo: 'agregada',
+      id: 'condicoes-estadio',
+      titulo: 'Condições do Estádio/Pavilhão',
+      alimentadoPor: [{ tipo: 'verificacoesRestantes' }],
+    },
+    {
+      tipo: 'subseccoes',
+      id: 'organizacao',
+      titulo: 'Organização',
+      subseccoes: [
+        { tipo: 'texto-livre', id: 'preparacao-jogo', titulo: 'Preparação do jogo', comEscala: true, camposReferenciados: ['rega', 'apanha-bolas'] },
+      ],
+    },
+  ],
+  outrosComentarios: {
+    blocos: [
+      { id: 'sem-fonte', origem: { tipo: 'manual' }, modelo: '{{qualquer}}' },
+      {
+        id: 'diretor',
+        origem: { tipo: 'camposNomeados', campos: { nome: { campoId: 'diretor-campo', subCampo: 'nome' } } },
+        modelo: 'Diretor de Campo indicado: {{nome}};',
+      },
+    ],
+    informacoesAdicionais: [
+      {
+        id: 'elementos-organizacao',
+        titulo: 'Elementos de organização de jogo',
+        origem: { tipo: 'camposNomeados', campos: { diretor_campo: { campoId: 'diretor-campo' }, diretor_comunicacao: { campoId: 'diretor-imprensa' } } },
+        ambito: 'por-equipa',
+        modelo: '- {{equipa}}:\n{{lista_elementos}}',
+        subFrase: '   - {{funcao}} - {{nome}}{{presente}}',
+        funcoes: ['Diretor de Campo', 'Diretor de Comunicação'],
+      },
+      {
+        id: 'ranking-puro-futebol',
+        titulo: 'Ranking Puro Futebol',
+        origem: { tipo: 'camposNomeados', campos: { ranking: { campoId: 'ranking-puro-futebol' } } },
+        competicoes: ['liga-3-placard'],
+        ambito: 'por-equipa',
+        modelo: '- {{equipa}}: {{parcelas}} = {{total}}',
+      },
+      {
+        id: 'mvp',
+        titulo: 'MVP',
+        origem: {
+          tipo: 'camposNomeados',
+          campos: { nome: { campoId: 'mvp', subCampo: 'nomeJogador' }, equipa: { campoId: 'mvp', subCampo: 'equipaJogador' } },
+        },
+        condicao: { id: 'mvp', quando: 'sim' },
+        modelo: '- MVP: {{nome}} ({{equipa}});',
+      },
+      {
+        id: 'so-liga-bpi',
+        titulo: 'Só Liga BPI',
+        origem: { tipo: 'camposNomeados', campos: { texto: { campoId: 'receita-bruta' } } },
+        competicoes: ['liga-bpi'],
+        modelo: 'Só Liga BPI: {{texto}};',
+      },
+    ],
+  },
+}
+
+describe('gerarCabecalhoBoj', () => {
+  it('resolve jogo/equipas, número, estádio', () => {
+    const cabecalho = gerarCabecalhoBoj(CONFIG, contextoBase())
+    const valores = Object.fromEntries(cabecalho.map((c) => [c.id, c.valor]))
+    expect(valores.jogo).toBe('Casa FC - Visitante FC')
+    expect(valores['numero-jogo']).toBe('123')
+    expect(valores.estadio).toBe('Estádio Municipal')
+  })
+
+  it('delegados: junta os nomes de quem está presente no campo "delegado"', () => {
+    const valoresCampos: ValorCampo[] = [
+      { id: '1', jogoId: 'j1', campoId: 'delegado', valor: true, nome: 'Ana Silva', estado: 'preenchido' },
+    ]
+    const cabecalho = gerarCabecalhoBoj(CONFIG, contextoBase({ valoresCampos }))
+    expect(cabecalho.find((c) => c.id === 'delegados')?.valor).toBe('Ana Silva')
+  })
+
+  it('resultado: calculado a partir dos golos quando o desporto regista eventos', () => {
+    const eventos: Evento[] = [
+      { id: 'e1', jogoId: 'j1', tempo: '10:00', periodo: '1parte', tipo: 'golo', equipa: 'visitada', criadoEm: '' },
+      { id: 'e2', jogoId: 'j1', tempo: '20:00', periodo: '1parte', tipo: 'golo', equipa: 'visitada', criadoEm: '' },
+      { id: 'e3', jogoId: 'j1', tempo: '30:00', periodo: '2parte', tipo: 'golo', equipa: 'visitante', criadoEm: '' },
+      { id: 'e4', jogoId: 'j1', tempo: '05:00', periodo: '1parte', tipo: 'cartao-amarelo', equipa: 'visitada', criadoEm: '' },
+    ]
+    const cabecalho = gerarCabecalhoBoj(CONFIG, contextoBase({ eventos }))
+    expect(cabecalho.find((c) => c.id === 'resultado')?.valor).toBe('2 - 1')
+  })
+
+  it('resultado: fica em branco quando o desporto não regista eventos (futsal/praia)', () => {
+    const cabecalho = gerarCabecalhoBoj(CONFIG, contextoBase({ desporto: { registaEventos: false, catalogoVerificacoes: [] } }))
+    expect(cabecalho.find((c) => c.id === 'resultado')?.valor).toBe('')
+  })
+
+  it('resultado: fica em branco quando não há golos nenhuns registados, mesmo com registaEventos', () => {
+    const cabecalho = gerarCabecalhoBoj(CONFIG, contextoBase({ eventos: [] }))
+    expect(cabecalho.find((c) => c.id === 'resultado')?.valor).toBe('')
+  })
+})
+
+describe('gerarSeccoesBoj — secção "campos" (decisão 1)', () => {
+  it('uma linha "etiqueta: valor" por campo, "Por preencher" quando ainda sem resposta', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'lotacao-esgotada', valor: true, estado: 'preenchido' }]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ valoresCampos }))
+    const informacoesGerais = seccoes.find((s) => s.id === 'informacoes-gerais')!
+    expect(informacoesGerais.texto).toContain('Lotação esgotada: Sim')
+    expect(informacoesGerais.texto).toContain('Receita Bruta: Por preencher')
+  })
+
+  it('campo tipo texto/numero: usa o valor tal como está, sem formatação extra', () => {
+    const valoresCampos: ValorCampo[] = [
+      { id: '1', jogoId: 'j1', campoId: 'receita-bruta', valor: '1500€', estado: 'preenchido' },
+      { id: '2', jogoId: 'j1', campoId: 'espectadores', valor: 2340, estado: 'preenchido' },
+    ]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ valoresCampos }))
+    const texto = seccoes.find((s) => s.id === 'informacoes-gerais')!.texto
+    expect(texto).toContain('Receita Bruta: 1500€')
+    expect(texto).toContain('Espectadores: 2340')
+  })
+})
+
+describe('gerarSeccoesBoj — secção "agregada" (decisão 2)', () => {
+  it('sem nada de anómalo: escala "excelente", texto vazio', () => {
+    const verificacoes: Verificacao[] = [{ id: 'v1', jogoId: 'j1', item: 'relvado', estado: 'ok', fotos: [] }]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
+    const relvado = seccoes.find((s) => s.id === 'condicoes-relvado')!
+    expect(relvado.escala).toBe('excelente')
+    expect(relvado.texto).toBe('')
+  })
+
+  it('verificação com anomalia: escala cai para "insatisfatorio" e a nota entra no texto', () => {
+    const verificacoes: Verificacao[] = [{ id: 'v1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: 'Relva por cortar', fotos: [] }]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
+    const relvado = seccoes.find((s) => s.id === 'condicoes-relvado')!
+    expect(relvado.escala).toBe('insatisfatorio')
+    expect(relvado.texto).toContain('Relva por cortar')
+  })
+
+  it('desporto-agnóstico: encontra a verificação pelo papel "superficie-jogo", nunca por um id fixo', () => {
+    // Neste fixture o item com papel é "relvado", mas o motor nunca refere esse id diretamente.
+    const verificacoes: Verificacao[] = [{ id: 'v1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: 'Buracos', fotos: [] }]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
+    expect(seccoes.find((s) => s.id === 'condicoes-relvado')!.texto).toContain('Buracos')
+  })
+
+  it('"verificacoesRestantes": inclui tudo o que não tiver o papel superficie-jogo', () => {
+    const verificacoes: Verificacao[] = [
+      { id: 'v1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: 'Relva', fotos: [] },
+      { id: 'v2', jogoId: 'j1', item: 'balnearios', estado: 'anomalia', nota: 'Sem água quente', fotos: [] },
+    ]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
+    expect(seccoes.find((s) => s.id === 'condicoes-estadio')!.texto).toContain('Sem água quente')
+    expect(seccoes.find((s) => s.id === 'condicoes-estadio')!.texto).not.toContain('Relva')
+  })
+
+  it('pontosValidar por resolver entram na secção do relvado, com o desfecho', () => {
+    const pontosValidar: PontoValidar[] = [
+      { id: 'p1', jogoId: 'j1', descricao: 'Buraco junto à baliza', origem: 'jogo-anterior', desfecho: 'agravou-se' },
+      { id: 'p2', jogoId: 'j1', descricao: 'Já resolvido', origem: 'jogo-anterior', desfecho: 'resolvido' },
+    ]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ pontosValidar }))
+    const texto = seccoes.find((s) => s.id === 'condicoes-relvado')!.texto
+    expect(texto).toContain('Buraco junto à baliza (agravou-se)')
+    expect(texto).not.toContain('Já resolvido')
+  })
+
+  it('registosBoj com anomalia entram na secção do relvado; informações (não-anomalia) ficam de fora', () => {
+    const registosBoj: RegistoBoj[] = [
+      { id: 'r1', jogoId: 'j1', descricao: 'Relva encharcada', anomalia: true, momento: 'jogo', fotos: [] },
+      { id: 'r2', jogoId: 'j1', descricao: 'Nota neutra', anomalia: false, momento: 'jogo', fotos: [] },
+    ]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ registosBoj }))
+    const texto = seccoes.find((s) => s.id === 'condicoes-relvado')!.texto
+    expect(texto).toContain('Relva encharcada')
+    expect(texto).not.toContain('Nota neutra')
+  })
+
+  it('verificacao "na" (não aplicável) não conta para escala nem texto', () => {
+    const verificacoes: Verificacao[] = [{ id: 'v1', jogoId: 'j1', item: 'relvado', estado: 'na', fotos: [] }]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
+    const relvado = seccoes.find((s) => s.id === 'condicoes-relvado')!
+    expect(relvado.escala).toBe('excelente')
+    expect(relvado.texto).toBe('')
+  })
+})
+
+describe('gerarSeccoesBoj — secção "texto-livre" (decisão 3)', () => {
+  it('sem Campo/pendente próprio: compõe a partir de camposReferenciados, mostra escala quando comEscala', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'rega', valor: { estado: 'sim', texto: 'Antes do jogo' }, estado: 'preenchido' }]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ valoresCampos }))
+    const preparacao = seccoes.find((s) => s.id === 'preparacao-jogo')!
+    expect(preparacao.escala).toBe('excelente')
+    expect(preparacao.texto).toContain('Rega: Sim — Antes do jogo')
+  })
+
+  it('sem nenhum campoReferenciado preenchido: texto vazio, mas a secção continua a existir (editável)', () => {
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase())
+    const preparacao = seccoes.find((s) => s.id === 'preparacao-jogo')!
+    expect(preparacao.texto).toBe('')
+  })
+})
+
+describe('gerarOutrosComentarios', () => {
+  it('bloco "manual" nunca entra no texto gerado automaticamente', () => {
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase())
+    expect(texto).not.toContain('{{qualquer}}')
+  })
+
+  it('bloco camposNomeados sem valor nenhum: omitido (nunca uma linha vazia)', () => {
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase())
+    expect(texto).not.toContain('Diretor de Campo indicado')
+  })
+
+  it('bloco camposNomeados com valor: {{placeholder}} substituído', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'diretor-campo', valor: true, nome: 'João Costa', estado: 'preenchido' }]
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ valoresCampos }))
+    expect(texto).toContain('Diretor de Campo indicado: João Costa;')
+  })
+
+  it('informação adicional com competicoes: só entra na competição certa', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'receita-bruta', valor: '2000€', estado: 'preenchido' }]
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-bpi' }, valoresCampos }))
+    expect(texto).toContain('Só Liga BPI: 2000€;')
+  })
+
+  it('informação adicional com competicoes: fora dessa competição, fica de fora mesmo com dados preenchidos', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'receita-bruta', valor: '2000€', estado: 'preenchido' }]
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-3-placard' }, valoresCampos }))
+    expect(texto).not.toContain('Só Liga BPI')
+  })
+
+  it('informação adicional com condicao: só entra quando a condição resolve "sim"', () => {
+    const semCondicao = gerarOutrosComentarios(CONFIG, contextoBase({ condicoesJogo: [] }))
+    expect(semCondicao).not.toContain('MVP:')
+
+    const condicoesJogo: CondicaoJogo[] = [{ id: 'c1', jogoId: 'j1', condicaoId: 'mvp', estado: 'sim' }]
+    const valoresCampos: ValorCampo[] = [
+      {
+        id: '1',
+        jogoId: 'j1',
+        campoId: 'mvp',
+        estado: 'preenchido',
+        valor: { smsRecebido: true, numeroJogador: '9', nomeJogador: 'Rui Costa', equipaJogador: 'visitada', minutoSms: '90', entregueA: 'Capitão', cerimoniaConforme: true },
+      },
+    ]
+    const comCondicao = gerarOutrosComentarios(CONFIG, contextoBase({ condicoesJogo, valoresCampos }))
+    expect(comCondicao).toContain('MVP: Rui Costa (Casa FC);')
+  })
+
+  it('ranking-puro-futebol: soma as parcelas por equipa, só quando há parcelas', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'ranking-puro-futebol', equipa: 'visitada', valor: ['10', '5', '3'], estado: 'preenchido' }]
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ valoresCampos }))
+    expect(texto).toContain('- Casa FC: 10 + 5 + 3 = 18')
+    expect(texto).not.toContain('Visitante FC:')
+  })
+
+  it('elementos-organizacao: uma linha por função presente, agrupada por equipa', () => {
+    const valoresCampos: ValorCampo[] = [
+      // `diretor-campo` não é `ambito: 'por-equipa'` (tal como no seed real) — o mesmo valor
+      // jogo-inteiro entra nas duas equipas.
+      { id: '1', jogoId: 'j1', campoId: 'diretor-campo', valor: true, nome: 'Mário Alves', estado: 'preenchido' },
+      // `diretor-imprensa` é `ambito: 'por-equipa'` — só a visitada tem nome respondido.
+      { id: '2', jogoId: 'j1', campoId: 'diretor-imprensa', equipa: 'visitada', valor: true, nome: 'Ana Torres', estado: 'preenchido' },
+      { id: '3', jogoId: 'j1', campoId: 'diretor-imprensa', equipa: 'visitante', valor: false, estado: 'preenchido' },
+    ]
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ valoresCampos }))
+    expect(texto).toContain('- Casa FC:')
+    expect(texto).toContain('- Visitante FC:')
+    expect(texto).toContain('Diretor de Campo - Mário Alves')
+    expect(texto).toContain('Diretor de Comunicação - Ana Torres')
+    // A equipa visitante (bloco final) só tem o "Diretor de Campo" (jogo-inteiro) — sem nome de comunicação (ausente).
+    const blocoVisitante = texto.split('- Visitante FC:')[1]!
+    expect(blocoVisitante).toContain('Diretor de Campo - Mário Alves')
+    expect(blocoVisitante).not.toContain('Diretor de Comunicação')
+  })
+
+  it('inclui o marcador "INFORMAÇÕES ADICIONAIS" só quando há pelo menos uma informação adicional gerada', () => {
+    const semNada = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'nenhuma-competicao-configurada' } }))
+    expect(semNada).not.toContain('INFORMAÇÕES ADICIONAIS')
+  })
+})
+
+describe('gerarBoj / textoCompletoBoj', () => {
+  it('gerarBoj inclui sempre uma secção final "Outros comentários"', () => {
+    const seccoes = gerarBoj(CONFIG, contextoBase())
+    expect(seccoes.at(-1)?.id).toBe('outros-comentarios')
+  })
+
+  it('textoCompletoBoj junta cabeçalho e secções num texto só, com a escala no título quando existir', () => {
+    const verificacoes: Verificacao[] = [{ id: 'v1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: 'Relva por cortar', fotos: [] }]
+    const contexto = contextoBase({ verificacoes })
+    const texto = textoCompletoBoj(gerarCabecalhoBoj(CONFIG, contexto), gerarBoj(CONFIG, contexto))
+    expect(texto).toContain('Jogo: Casa FC - Visitante FC')
+    expect(texto).toContain('Condições do Relvado/Piso — Insatisfatório')
+    expect(texto).toContain('Relva por cortar')
+  })
+})
+
+describe('integração com o seed real (seed/boletim-organizacao-jogo.json + seed/campos.json + seed/desportos.json)', () => {
+  const configReal = bojSeedBruto as ConfiguracaoBoj
+  const camposReal = camposSeedBruto.campos as Campo[]
+  const desportosReal = desportosSeedBruto.desportos as Desporto[]
+  const futebol = desportosReal.find((d) => d.id === 'futebol')!
+
+  it('todos os campoId referenciados (secções, camposReferenciados, blocos, informações adicionais) existem na biblioteca', () => {
+    const idsBiblioteca = new Set(camposReal.map((c) => c.id))
+    const idsReferenciados = new Set<string>()
+
+    for (const seccao of configReal.seccoes) {
+      if (seccao.tipo === 'campos') seccao.campos.forEach((id) => idsReferenciados.add(id))
+      if (seccao.tipo === 'subseccoes') {
+        for (const sub of seccao.subseccoes) {
+          if (sub.tipo === 'campos') sub.campos.forEach((id) => idsReferenciados.add(id))
+          if (sub.tipo === 'texto-livre') (sub.camposReferenciados ?? []).forEach((id) => idsReferenciados.add(id))
+        }
+      }
+    }
+    for (const bloco of [...configReal.outrosComentarios.blocos, ...configReal.outrosComentarios.informacoesAdicionais]) {
+      if (bloco.origem.tipo === 'camposNomeados') Object.values(bloco.origem.campos).forEach((ref) => idsReferenciados.add(ref.campoId))
+    }
+
+    const emFalta = [...idsReferenciados].filter((id) => !idsBiblioteca.has(id))
+    expect(emFalta).toEqual([])
+  })
+
+  it('gera o BOJ completo, sem rebentar, a partir de um jogo vazio (nada preenchido)', () => {
+    const contexto: ContextoGeracaoBoj = {
+      jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
+      competicao: { id: 'liga-3-placard' },
+      desporto: futebol,
+      bibliotecaCampos: camposReal,
+      valoresCampos: [],
+      condicoesJogo: [],
+      verificacoes: [],
+      pontosValidar: [],
+      registosBoj: [],
+      eventos: [],
+      nomeEquipaVisitada: 'Casa FC',
+      nomeEquipaVisitante: 'Visitante FC',
+    }
+    const cabecalho = gerarCabecalhoBoj(configReal, contexto)
+    const seccoes = gerarBoj(configReal, contexto)
+    const texto = textoCompletoBoj(cabecalho, seccoes)
+
+    expect(cabecalho.length).toBe(configReal.cabecalho.length)
+    expect(seccoes.at(-1)?.id).toBe('outros-comentarios')
+    expect(texto).toContain('Jogo: Casa FC - Visitante FC')
+  })
+
+  it('encontra a verificação da superfície de jogo do futebol pelo papel, sem id fixo', () => {
+    const itemSuperficie = futebol.catalogoVerificacoes.find((i) => i.papel === 'superficie-jogo')
+    expect(itemSuperficie?.id).toBe('relvado')
+  })
+})

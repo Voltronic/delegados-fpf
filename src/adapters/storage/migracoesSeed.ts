@@ -1154,6 +1154,44 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
     },
   },
+  {
+    // Pedido do utilizador, a partir de uma captura de ecrã da checklist: os 7 itens novos do ponto
+    // 205 devem ficar por esta ordem logo a seguir a "1.ª linha de publicidade" — a migração anterior
+    // só acrescentava ao fundo da lista (`[...existentes, ...novosItens]`), por isso um dispositivo
+    // que já a tinha corrido ficava com a ordem errada, mesmo já tendo os 7 itens. Move-os para a
+    // posição certa, sem apagar nem recriar nada (preserva verificações já registadas nesses itens).
+    id: '2026-08-12-ordem-marcas-publicidade',
+    aplicar: async () => {
+      const idsOrdenados = [
+        'marcas-tunel',
+        'marcas-bancos-suplentes',
+        'marcas-1a-linha-bancadas',
+        'marcas-2a-linha-bancadas',
+        'publicidade-flash',
+        'publicidade-conferencia-imprensa',
+        'publicidade-zona-mista',
+      ]
+      for (const desportoId of ['futebol', 'futsal', 'futebol-praia']) {
+        const desporto = await db.desportos.get(desportoId)
+        if (!desporto) continue
+        const indicePublicidade1aLinha = desporto.catalogoVerificacoes.findIndex((i) => i.id === 'publicidade-1a-linha')
+        if (indicePublicidade1aLinha === -1) continue
+
+        const jaOrdenado = idsOrdenados.every(
+          (id, indice) => desporto.catalogoVerificacoes[indicePublicidade1aLinha + 1 + indice]?.id === id,
+        )
+        if (jaOrdenado) continue
+
+        const itensAMover = idsOrdenados
+          .map((id) => desporto.catalogoVerificacoes.find((i) => i.id === id))
+          .filter((i): i is ItemVerificacao => i !== undefined)
+        const restantes = desporto.catalogoVerificacoes.filter((i) => !idsOrdenados.includes(i.id))
+        const novoIndice = restantes.findIndex((i) => i.id === 'publicidade-1a-linha')
+        const catalogoReordenado = [...restantes.slice(0, novoIndice + 1), ...itensAMover, ...restantes.slice(novoIndice + 1)]
+        await db.desportos.update(desportoId, { catalogoVerificacoes: catalogoReordenado })
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

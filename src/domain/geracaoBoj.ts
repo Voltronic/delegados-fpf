@@ -1,7 +1,19 @@
 import type { Jogo, Verificacao, PontoValidar, RegistoBoj, CondicaoJogo, SeccaoTextoRelatorio, ValorCabecalhoRelatorio, Evento } from './jogo'
 import type { Competicao } from './competicao'
-import type { Campo, ValorCampo, ValorMvp, ValorPoliciamento, ValorSimNaoComTexto, ValorSimNaoComTextoSeNao, ValorSimNaoComNumero } from './campo'
-import { valorTemConteudo, resumoValorCampo, TIPOS_COM_BOTOES } from './campo'
+import type {
+  Campo,
+  ValorCampo,
+  ValorMvp,
+  ValorPoliciamento,
+  ValorSimNaoComTexto,
+  ValorSimNaoComTextoSeNao,
+  ValorSimNaoComNumero,
+  ValorOcorreuComTexto,
+  ValorEntregueComTexto,
+  ValorEnviadoComTexto,
+  ValorSimNaoMalUsado,
+} from './campo'
+import { valorTemConteudo, resumoValorCampo, resolverCampo, TIPOS_COM_BOTOES } from './campo'
 import type { Desporto } from './desporto'
 import { aplicavelACompeticao } from './desporto'
 import { avaliarCondicao } from './condicaoJogo'
@@ -23,7 +35,7 @@ import {
 
 export interface ContextoGeracaoBoj {
   jogo: Pick<Jogo, 'numero' | 'dataHora' | 'estadio'>
-  competicao: Pick<Competicao, 'id'>
+  competicao: Pick<Competicao, 'id' | 'camposObrigatorios'>
   desporto: Pick<Desporto, 'registaEventos' | 'catalogoVerificacoes'>
   bibliotecaCampos: readonly Campo[]
   valoresCampos: readonly ValorCampo[]
@@ -386,4 +398,135 @@ export function textoCompletoBoj(cabecalho: ValorCabecalhoRelatorio[], seccoes: 
     return `${titulo}\n${s.texto}`.trim()
   })
   return [linhasCabecalho, ...blocosSeccoes].join('\n\n')
+}
+
+// ---------------------------------------------------------------------------
+// Candidatos a inserir — painel do wizard (nenhuma secção do BOJ tem Campo/pendente próprio;
+// isto é o que alimenta a lista de onde puxar dados já recolhidos noutro sítio da app)
+// ---------------------------------------------------------------------------
+
+export type OrigemCandidatoInsercao = 'registoBoj' | 'pontoValidar' | 'verificacao' | 'campoCompeticao' | 'feedback'
+
+/** Uma sugestão pronta a inserir em qualquer secção do BOJ — `fotos` só vem preenchido para `RegistoBoj` com fotografias anexadas. */
+export interface CandidatoInsercao {
+  id: string
+  origem: OrigemCandidatoInsercao
+  texto: string
+  fotos: readonly string[]
+}
+
+/**
+ * Tipos de campo "feedback" — sempre candidatos quando preenchidos, sejam a resposta boa ou má
+ * (ex.: "Como correu media?"). Distintos dos tipos "X-com-texto" abaixo, cuja resposta positiva é
+ * o caminho normal (silencioso) e só a negativa é que vale a pena oferecer para o BOJ.
+ */
+const TIPOS_FEEDBACK: readonly Campo['tipo'][] = ['correu-com-texto']
+
+/** Um campo cujo estado negativo ("não ocorreu", "não entregue", ...) é candidato a inserir — "coisas que não correram como esperado". */
+function textoSeEstadoNegativo(campo: Campo, valor: ValorCampo['valor']): string | null {
+  if (campo.tipo === 'ocorreu-com-texto') {
+    const v = valor as ValorOcorreuComTexto
+    return v.estado === 'nao-ocorreu' ? `${campo.etiqueta}: ${resumoValorCampo(campo, valor)}` : null
+  }
+  if (campo.tipo === 'sim-nao-com-texto-se-nao') {
+    const v = valor as ValorSimNaoComTextoSeNao
+    return v.estado === 'nao' ? `${campo.etiqueta}: ${resumoValorCampo(campo, valor)}` : null
+  }
+  if (campo.tipo === 'entregue-com-texto') {
+    const v = valor as ValorEntregueComTexto
+    return v.estado === 'nao-entregue' ? `${campo.etiqueta}: ${resumoValorCampo(campo, valor)}` : null
+  }
+  if (campo.tipo === 'enviado-com-texto') {
+    const v = valor as ValorEnviadoComTexto
+    return v.estado === 'nao-enviado' ? `${campo.etiqueta}: ${resumoValorCampo(campo, valor)}` : null
+  }
+  if (campo.tipo === 'sim-nao-mal-usado') {
+    const v = valor as ValorSimNaoMalUsado
+    return v.estado === 'mal-usado' ? `${campo.etiqueta}: ${resumoValorCampo(campo, valor)}` : null
+  }
+  return null
+}
+
+/**
+ * Candidatos de `ValorCampo` espalhados pela app — dois grupos: campos de feedback (sempre
+ * candidatos, ex.: "Como correu media?") e campos cujo estado negativo é que interessa ("Acompanhar
+ * media" só quando "Não ocorreu", não quando correu bem — isso não precisa de nenhuma nota extra).
+ */
+function candidatosDeValoresCampos(contexto: ContextoGeracaoBoj): CandidatoInsercao[] {
+  const candidatos: CandidatoInsercao[] = []
+  for (const valorCampo of contexto.valoresCampos) {
+    const campo = contexto.bibliotecaCampos.find((c) => c.id === valorCampo.campoId)
+    if (!campo || !valorTemConteudo(campo, valorCampo)) continue
+
+    if (TIPOS_FEEDBACK.includes(campo.tipo)) {
+      candidatos.push({
+        id: `feedback:${valorCampo.id}`,
+        origem: 'feedback',
+        texto: `${campo.etiqueta}: ${resumoValorCampo(campo, valorCampo.valor)}`,
+        fotos: [],
+      })
+      continue
+    }
+
+    const textoNegativo = textoSeEstadoNegativo(campo, valorCampo.valor)
+    if (textoNegativo) candidatos.push({ id: `feedback:${valorCampo.id}`, origem: 'feedback', texto: textoNegativo, fotos: [] })
+  }
+  return candidatos
+}
+
+/** Campos obrigatórios desta competição, com valor já preenchido (ex.: MVP, Ranking Puro Futebol) — candidatos a inserir tal como qualquer outro dado já recolhido. */
+function candidatosCamposCompeticao(contexto: ContextoGeracaoBoj): CandidatoInsercao[] {
+  const candidatos: CandidatoInsercao[] = []
+  for (const ref of contexto.competicao.camposObrigatorios) {
+    const campo = resolverCampo(ref, contexto.bibliotecaCampos)
+    if (!campo) continue
+    const equipas: (undefined | 'visitada' | 'visitante')[] = campo.ambito === 'por-equipa' ? ['visitada', 'visitante'] : [undefined]
+    for (const equipa of equipas) {
+      const valorCampo = valorCampoDoContexto(campo.id, contexto, equipa)
+      if (!valorCampo || !valorTemConteudo(campo, valorCampo)) continue
+      const { valor } = subValoresCampo(campo, valorCampo, contexto)
+      if (!valor) continue
+      const etiquetaEquipa = equipa === 'visitada' ? contexto.nomeEquipaVisitada : equipa === 'visitante' ? contexto.nomeEquipaVisitante : ''
+      candidatos.push({
+        id: `campoCompeticao:${valorCampo.id}`,
+        origem: 'campoCompeticao',
+        texto: etiquetaEquipa ? `${campo.etiqueta} (${etiquetaEquipa}): ${valor}` : `${campo.etiqueta}: ${valor}`,
+        fotos: [],
+      })
+    }
+  }
+  return candidatos
+}
+
+/**
+ * Todos os dados já recolhidos no jogo, prontos a arrastar/inserir em qualquer secção do BOJ —
+ * registos do BOJ (anomalias e informações, decisão 2.1 do plano), pontos a validar por resolver,
+ * verificações com anomalia, campos obrigatórios da competição, e feedback/estados negativos de
+ * qualquer parte da app. Nunca inclui `Ocorrencia` nem `Evento` (decisão 2.1 — só do RO/cabeçalho).
+ */
+export function candidatosInsercaoBoj(contexto: ContextoGeracaoBoj): CandidatoInsercao[] {
+  const registos: CandidatoInsercao[] = contexto.registosBoj.map((r) => ({
+    id: r.id,
+    origem: 'registoBoj',
+    texto: r.anomalia ? `Anomalia: ${r.descricao}` : r.descricao,
+    fotos: r.fotos,
+  }))
+
+  const pontos: CandidatoInsercao[] = contexto.pontosValidar
+    .filter((p) => p.desfecho !== 'resolvido')
+    .map((p) => ({
+      id: p.id,
+      origem: 'pontoValidar',
+      texto: p.desfecho ? `${p.descricao} (${p.desfecho})` : p.descricao,
+      fotos: [],
+    }))
+
+  const verificacoesComAnomalia: CandidatoInsercao[] = contexto.verificacoes
+    .filter((v) => v.estado === 'anomalia')
+    .map((v) => {
+      const item = contexto.desporto.catalogoVerificacoes.find((i) => i.id === v.item)
+      return { id: v.id, origem: 'verificacao' as const, texto: `${item?.etiqueta ?? v.item}: ${v.nota ?? 'anomalia registada'}`, fotos: v.fotos }
+    })
+
+  return [...registos, ...pontos, ...verificacoesComAnomalia, ...candidatosCamposCompeticao(contexto), ...candidatosDeValoresCampos(contexto)]
 }

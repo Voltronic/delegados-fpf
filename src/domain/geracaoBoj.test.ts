@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gerarBoj, gerarCabecalhoBoj, gerarOutrosComentarios, gerarSeccoesBoj, textoCompletoBoj, type ContextoGeracaoBoj } from './geracaoBoj'
+import { candidatosInsercaoBoj, gerarBoj, gerarCabecalhoBoj, gerarOutrosComentarios, gerarSeccoesBoj, textoCompletoBoj, type ContextoGeracaoBoj } from './geracaoBoj'
 import type { ConfiguracaoBoj } from './boletim'
 import type { Campo, ValorCampo } from './campo'
 import type { Verificacao, PontoValidar, RegistoBoj, CondicaoJogo, Evento } from './jogo'
@@ -20,6 +20,12 @@ const CAMPOS: Campo[] = [
   { id: 'mvp', etiqueta: 'MVP', tipo: 'mvp' },
   { id: 'policiamento', etiqueta: 'Policiamento', tipo: 'policiamento' },
   { id: 'ranking-puro-futebol', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' },
+  { id: 'como-correu-media', etiqueta: 'Como correu media?', tipo: 'correu-com-texto' },
+  { id: 'acompanhar-media', etiqueta: 'Acompanhar media', tipo: 'ocorreu-com-texto' },
+  { id: 'pedir-trofeu', etiqueta: 'Pedir troféu', tipo: 'entregue-com-texto' },
+  { id: 'enviar-mensagem', etiqueta: 'Enviar mensagem', tipo: 'enviado-com-texto' },
+  { id: 'curiosidade', etiqueta: 'Curiosidade', tipo: 'sim-nao-com-texto-se-nao' },
+  { id: 'marcador-eletrico', etiqueta: 'Marcador elétrico', tipo: 'sim-nao-mal-usado' },
 ]
 
 const ITEM_RELVADO: ItemVerificacao = { id: 'relvado', etiqueta: 'Relvado e marcações', papel: 'superficie-jogo' }
@@ -28,7 +34,7 @@ const ITEM_BALNEARIOS: ItemVerificacao = { id: 'balnearios', etiqueta: 'Balneár
 function contextoBase(overrides: Partial<ContextoGeracaoBoj> = {}): ContextoGeracaoBoj {
   return {
     jogo: { numero: '123', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
-    competicao: { id: 'liga-3-placard' },
+    competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
     desporto: { registaEventos: true, catalogoVerificacoes: [ITEM_RELVADO, ITEM_BALNEARIOS] },
     bibliotecaCampos: CAMPOS,
     valoresCampos: [],
@@ -290,13 +296,13 @@ describe('gerarOutrosComentarios', () => {
 
   it('informação adicional com competicoes: só entra na competição certa', () => {
     const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'receita-bruta', valor: '2000€', estado: 'preenchido' }]
-    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-bpi' }, valoresCampos }))
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-bpi', camposObrigatorios: [] }, valoresCampos }))
     expect(texto).toContain('Só Liga BPI: 2000€;')
   })
 
   it('informação adicional com competicoes: fora dessa competição, fica de fora mesmo com dados preenchidos', () => {
     const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'receita-bruta', valor: '2000€', estado: 'preenchido' }]
-    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-3-placard' }, valoresCampos }))
+    const texto = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'liga-3-placard', camposObrigatorios: [] }, valoresCampos }))
     expect(texto).not.toContain('Só Liga BPI')
   })
 
@@ -346,7 +352,7 @@ describe('gerarOutrosComentarios', () => {
   })
 
   it('inclui o marcador "INFORMAÇÕES ADICIONAIS" só quando há pelo menos uma informação adicional gerada', () => {
-    const semNada = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'nenhuma-competicao-configurada' } }))
+    const semNada = gerarOutrosComentarios(CONFIG, contextoBase({ competicao: { id: 'nenhuma-competicao-configurada', camposObrigatorios: [] } }))
     expect(semNada).not.toContain('INFORMAÇÕES ADICIONAIS')
   })
 })
@@ -396,7 +402,7 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
   it('gera o BOJ completo, sem rebentar, a partir de um jogo vazio (nada preenchido)', () => {
     const contexto: ContextoGeracaoBoj = {
       jogo: { numero: '99', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
-      competicao: { id: 'liga-3-placard' },
+      competicao: { id: 'liga-3-placard', camposObrigatorios: [] },
       desporto: futebol,
       bibliotecaCampos: camposReal,
       valoresCampos: [],
@@ -420,5 +426,122 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
   it('encontra a verificação da superfície de jogo do futebol pelo papel, sem id fixo', () => {
     const itemSuperficie = futebol.catalogoVerificacoes.find((i) => i.papel === 'superficie-jogo')
     expect(itemSuperficie?.id).toBe('relvado')
+  })
+})
+
+describe('candidatosInsercaoBoj', () => {
+  it('inclui todos os registos do BOJ, com o prefixo "Anomalia:" só quando marcado como anomalia', () => {
+    const registosBoj: RegistoBoj[] = [
+      { id: 'r1', jogoId: 'j1', descricao: 'Relva encharcada', anomalia: true, momento: 'jogo', fotos: [] },
+      { id: 'r2', jogoId: 'j1', descricao: 'Nota neutra', anomalia: false, momento: 'jogo', fotos: [] },
+    ]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ registosBoj }))
+    const textos = candidatos.map((c) => c.texto)
+    expect(textos).toContain('Anomalia: Relva encharcada')
+    expect(textos).toContain('Nota neutra')
+  })
+
+  it('regista as fotos de um RegistoBoj no candidato', () => {
+    const registosBoj: RegistoBoj[] = [{ id: 'r1', jogoId: 'j1', descricao: 'Danos na bancada', anomalia: true, momento: 'jogo', fotos: ['foto1', 'foto2'] }]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ registosBoj }))
+    expect(candidatos.find((c) => c.id === 'r1')?.fotos).toEqual(['foto1', 'foto2'])
+  })
+
+  it('pontos a validar: só os que ainda não estão "resolvido"', () => {
+    const pontosValidar: PontoValidar[] = [
+      { id: 'p1', jogoId: 'j1', descricao: 'Buraco', origem: 'jogo-anterior', desfecho: 'agravou-se' },
+      { id: 'p2', jogoId: 'j1', descricao: 'Já resolvido', origem: 'jogo-anterior', desfecho: 'resolvido' },
+      { id: 'p3', jogoId: 'j1', descricao: 'Sem desfecho ainda', origem: 'cloud-fpf' },
+    ]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ pontosValidar }))
+    const ids = candidatos.map((c) => c.id)
+    expect(ids).toContain('p1')
+    expect(ids).toContain('p3')
+    expect(ids).not.toContain('p2')
+  })
+
+  it('verificações com anomalia entram como candidatos, com as fotos', () => {
+    const verificacoes: Verificacao[] = [
+      { id: 'v1', jogoId: 'j1', item: 'relvado', estado: 'anomalia', nota: 'Relva por cortar', fotos: ['fotoRelvado'] },
+      { id: 'v2', jogoId: 'j1', item: 'balnearios', estado: 'ok', fotos: [] },
+    ]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ verificacoes }))
+    const candidatoRelvado = candidatos.find((c) => c.id === 'v1')
+    expect(candidatoRelvado?.texto).toContain('Relva por cortar')
+    expect(candidatoRelvado?.fotos).toEqual(['fotoRelvado'])
+    expect(candidatos.some((c) => c.id === 'v2')).toBe(false)
+  })
+
+  it('campos obrigatórios da competição: só os já preenchidos, um por equipa quando ambito por-equipa', () => {
+    const valoresCampos: ValorCampo[] = [
+      { id: '1', jogoId: 'j1', campoId: 'diretor-imprensa', equipa: 'visitada', valor: true, nome: 'Ana Torres', estado: 'preenchido' },
+    ]
+    const contexto = contextoBase({
+      valoresCampos,
+      competicao: { id: 'liga-3-placard', camposObrigatorios: [{ campoRef: 'diretor-imprensa', momento: 'pos' }] },
+    })
+    const candidatos = candidatosInsercaoBoj(contexto)
+    const candidato = candidatos.find((c) => c.origem === 'campoCompeticao')
+    expect(candidato?.texto).toContain('Casa FC')
+    expect(candidato?.texto).toContain('Ana Torres')
+  })
+
+  it('campo tipo "feedback" (correu-com-texto): sempre candidato quando preenchido, mesmo com resposta positiva', () => {
+    const valoresCampos: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'como-correu-media', valor: { estado: 'bem', motivo: null }, estado: 'preenchido' }]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos }))
+    expect(candidatos.some((c) => c.texto.includes('Como correu media?'))).toBe(true)
+  })
+
+  it('campo "ocorreu-com-texto": só candidato quando "não ocorreu", nunca quando ocorreu normalmente', () => {
+    const ocorreu: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'acompanhar-media', valor: { estado: 'ocorreu', motivo: null }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: ocorreu })).some((c) => c.texto.includes('Acompanhar media'))).toBe(false)
+
+    const naoOcorreu: ValorCampo[] = [
+      { id: '1', jogoId: 'j1', campoId: 'acompanhar-media', valor: { estado: 'nao-ocorreu', motivo: 'Sem media presente' }, estado: 'preenchido' },
+    ]
+    const candidatos = candidatosInsercaoBoj(contextoBase({ valoresCampos: naoOcorreu }))
+    expect(candidatos.some((c) => c.texto.includes('Acompanhar media'))).toBe(true)
+  })
+
+  it('campo "entregue-com-texto": só candidato quando "não entregue"', () => {
+    const entregue: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'pedir-trofeu', valor: { estado: 'entregue', motivo: null }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: entregue })).some((c) => c.texto.includes('Pedir troféu'))).toBe(false)
+
+    const naoEntregue: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'pedir-trofeu', valor: { estado: 'nao-entregue', motivo: 'Sem troféu' }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: naoEntregue })).some((c) => c.texto.includes('Pedir troféu'))).toBe(true)
+  })
+
+  it('campo "enviado-com-texto": só candidato quando "não enviado"', () => {
+    const enviado: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'enviar-mensagem', valor: { estado: 'enviado', motivo: null }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: enviado })).some((c) => c.texto.includes('Enviar mensagem'))).toBe(false)
+
+    const naoEnviado: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'enviar-mensagem', valor: { estado: 'nao-enviado', motivo: 'Sem rede' }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: naoEnviado })).some((c) => c.texto.includes('Enviar mensagem'))).toBe(true)
+  })
+
+  it('campo "sim-nao-com-texto-se-nao": só candidato quando "não"', () => {
+    const sim: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'curiosidade', valor: { estado: 'sim', motivo: null }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: sim })).some((c) => c.texto.includes('Curiosidade'))).toBe(false)
+
+    const nao: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'curiosidade', valor: { estado: 'nao', motivo: 'Sem curiosidade' }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: nao })).some((c) => c.texto.includes('Curiosidade'))).toBe(true)
+  })
+
+  it('campo "sim-nao-mal-usado": só candidato quando "mal-usado"', () => {
+    const sim: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'marcador-eletrico', valor: { estado: 'sim', descricao: null }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: sim })).some((c) => c.texto.includes('Marcador elétrico'))).toBe(false)
+
+    const malUsado: ValorCampo[] = [{ id: '1', jogoId: 'j1', campoId: 'marcador-eletrico', valor: { estado: 'mal-usado', descricao: 'Números trocados' }, estado: 'preenchido' }]
+    expect(candidatosInsercaoBoj(contextoBase({ valoresCampos: malUsado })).some((c) => c.texto.includes('Marcador elétrico'))).toBe(true)
+  })
+
+  it('nunca inclui ocorrências nem eventos — só do RO/cabeçalho (decisão 2.1)', () => {
+    // candidatosInsercaoBoj nem recebe ocorrencias/eventos no ContextoGeracaoBoj — este teste
+    // documenta a garantia estrutural: nenhuma origem de candidato pode ser 'ocorrencia'/'evento'.
+    const candidatos = candidatosInsercaoBoj(contextoBase())
+    const origens = new Set(candidatos.map((c) => c.origem))
+    for (const origem of origens) {
+      expect(['registoBoj', 'pontoValidar', 'verificacao', 'campoCompeticao', 'feedback']).toContain(origem)
+    }
   })
 })

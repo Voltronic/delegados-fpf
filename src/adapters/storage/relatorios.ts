@@ -2,7 +2,6 @@ import { db } from './db'
 import {
   gerarBoj as gerarSeccoesEEstruturaBoj,
   gerarCabecalhoBoj,
-  gerarSeccoesBoj,
   textoCompletoBoj,
   candidatosInsercaoBoj,
   type ContextoGeracaoBoj,
@@ -95,8 +94,9 @@ export async function gerarBoj(jogoId: string): Promise<Relatorio | null> {
 
 /**
  * Volta a gerar só uma secção a partir dos dados atuais do jogo — as outras secções, já editadas
- * ou não, ficam tal como estavam. Sem efeito se o BOJ ainda não tiver sido gerado nenhuma vez
- * (nesse caso usar `gerarBoj`).
+ * ou não, ficam tal como estavam. Limpa `editadoManualmente` (mesmo que estivesse marcada) — a
+ * partir daqui volta a acompanhar os dados ao vivo (`obterBojAtualizado`), até o delegado voltar a
+ * editar à mão. Sem efeito se o BOJ ainda não tiver sido gerado nenhuma vez (nesse caso usar `gerarBoj`).
  */
 export async function regenerarSeccaoBoj(jogoId: string, seccaoId: string): Promise<void> {
   const relatorio = await obterRelatorio(jogoId, 'boj')
@@ -105,10 +105,12 @@ export async function regenerarSeccaoBoj(jogoId: string, seccaoId: string): Prom
   const [contexto, config] = await Promise.all([contextoGeracaoBoj(jogoId), configuracaoBoj()])
   if (!contexto || !config) return
 
-  const seccaoRegenerada = gerarSeccoesBoj(config, contexto).find((s) => s.id === seccaoId)
+  // `gerarSeccoesEEstruturaBoj` (não só `gerarSeccoesBoj`) para "Outros comentários" também poder
+  // ser regenerada — essa secção só existe na lista completa, nunca nas secções de folha do config.
+  const seccaoRegenerada = gerarSeccoesEEstruturaBoj(config, contexto).find((s) => s.id === seccaoId)
   if (!seccaoRegenerada) return
 
-  const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? seccaoRegenerada : s))
+  const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...seccaoRegenerada, editadoManualmente: false } : s))
   await db.relatorios.update(relatorio.id, {
     seccoes,
     textoEditado: reconstituirTextoEditado(relatorio.cabecalho, seccoes),
@@ -116,7 +118,12 @@ export async function regenerarSeccaoBoj(jogoId: string, seccaoId: string): Prom
   })
 }
 
-/** Edição manual de uma secção — texto sempre livre por cima da sugestão gerada; `escala` só se aplicável à secção (Condições do Relvado/Estádio, Preparação do jogo, Organização da imprensa). */
+/**
+ * Edição manual de uma secção — texto sempre livre por cima da sugestão gerada; `escala` só se
+ * aplicável à secção (Condições do Relvado/Estádio, Preparação do jogo, Organização da imprensa).
+ * Marca `editadoManualmente: true` — a partir daqui `obterBojAtualizado` deixa de sobrepor esta
+ * secção com dados mais recentes, nunca perder uma edição em silêncio.
+ */
 export async function atualizarSeccaoRelatorio(
   relatorioId: string,
   seccaoId: string,
@@ -125,7 +132,7 @@ export async function atualizarSeccaoRelatorio(
   const relatorio = await db.relatorios.get(relatorioId)
   if (!relatorio?.cabecalho || !relatorio.seccoes) return
 
-  const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...s, ...alteracao } : s))
+  const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...s, ...alteracao, editadoManualmente: true } : s))
   await db.relatorios.update(relatorioId, {
     seccoes,
     textoEditado: reconstituirTextoEditado(relatorio.cabecalho, seccoes),
@@ -148,4 +155,45 @@ export async function atualizarTextoCompleto(relatorioId: string, textoEditado: 
 export async function candidatosParaInserir(jogoId: string): Promise<CandidatoInsercao[]> {
   const contexto = await contextoGeracaoBoj(jogoId)
   return contexto ? candidatosInsercaoBoj(contexto) : []
+}
+
+export interface BojAtualizado {
+  id: string
+  registosUsadosIds: string[]
+  cabecalho: ValorCabecalhoRelatorio[]
+  seccoes: SeccaoTextoRelatorio[]
+  textoEditado: string
+}
+
+/**
+ * O BOJ já gerado, com as secções ainda não editadas manualmente sempre recalculadas a partir dos
+ * dados mais recentes do jogo — só as secções que o delegado já editou (ou inseriu algo à mão)
+ * ficam tal como ele as deixou. Sem isto, gerar o BOJ cedo (ex.: mesmo a seguir a criar o jogo) e
+ * só voltar a abri-lo mais tarde mostrava sempre a versão vazia do momento da geração, mesmo já
+ * havendo dados novos — pedido do utilizador, testado ao vivo. `null` quando o BOJ ainda não foi
+ * gerado nenhuma vez.
+ */
+export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado | null> {
+  const relatorio = await obterRelatorio(jogoId, 'boj')
+  if (!relatorio?.cabecalho || !relatorio.seccoes) return null
+
+  const [contexto, config] = await Promise.all([contextoGeracaoBoj(jogoId), configuracaoBoj()])
+  if (!contexto || !config) {
+    return { id: relatorio.id, registosUsadosIds: relatorio.registosUsadosIds ?? [], cabecalho: relatorio.cabecalho, seccoes: relatorio.seccoes, textoEditado: relatorio.textoEditado }
+  }
+
+  const cabecalho = gerarCabecalhoBoj(config, contexto)
+  const seccoesFrescas = gerarSeccoesEEstruturaBoj(config, contexto)
+  const seccoes = seccoesFrescas.map((fresca) => {
+    const guardada = relatorio.seccoes!.find((s) => s.id === fresca.id)
+    return guardada?.editadoManualmente ? guardada : fresca
+  })
+
+  return {
+    id: relatorio.id,
+    registosUsadosIds: relatorio.registosUsadosIds ?? [],
+    cabecalho,
+    seccoes,
+    textoEditado: reconstituirTextoEditado(cabecalho, seccoes),
+  }
 }

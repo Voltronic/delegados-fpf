@@ -215,6 +215,13 @@ export interface SeccaoTextoRelatorio {
   titulo: string
   escala?: 'excelente' | 'bom' | 'satisfatorio' | 'insatisfatorio'
   texto: string
+  /**
+   * `true` assim que o delegado edita esta secção à mão — a partir daí fica intocável por dados
+   * novos (nunca sobrescrever uma edição em silêncio); sem isto (ou depois de "Voltar a gerar esta
+   * secção"), o adaptador (`obterBojAtualizado`) mostra sempre a versão mais recente calculada a
+   * partir dos dados atuais do jogo, para não ficar presa ao momento em que o BOJ foi gerado.
+   */
+  editadoManualmente?: boolean
 }
 
 /** Um valor do cabeçalho de um `Relatorio` (Jogo, N.º, Estádio, Delegados, Resultado, ...) — sempre texto simples, sem escala. */

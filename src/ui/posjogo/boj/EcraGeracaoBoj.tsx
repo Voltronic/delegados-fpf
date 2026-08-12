@@ -6,7 +6,7 @@ import {
   regenerarSeccaoBoj,
   atualizarSeccaoRelatorio,
   marcarRegistoUsado,
-  obterRelatorio,
+  obterBojAtualizado,
   candidatosParaInserir,
 } from '@/adapters/storage/relatorios'
 import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from '@/domain/boletim'
@@ -40,7 +40,9 @@ const ROTULOS_ORIGEM: Record<OrigemCandidatoInsercao, string> = {
 }
 
 export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
-  const relatorio = useLiveQuery(() => obterRelatorio(jogoId, 'boj'), [jogoId])
+  // Secções ainda não editadas à mão vêm sempre recalculadas a partir dos dados atuais do jogo —
+  // nunca presas ao momento em que o BOJ foi gerado (ver `obterBojAtualizado`).
+  const relatorio = useLiveQuery(() => obterBojAtualizado(jogoId), [jogoId])
   const candidatos = useLiveQuery(() => candidatosParaInserir(jogoId), [jogoId])
   const idsFotos = [...new Set((candidatos ?? []).flatMap((c) => c.fotos))]
   const fotos = useLiveQuery(() => db.fotos.where('id').anyOf(idsFotos.length > 0 ? idsFotos : ['__nenhuma__']).toArray(), [idsFotos.join(',')])
@@ -72,7 +74,7 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
     setAGerar(false)
   }
 
-  if (!relatorio || !relatorio.seccoes || relatorio.seccoes.length === 0) {
+  if (!relatorio || relatorio.seccoes.length === 0) {
     return (
       <div className="bg-background fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-6 text-center">
         <Sparkles className="text-muted-foreground size-10" />

@@ -17,7 +17,7 @@ import { valorTemConteudo, resumoValorCampo, resolverCampo, TIPOS_COM_BOTOES } f
 import type { Desporto } from './desporto'
 import { aplicavelACompeticao } from './desporto'
 import { avaliarCondicao } from './condicaoJogo'
-import { formatarAssistencia, formatarDataHora } from './formatacao'
+import { formatarAssistencia, formatarData, formatarHora } from './formatacao'
 import { preencherModelo } from './preencherModelo'
 import {
   seccoesFolha,
@@ -72,8 +72,9 @@ function valorCabecalho(id: string, contexto: ContextoGeracaoBoj): string {
     case 'numero-jogo':
       return jogo.numero
     case 'hora-jogo':
+      return formatarHora(jogo.dataHora)
     case 'data-jogo':
-      return formatarDataHora(jogo.dataHora)
+      return formatarData(jogo.dataHora)
     case 'estadio':
       return jogo.estadio
     case 'delegados':

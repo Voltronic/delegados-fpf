@@ -100,3 +100,19 @@ export function formatarDataHora(iso: string): string {
     minute: '2-digit',
   }).format(data)
 }
+
+/** Só a data, sem hora — usado no cabeçalho do BOJ ("Data do jogo"), separado de "Hora do Jogo" (`formatarHora`). */
+export function formatarData(iso: string): string {
+  if (!iso) return ''
+  const data = new Date(iso)
+  if (Number.isNaN(data.getTime())) return iso
+  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(data)
+}
+
+/** Só a hora, sem data — usado no cabeçalho do BOJ ("Hora do Jogo"), separado de "Data do jogo" (`formatarData`). */
+export function formatarHora(iso: string): string {
+  if (!iso) return ''
+  const data = new Date(iso)
+  if (Number.isNaN(data.getTime())) return iso
+  return new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit' }).format(data)
+}

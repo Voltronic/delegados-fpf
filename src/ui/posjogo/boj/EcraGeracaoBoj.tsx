@@ -10,7 +10,7 @@ import {
   candidatosParaInserir,
 } from '@/adapters/storage/relatorios'
 import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from '@/domain/boletim'
-import type { SeccaoTextoRelatorio } from '@/domain/jogo'
+import type { SeccaoTextoRelatorio, ValorCabecalhoRelatorio } from '@/domain/jogo'
 import type { CandidatoInsercao, OrigemCandidatoInsercao } from '@/domain/geracaoBoj'
 import { nomeFoto, formatarAssuntoEmail } from '@/domain/formatacao'
 import { enviarPorEmail, envioEmailDisponivel } from '@/adapters/nativo/email'
@@ -150,6 +150,8 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
         </span>
       </div>
 
+      <CabecalhoResumo cabecalho={relatorio.cabecalho} />
+
       <DndContext
         sensors={sensores}
         onDragStart={(e) => setCandidatoArrastado(candidatosPorInserir.find((c) => c.id === e.active.id) ?? null)}
@@ -196,6 +198,29 @@ export function EcraGeracaoBoj({ jogoId, onFechar }: EcraGeracaoBojProps) {
           <ChevronRight className="size-5" />
         </Button>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Resumo fixo do cabeçalho do BOJ (jogo, n.º, estádio, data, delegados…) — sempre visível por cima
+ * de qualquer passo do wizard, incluindo a Revisão final. Sem isto, esta informação só existia
+ * escondida dentro do texto completo (copiar/email), nunca à vista do delegado durante a edição —
+ * reportado ao vivo: "quando crio um jogo já tem competição, equipas etc. e nem isso está nas
+ * informações gerais". Só computado a partir do `Jogo` (nunca editável aqui — corrigir data/estádio
+ * é sempre no próprio jogo), por isso sem os mesmos campos vazios não aparecem (ex.: Resultado em
+ * futsal/praia, que não regista eventos).
+ */
+function CabecalhoResumo({ cabecalho }: { cabecalho: ValorCabecalhoRelatorio[] }) {
+  const comValor = cabecalho.filter((c) => c.valor.trim() !== '')
+  if (comValor.length === 0) return null
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-6 py-2 text-xs">
+      {comValor.map((c) => (
+        <span key={c.id}>
+          <span className="text-foreground font-medium">{c.etiqueta}:</span> {c.valor}
+        </span>
+      ))}
     </div>
   )
 }

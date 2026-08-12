@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { correspondePesquisa, formatarAssuntoEmail, formatarMomentoOcorrencia, formatarNumeroJogoInput } from './formatacao'
+import { correspondePesquisa, formatarAssuntoEmail, formatarData, formatarHora, formatarMomentoOcorrencia, formatarNumeroJogoInput } from './formatacao'
 
 describe('formatarNumeroJogoInput', () => {
   it('insere os pontos nas posições certas (3-2-3-1) à medida que se escreve', () => {
@@ -22,6 +22,18 @@ describe('formatarNumeroJogoInput', () => {
 
   it('string vazia dá string vazia', () => {
     expect(formatarNumeroJogoInput('')).toBe('')
+  })
+})
+
+describe('formatarData / formatarHora', () => {
+  it('separam data e hora — nunca a mesma string duplicada nos dois (cabeçalho do BOJ)', () => {
+    expect(formatarData('2026-08-15T18:30:00.000Z')).toBe('15/08/2026')
+    expect(formatarHora('2026-08-15T18:30:00.000Z')).toBe('19:30')
+  })
+
+  it('string vazia dá string vazia nos dois', () => {
+    expect(formatarData('')).toBe('')
+    expect(formatarHora('')).toBe('')
   })
 })
 

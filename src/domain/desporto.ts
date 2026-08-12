@@ -34,6 +34,14 @@ export interface ItemVerificacao {
    * não há "indeterminado" nenhum aqui.
    */
   competicoes?: string[]
+  /**
+   * Papel semântico do item, desporto-agnóstico — o id do item de verificação da superfície de
+   * jogo varia por desporto (`relvado` no futebol, `pavimento` no futsal, `areia` no futebol de
+   * praia), mas o BOJ (`domain/geracaoBoj.ts`) precisa de encontrar "a verificação da superfície"
+   * sem nunca ramificar por desporto (regra 4 do `CLAUDE.md`) — por isso procura por este papel,
+   * nunca por um id fixo.
+   */
+  papel?: 'superficie-jogo'
 }
 
 /** `item.etiqueta`, trocada pela `etiquetaAlternativa` quando a condição resolver "sim". */

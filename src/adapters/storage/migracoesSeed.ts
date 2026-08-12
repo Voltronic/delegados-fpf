@@ -1,6 +1,7 @@
 import { db } from './db'
 import type { ItemVerificacao } from '@/domain/desporto'
 import { atribuirIdsBullets } from '@/domain/guiao'
+import bojSeed from '../../../seed/boletim-organizacao-jogo.json'
 
 interface MigracaoSeed {
   id: string
@@ -834,6 +835,58 @@ const MIGRACOES: MigracaoSeed[] = [
       const fazer = await db.campos.get('fazer-enviar-lineup-final')
       if (fazer && fazer.assuntoEmail === 'Lineup Final') {
         await db.campos.update('fazer-enviar-lineup-final', { assuntoEmail: 'LINEUP FINAL' })
+      }
+    },
+  },
+  {
+    // F4 — motor de geração do BOJ: `dadosFicheiro` da configuração `boletim-organizacao-jogo`
+    // troca de forma por inteiro (definições de campo inline → referências `campoId` à biblioteca
+    // partilhada, `alimentadoPor`/`origem` formalizados, ver `domain/boletim.ts`). Nunca editável
+    // por UI até agora (só `frasesModelo`/`fragmentos` o são, `EditorConfiguracaoRelatorio.tsx`) —
+    // por isso sobrescrita incondicional, mesmo padrão já usado para outros campos não expostos em
+    // Configuração (ex.: `emailDestino`, ponto 176).
+    id: '2026-08-12-boj-dadosficheiro-v2',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
+    },
+  },
+  {
+    // "1.ª linha de publicidade" e "Elementos da comunicação social" já estavam semeados como
+    // campos órfãos (definidos na biblioteca, nunca referenciados por nenhum guião nem
+    // competição) — passam a `universal: true` para servirem de fonte ao BOJ ("Publicidade das
+    // competições" e "Organização da imprensa", decisões 1/3 do plano). Nenhum dos dois campos é
+    // editável pelo utilizador (sem UI própria para `universal`/`momento` em Configuração >
+    // Campos), por isso troca sempre, sem a cautela de "só se ainda for o valor antigo".
+    id: '2026-08-12-ativa-campos-orfaos-boj',
+    aplicar: async () => {
+      const publicidade = await db.campos.get('primeira-linha-publicidade')
+      if (publicidade && !publicidade.universal) {
+        await db.campos.update('primeira-linha-publicidade', { universal: true, momento: 'pos' })
+      }
+
+      const elementosComunicacao = await db.campos.get('elementos-comunicacao-social')
+      if (elementosComunicacao && !elementosComunicacao.universal) {
+        await db.campos.update('elementos-comunicacao-social', { universal: true, momento: 'pos' })
+      }
+    },
+  },
+  {
+    // `ItemVerificacao.papel: 'superficie-jogo'` (novo) marca, sem ramificar por desporto (regra 4
+    // do `CLAUDE.md`), qual item do catálogo de verificações é "a superfície de jogo" em cada
+    // desporto — `relvado` no futebol, `pavimento` no futsal, `areia` no futebol de praia — para o
+    // BOJ ("Condições do Relvado/Piso", decisão 2) o encontrar sem um id fixo. Edição de linhas já
+    // existentes em `db.desportos` (catalogoVerificacoes), mesmo padrão de sempre (ex.: ponto
+    // "peanha-bandeirolas").
+    id: '2026-08-12-papel-superficie-jogo',
+    aplicar: async () => {
+      const porDesporto: Record<string, string> = { futebol: 'relvado', futsal: 'pavimento', 'futebol-praia': 'areia' }
+      for (const [desportoId, itemId] of Object.entries(porDesporto)) {
+        const desporto = await db.desportos.get(desportoId)
+        const item = desporto?.catalogoVerificacoes.find((i) => i.id === itemId)
+        if (desporto && item && item.papel !== 'superficie-jogo') {
+          item.papel = 'superficie-jogo'
+          await db.desportos.update(desportoId, { catalogoVerificacoes: desporto.catalogoVerificacoes })
+        }
       }
     },
   },

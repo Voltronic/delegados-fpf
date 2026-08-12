@@ -187,8 +187,30 @@ function verificacoesSuperficieJogo(contexto: ContextoGeracaoBoj): Verificacao[]
   return contexto.verificacoes.filter((v) => v.item === itemSuperficie.id)
 }
 
-function gerarSeccaoAgregada(seccao: SeccaoAgregada, contexto: ContextoGeracaoBoj): SeccaoTextoRelatorio {
-  const idsSuperficie = new Set(verificacoesSuperficieJogo(contexto).map((v) => v.id))
+/**
+ * Ids de `Verificacao` já reclamados por alguma secção específica (superfície de jogo ou
+ * `verificacoesPorItens`) em QUALQUER secção do config — calculado uma vez para o config inteiro,
+ * não por secção, para "verificacoesRestantes" (Condições do Estádio/Pavilhão) nunca duplicar uma
+ * verificação já mostrada noutra secção mais específica (ex.: marcas concorrentes, publicidade das
+ * competições, ambas em Organização Comercial).
+ */
+function idsVerificacaoReclamados(config: ConfiguracaoBoj, contexto: ContextoGeracaoBoj): Set<string> {
+  const ids = new Set<string>()
+  for (const seccao of seccoesFolha(config)) {
+    if (seccao.tipo !== 'agregada') continue
+    for (const origem of seccao.alimentadoPor) {
+      if (origem.tipo === 'verificacaoPorPapel') {
+        verificacoesSuperficieJogo(contexto).forEach((v) => ids.add(v.id))
+      }
+      if (origem.tipo === 'verificacoesPorItens') {
+        contexto.verificacoes.filter((v) => origem.itens.includes(v.item)).forEach((v) => ids.add(v.id))
+      }
+    }
+  }
+  return ids
+}
+
+function gerarSeccaoAgregada(seccao: SeccaoAgregada, contexto: ContextoGeracaoBoj, idsReclamados: Set<string>): SeccaoTextoRelatorio {
   const linhas: string[] = []
   let piorEscala: EscalaQualitativa | undefined
 
@@ -198,7 +220,7 @@ function gerarSeccaoAgregada(seccao: SeccaoAgregada, contexto: ContextoGeracaoBo
   }
 
   for (const origem of seccao.alimentadoPor) {
-    linhas.push(...linhasOrigemAgregada(origem, contexto, idsSuperficie, considerarEscala))
+    linhas.push(...linhasOrigemAgregada(origem, contexto, idsReclamados, considerarEscala))
   }
 
   return { id: seccao.id, titulo: seccao.titulo, escala: piorEscala ?? 'excelente', texto: linhas.join('\n') }
@@ -207,14 +229,17 @@ function gerarSeccaoAgregada(seccao: SeccaoAgregada, contexto: ContextoGeracaoBo
 function linhasOrigemAgregada(
   origem: OrigemAgregadaBoj,
   contexto: ContextoGeracaoBoj,
-  idsSuperficie: Set<string>,
+  idsReclamados: Set<string>,
   considerarEscala: (e: EscalaQualitativa) => void,
 ): string[] {
   if (origem.tipo === 'verificacaoPorPapel') {
     return verificacoesSuperficieJogo(contexto).flatMap((v) => linhaVerificacao(v, contexto, considerarEscala))
   }
+  if (origem.tipo === 'verificacoesPorItens') {
+    return contexto.verificacoes.filter((v) => origem.itens.includes(v.item)).flatMap((v) => linhaVerificacao(v, contexto, considerarEscala))
+  }
   if (origem.tipo === 'verificacoesRestantes') {
-    return contexto.verificacoes.filter((v) => !idsSuperficie.has(v.id)).flatMap((v) => linhaVerificacao(v, contexto, considerarEscala))
+    return contexto.verificacoes.filter((v) => !idsReclamados.has(v.id)).flatMap((v) => linhaVerificacao(v, contexto, considerarEscala))
   }
   if (origem.tipo === 'pontosValidar') {
     return contexto.pontosValidar
@@ -281,7 +306,10 @@ function gerarSeccaoTextoLivre(seccao: SeccaoTextoLivre, contexto: ContextoGerac
 }
 
 export function gerarSeccoesBoj(config: ConfiguracaoBoj, contexto: ContextoGeracaoBoj): SeccaoTextoRelatorio[] {
-  return seccoesFolha(config).map((seccao) => (seccao.tipo === 'agregada' ? gerarSeccaoAgregada(seccao, contexto) : gerarSeccaoTextoLivre(seccao, contexto)))
+  const idsReclamados = idsVerificacaoReclamados(config, contexto)
+  return seccoesFolha(config).map((seccao) =>
+    seccao.tipo === 'agregada' ? gerarSeccaoAgregada(seccao, contexto, idsReclamados) : gerarSeccaoTextoLivre(seccao, contexto),
+  )
 }
 
 // ---------------------------------------------------------------------------

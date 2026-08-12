@@ -34,12 +34,13 @@ const CAMPOS: Campo[] = [
 
 const ITEM_RELVADO: ItemVerificacao = { id: 'relvado', etiqueta: 'Relvado e marcações', papel: 'superficie-jogo' }
 const ITEM_BALNEARIOS: ItemVerificacao = { id: 'balnearios', etiqueta: 'Balneários' }
+const ITEM_MARCAS_TUNEL: ItemVerificacao = { id: 'marcas-tunel', etiqueta: 'Marcas concorrentes — Túnel' }
 
 function contextoBase(overrides: Partial<ContextoGeracaoBoj> = {}): ContextoGeracaoBoj {
   return {
     jogo: { numero: '123', dataHora: '2026-08-15T18:00:00.000Z', estadio: 'Estádio Municipal' },
     competicao: { id: 'liga-3-placard', nome: 'Liga 3 Placard', camposObrigatorios: [] },
-    desporto: { registaEventos: true, catalogoVerificacoes: [ITEM_RELVADO, ITEM_BALNEARIOS] },
+    desporto: { registaEventos: true, catalogoVerificacoes: [ITEM_RELVADO, ITEM_BALNEARIOS, ITEM_MARCAS_TUNEL] },
     bibliotecaCampos: CAMPOS,
     valoresCampos: [],
     condicoesJogo: [],
@@ -82,6 +83,12 @@ const CONFIG: ConfiguracaoBoj = {
       id: 'condicoes-estadio',
       titulo: 'Condições do Estádio/Pavilhão',
       alimentadoPor: [{ tipo: 'verificacoesRestantes' }],
+    },
+    {
+      tipo: 'agregada',
+      id: 'marcas-concorrentes',
+      titulo: 'Presença de marcas concorrentes',
+      alimentadoPor: [{ tipo: 'verificacoesPorItens', itens: ['marcas-tunel'] }],
     },
     {
       tipo: 'subseccoes',
@@ -233,6 +240,26 @@ describe('gerarSeccoesBoj — secção "agregada" (decisão 2)', () => {
     const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
     expect(seccoes.find((s) => s.id === 'condicoes-estadio')!.texto).toContain('Sem água quente')
     expect(seccoes.find((s) => s.id === 'condicoes-estadio')!.texto).not.toContain('Relva')
+  })
+
+  it('"verificacoesPorItens": agrega só os itens listados, com anomalia a entrar no texto', () => {
+    const verificacoes: Verificacao[] = [{ id: 'v1', jogoId: 'j1', item: 'marcas-tunel', estado: 'anomalia', nota: 'Marca da Coca-Cola no túnel', fotos: [] }]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
+    const marcas = seccoes.find((s) => s.id === 'marcas-concorrentes')!
+    expect(marcas.escala).toBe('insatisfatorio')
+    expect(marcas.texto).toContain('Marca da Coca-Cola no túnel')
+  })
+
+  it('"verificacoesPorItens": um item reclamado por esta secção nunca duplica em "verificacoesRestantes"', () => {
+    const verificacoes: Verificacao[] = [
+      { id: 'v1', jogoId: 'j1', item: 'marcas-tunel', estado: 'anomalia', nota: 'Marca concorrente', fotos: [] },
+      { id: 'v2', jogoId: 'j1', item: 'balnearios', estado: 'anomalia', nota: 'Sem água quente', fotos: [] },
+    ]
+    const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ verificacoes }))
+    expect(seccoes.find((s) => s.id === 'marcas-concorrentes')!.texto).toContain('Marca concorrente')
+    const estadio = seccoes.find((s) => s.id === 'condicoes-estadio')!.texto
+    expect(estadio).toContain('Sem água quente')
+    expect(estadio).not.toContain('Marca concorrente')
   })
 
   it('pontosValidar por resolver entram na secção do relvado, com o desfecho', () => {
@@ -407,7 +434,7 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
       if (seccao.tipo === 'texto-livre') (seccao.camposReferenciados ?? []).forEach((id) => idsReferenciados.add(id))
       if (seccao.tipo === 'subseccoes') {
         for (const sub of seccao.subseccoes) {
-          (sub.camposReferenciados ?? []).forEach((id) => idsReferenciados.add(id))
+          if (sub.tipo === 'texto-livre') (sub.camposReferenciados ?? []).forEach((id) => idsReferenciados.add(id))
         }
       }
     }
@@ -417,6 +444,27 @@ describe('integração com o seed real (seed/boletim-organizacao-jogo.json + see
 
     const emFalta = [...idsReferenciados].filter((id) => !idsBiblioteca.has(id))
     expect(emFalta).toEqual([])
+  })
+
+  it('todos os ids de verificacoesPorItens existem no catálogo de verificações de cada desporto', () => {
+    const idsReferenciados = new Set<string>()
+    function coletar(seccoes: typeof configReal.seccoes) {
+      for (const seccao of seccoes) {
+        if (seccao.tipo === 'subseccoes') coletar(seccao.subseccoes as typeof configReal.seccoes)
+        if (seccao.tipo === 'agregada') {
+          for (const origem of seccao.alimentadoPor) {
+            if (origem.tipo === 'verificacoesPorItens') origem.itens.forEach((id) => idsReferenciados.add(id))
+          }
+        }
+      }
+    }
+    coletar(configReal.seccoes)
+
+    for (const desporto of desportosReal) {
+      const idsCatalogo = new Set(desporto.catalogoVerificacoes.map((i) => i.id))
+      const emFalta = [...idsReferenciados].filter((id) => !idsCatalogo.has(id))
+      expect(emFalta, `desporto "${desporto.id}"`).toEqual([])
+    }
   })
 
   it('gera o BOJ completo, sem rebentar, a partir de um jogo vazio (nada preenchido)', () => {

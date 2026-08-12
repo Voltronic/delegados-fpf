@@ -25,11 +25,15 @@ export interface CabecalhoBoj {
  * desporto). `verificacoesRestantes` agrega todas as verificações do jogo NÃO reclamadas por
  * nenhuma secção `verificacaoPorPapel` (usado por "Condições do Estádio/Pavilhão" — tudo o resto
  * além da superfície de jogo). `pontosValidar`/`registosBoj` agregam todos os registos do jogo
- * desse tipo, sem filtro nenhum — a secção existe precisamente para os juntar.
+ * desse tipo, sem filtro nenhum — a secção existe precisamente para os juntar. `verificacoesPorItens`
+ * agrega só os itens do catálogo com esses ids exatos (ex.: "Organização Comercial" — marcas
+ * concorrentes, publicidade das competições — verificados na vistoria, não uma pergunta à parte);
+ * esses itens ficam também excluídos de `verificacoesRestantes`, tal como os de `superficie-jogo`.
  */
 export type OrigemAgregadaBoj =
   | { tipo: 'verificacaoPorPapel'; papel: 'superficie-jogo' }
   | { tipo: 'verificacoesRestantes' }
+  | { tipo: 'verificacoesPorItens'; itens: string[] }
   | { tipo: 'pontosValidar' }
   | { tipo: 'registosBoj' }
 
@@ -71,7 +75,7 @@ export interface SeccaoComSubseccoes {
   tipo: 'subseccoes'
   id: string
   titulo: string
-  subseccoes: SeccaoTextoLivre[]
+  subseccoes: (SeccaoTextoLivre | SeccaoAgregada)[]
 }
 
 export type SeccaoBoj = SeccaoAgregada | SeccaoComSubseccoes | SeccaoTextoLivre

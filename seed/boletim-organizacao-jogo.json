@@ -4,7 +4,7 @@
   "notas": {
     "destino": "Plataforma SCORE. A app produz texto por secção, com botão de copiar individual.",
     "respostaDireta": "Nenhuma secção do BOJ tem Campo/pendente próprio — tudo se responde diretamente no wizard de geração. `camposReferenciados` só compõe uma sugestão de arranque a partir de dados genuinamente já recolhidos noutro sítio da app (guião, procedimentos existentes); o wizard oferece também um painel de candidatos a inserir (registos do BOJ, pontos a validar, campos obrigatórios da competição, feedback negativo de qualquer parte da app) — ver `candidatosInsercaoBoj` em `domain/geracaoBoj.ts`.",
-    "origemDados": "Condições do relvado/piso e do estádio/pavilhão são calculadas a partir das verificações, pontos a validar e registos do BOJ — nunca um Campo próprio.",
+    "origemDados": "Condições do relvado/piso e do estádio/pavilhão, marcas concorrentes e publicidade das competições são calculadas a partir das verificações (vistoria pré-jogo), pontos a validar e registos do BOJ — nunca um Campo/pergunta próprio.",
     "equipaVisitada": "Preparação do jogo e Organização da imprensa são avaliadas apenas para a equipa visitada.",
     "rascunho": "Wiring campoId/subCampo é um primeiro rascunho — os blocos 'ativacoes' e 'presencas-comunicacao' ficam 'manual' por agora (agregação de confirmacoesAcoes por atividade/equipa, por construir); os restantes 'manual' (vistoria, zona-mista, debriefing) são-no por desenho, não por lacuna — PLANO.md secção 7."
   },
@@ -84,16 +84,26 @@
       "titulo": "Organização Comercial",
       "subseccoes": [
         {
-          "tipo": "texto-livre",
+          "tipo": "agregada",
           "id": "marcas-concorrentes",
           "titulo": "Presença de marcas concorrentes com as marcas dos patrocinadores",
-          "camposReferenciados": ["marcas-tunel", "marcas-bancos-suplentes", "marcas-primeira-linha-bancadas", "marcas-segunda-linha-bancadas"]
+          "alimentadoPor": [
+            {
+              "tipo": "verificacoesPorItens",
+              "itens": ["marcas-tunel", "marcas-bancos-suplentes", "marcas-1a-linha-bancadas", "marcas-2a-linha-bancadas"]
+            }
+          ]
         },
         {
-          "tipo": "texto-livre",
+          "tipo": "agregada",
           "id": "publicidade-competicoes",
           "titulo": "Publicidade das competições",
-          "camposReferenciados": ["primeira-linha-publicidade", "publicidade-flash", "publicidade-conferencia-imprensa", "publicidade-zona-mista"]
+          "alimentadoPor": [
+            {
+              "tipo": "verificacoesPorItens",
+              "itens": ["publicidade-1a-linha", "publicidade-flash", "publicidade-conferencia-imprensa", "publicidade-zona-mista"]
+            }
+          ]
         }
       ]
     },

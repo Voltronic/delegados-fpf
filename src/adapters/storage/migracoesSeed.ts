@@ -1104,6 +1104,56 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
     },
   },
+  {
+    // Esclarecimento do utilizador sobre "Presença de marcas concorrentes"/"Publicidade das
+    // competições" (ponto 201): "todos estes campos nao sao procedimentos, sao verificações que
+    // depois acabam por dar resposta aos campos do boj" — os 7 `Campo`s universais que eu tinha
+    // criado (marcas-tunel, marcas-bancos-suplentes, marcas-primeira-linha-bancadas,
+    // marcas-segunda-linha-bancadas, publicidade-flash, publicidade-conferencia-imprensa,
+    // publicidade-zona-mista) passam a itens de `catalogoVerificacoes` (vistoria pré-jogo, ok/
+    // anomalia/na — mesmo mecanismo do Relvado/Balneários), nunca uma pergunta Sim/Não à parte. As
+    // duas secções do BOJ passam de `texto-livre` a `agregada` (`verificacoesPorItens`, novo
+    // `OrigemAgregadaBoj`), a par de "Condições do Relvado/Estádio". `db.desportos` ganha os 7 itens
+    // novos em cada um dos três desportos (mesmo id/etiqueta, ao estilo de `publicidade-1a-linha`,
+    // já assim replicado); os 7 `Campo`s são apagados de vez (`db.campos`/`db.valoresCampos`, mesmo
+    // padrão do ponto 189).
+    id: '2026-08-12-marcas-publicidade-viram-verificacoes',
+    aplicar: async () => {
+      const novosItens: ItemVerificacao[] = [
+        { id: 'marcas-tunel', etiqueta: 'Marcas concorrentes — Túnel' },
+        { id: 'marcas-bancos-suplentes', etiqueta: 'Marcas concorrentes — Bancos de suplentes' },
+        { id: 'marcas-1a-linha-bancadas', etiqueta: 'Marcas concorrentes — 1.ª linha ou muro de bancadas' },
+        { id: 'marcas-2a-linha-bancadas', etiqueta: 'Marcas concorrentes — 2.ª linha ou muro de bancadas' },
+        { id: 'publicidade-flash', etiqueta: 'Publicidade das competições — Flash' },
+        { id: 'publicidade-conferencia-imprensa', etiqueta: 'Publicidade das competições — Conferência de Imprensa' },
+        { id: 'publicidade-zona-mista', etiqueta: 'Publicidade das competições — Zona mista' },
+      ]
+      for (const desportoId of ['futebol', 'futsal', 'futebol-praia']) {
+        const desporto = await db.desportos.get(desportoId)
+        if (!desporto) continue
+        const idsExistentes = new Set(desporto.catalogoVerificacoes.map((i) => i.id))
+        const emFalta = novosItens.filter((i) => !idsExistentes.has(i.id))
+        if (emFalta.length === 0) continue
+        await db.desportos.update(desportoId, { catalogoVerificacoes: [...desporto.catalogoVerificacoes, ...emFalta] })
+      }
+
+      const idsRemovidos = [
+        'marcas-tunel',
+        'marcas-bancos-suplentes',
+        'marcas-primeira-linha-bancadas',
+        'marcas-segunda-linha-bancadas',
+        'publicidade-flash',
+        'publicidade-conferencia-imprensa',
+        'publicidade-zona-mista',
+      ]
+      await db.transaction('rw', [db.campos, db.valoresCampos], async () => {
+        await db.valoresCampos.filter((v) => idsRemovidos.includes(v.campoId)).delete()
+        await db.campos.bulkDelete(idsRemovidos)
+      })
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: bojSeed })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

@@ -1005,6 +1005,58 @@ const MIGRACOES: MigracaoSeed[] = [
       }
     },
   },
+  {
+    // Desfeita a migração anterior: o utilizador esclareceu que "Requisitos médicos mínimos",
+    // "Entidade" e "N.º de elementos" têm de ser sempre respondidos no BOJ — Sim/Não, entidade e
+    // número, mesmo quando a emergência médica é pelas equipas médicas dos clubes (nesse caso só
+    // não há requisito MÍNIMO a cumprir, mas a pergunta em si continua a fazer sentido, não
+    // desaparece). Nunca editar a migração anterior — corrige aqui, ao estilo "desfazer".
+    id: '2026-08-12-desfazer-condicao-requisitos-medicos-minimos',
+    aplicar: async () => {
+      const campo = await db.campos.get('requisitos-medicos-minimos')
+      if (campo?.condicao) {
+        await db.campos.update('requisitos-medicos-minimos', { condicao: undefined })
+      }
+    },
+  },
+  {
+    // Mesmo esclarecimento aplicado a "Entidade"/"N.º de elementos" (`em-entidade`/`em-num-elementos`)
+    // — referenciados com `condicao: emergencia-externa/sim` em cada guião (não são `universal`,
+    // só existem lá dentro). Corrige o molde (`db.guioes`, novos jogos) e também os jogos já
+    // criados (`Jogo.guiaoCongelado`, cópia congelada na criação — sem isto a correção nunca
+    // chegava a jogos já existentes, mesmo depois de corrigir o molde). Seguro tocar em jogos já
+    // criados aqui: só torna um campo sempre visível que antes podia estar escondido, nunca apaga
+    // uma resposta já dada.
+    id: '2026-08-12-entidade-elementos-emergencia-sempre-pedidos',
+    aplicar: async () => {
+      function removerCondicaoEmergencia(slides: { campos: { campoRef: string; condicao?: unknown }[] }[]): boolean {
+        let alterado = false
+        for (const slide of slides) {
+          for (const ref of slide.campos) {
+            if ((ref.campoRef === 'em-entidade' || ref.campoRef === 'em-num-elementos') && ref.condicao) {
+              ref.condicao = undefined
+              alterado = true
+            }
+          }
+        }
+        return alterado
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && removerCondicaoEmergencia(guiao.slides)) {
+          await db.guioes.update(guiaoId, { slides: guiao.slides })
+        }
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (removerCondicaoEmergencia(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+        }
+      }
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

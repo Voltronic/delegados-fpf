@@ -485,8 +485,7 @@
       "tipo": "sim-nao",
       "momento": "pre",
       "universal": true,
-      "ordem": 1.1,
-      "condicao": { "id": "emergencia-externa", "quando": "sim" }
+      "ordem": 1.1
     },
     {
       "id": "marcas-tunel",

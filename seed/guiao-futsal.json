@@ -287,18 +287,10 @@
           "obrigatorio": true
         },
         {
-          "campoRef": "em-entidade",
-          "condicao": {
-            "id": "emergencia-externa",
-            "quando": "sim"
-          }
+          "campoRef": "em-entidade"
         },
         {
-          "campoRef": "em-num-elementos",
-          "condicao": {
-            "id": "emergencia-externa",
-            "quando": "sim"
-          }
+          "campoRef": "em-num-elementos"
         },
         {
           "campoRef": "em-localizacao",

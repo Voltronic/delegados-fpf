@@ -23,11 +23,15 @@ function estadoSimNao(valor: ValorCampo['valor']): 'sim' | 'nao' | null {
  * Uma resposta `'preenchido'` a um dos `CAMPOS_REUTILIZAVEIS_POR_EQUIPA` atualiza também a ficha da
  * Equipa correspondente (`valoresPerfilEquipa`) — sem isto, o único sítio a preencher essa ficha
  * era o ecrã de Configuração dedicado, nunca um jogo real (pedido/reportado pelo utilizador: "cliquei
- * em presente mas não me aparece já pré-configurado o nome... não era suposto?"). Nunca sincroniza
- * a partir de `'sugerido'` (evitava um ciclo: a sugestão reescrevia-se a si própria) nem de outros
- * estados incompletos.
+ * em presente mas não me aparece já pré-configurado o nome... não era suposto?", depois confirmado
+ * como regra geral: "tudo o que for feito nos jogos reais... deve atualizar automaticamente a ficha
+ * da equipa"). Nunca sincroniza a partir de `'sugerido'` (evitava um ciclo: a sugestão reescrevia-se
+ * a si própria) nem de outros estados incompletos. Exportada porque `definirValorCampo` (abaixo,
+ * cobre todo o preenchimento ao vivo — Pendentes, Reunião, Condições) e `importarPacoteJogo`
+ * (`adapters/ficheiros/dfpf.ts`, um jogo recebido de outro dispositivo é também um "jogo real")
+ * chamam-na da mesma forma.
  */
-async function sincronizarPerfilEquipa(
+export async function sincronizarPerfilEquipa(
   jogoId: string,
   campoId: string,
   valor: ValorCampo['valor'],

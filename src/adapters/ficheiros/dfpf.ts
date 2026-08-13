@@ -4,6 +4,7 @@ import { App } from '@capacitor/app'
 import type { PluginListenerHandle } from '@capacitor/core'
 import { db } from '@/adapters/storage/db'
 import { encontrarOuCriarClube, encontrarOuCriarEquipa } from '@/adapters/storage/jogos'
+import { sincronizarPerfilEquipa } from '@/adapters/storage/valoresCampos'
 import { VERSAO_ESQUEMA_ATUAL, compararVersaoEsquema } from '@/domain/versaoEsquema'
 import type {
   Anexo,
@@ -231,4 +232,13 @@ export async function importarPacoteJogo(pacote: PacoteJogo): Promise<void> {
       ])
     },
   )
+
+  // Um jogo recebido de outro dispositivo é também um "jogo real" — as respostas já preenchidas
+  // aos campos reutilizáveis atualizam a ficha da equipa da mesma forma que atualizariam se
+  // tivessem sido respondidas aqui (`sincronizarPerfilEquipa`, mesma função usada por
+  // `definirValorCampo`). Fora da transação de cima: lê/escreve tabelas (`db.campos`,
+  // `db.valoresPerfilEquipa`) que não fazem parte dela.
+  for (const v of pacote.valoresCampos) {
+    if (v.estado === 'preenchido') await sincronizarPerfilEquipa(jogoId, v.campoId, v.valor, v.equipa, v.nome)
+  }
 }

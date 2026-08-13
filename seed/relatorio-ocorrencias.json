@@ -70,45 +70,51 @@
     {
       "id": "organizacao-seguranca",
       "titulo": "Organização da Segurança",
-      "etiquetaCurta": "Organização da Segurança",
       "escala": "qualitativa",
       "porEquipa": true
     },
     {
       "id": "incidentes-publico",
       "titulo": "Segurança — Incidentes do Público",
-      "etiquetaCurta": "Incidentes do Público",
       "escala": "sim-nao",
       "porEquipa": true
     },
     {
       "id": "pirotecnico",
       "titulo": "Uso de material pirotécnico / apontadores / laser / cartazes / tarjas",
-      "etiquetaCurta": "Pirotecnia",
       "escala": "sim-nao",
       "porEquipa": true
     },
     {
       "id": "discriminatorio",
       "titulo": "Comportamento discriminatório (público ou equipas)",
-      "etiquetaCurta": "Discriminação",
       "escala": "sim-nao",
       "porEquipa": true
     },
     {
       "id": "banco-suplentes",
       "titulo": "Comportamento das equipas no banco dos suplentes",
-      "etiquetaCurta": "Banco de Suplentes",
       "escala": "qualitativa",
       "porEquipa": true
     },
     {
       "id": "dirigentes",
       "titulo": "Comportamento das equipas (dirigentes)",
-      "etiquetaCurta": "Dirigentes",
       "escala": "qualitativa",
       "porEquipa": true
     }
+  ],
+  "temas": [
+    { "id": "organizacao-seguranca", "etiqueta": "Organização e Segurança" },
+    { "id": "incidentes-publico", "etiqueta": "Incidentes do Público" },
+    { "id": "pirotecnico", "etiqueta": "Pirotecnia" },
+    { "id": "tarjas-cartazes", "etiqueta": "Tarjas e Cartazes" },
+    { "id": "discriminatorio", "etiqueta": "Discriminação" },
+    { "id": "banco-suplentes", "etiqueta": "Banco de Suplentes" },
+    { "id": "dirigentes", "etiqueta": "Dirigentes" },
+    { "id": "atrasos", "etiqueta": "Atrasos" },
+    { "id": "danos", "etiqueta": "Danos Materiais" },
+    { "id": "comunicacao-social", "etiqueta": "Comunicação Social" }
   ],
   "escalas": {
     "qualitativa": [
@@ -180,12 +186,12 @@
       "id": "pirotecnia",
       "seccao": "pirotecnico",
       "etiqueta": "Material pirotécnico / flash lights / petardos",
-      "texto": "Na {{localizacao}}, ocupada exclusivamente por adeptos afetos à equipa {{equipa}}, identificados com adereços alusivos ao clube, mormente cachecóis, camisolas, tarjas e bandeiras, registaram-se as seguintes ocorrências:\n{{lista_episodios}}\nRegiste-se que os episódios referidos não causaram qualquer impacto no normal desenrolar do jogo.",
+      "texto": "Na {{localizacao}}, ocupada exclusivamente por adeptos afetos à equipa {{equipa}}, identificados com adereços alusivos ao clube, mormente cachecóis, camisolas e bandeiras, registaram-se as seguintes ocorrências:\n{{lista_episodios}}\nRegiste-se que os episódios referidos não causaram qualquer impacto no normal desenrolar do jogo.",
       "subFrase": "- {{tempo_ou_momento}}, {{descricao_episodio}};"
     },
     {
       "id": "bandeiras-tarjas",
-      "seccao": "pirotecnico",
+      "seccao": "tarjas-cartazes",
       "etiqueta": "Bandeiras, tarjas e tambores com aval das forças de segurança",
       "texto": "Na {{localizacao}}, ocupada em exclusivo por adeptos afetos à equipa do {{equipa}}, identificados, quer pelos adereços alusivos à referida equipa (camisolas e cachecóis), quer pelos cânticos de apoio à mesma, utilizaram {{material}}. Foi também exibida uma tarja com as menções \"{{mencao}}\". Registe-se que a utilização do material atrás mencionado teve o aval das forças de segurança, conforme comunicado aos Delegados da FPF, pelo Comandante das Forças Policiais, {{comandante}}."
     },
@@ -197,13 +203,13 @@
     },
     {
       "id": "atraso-entrada",
-      "seccao": "incidentes-publico",
+      "seccao": "atrasos",
       "etiqueta": "Atraso na entrada em campo (uma equipa)",
       "texto": "A equipa {{equipa}} registou um atraso de {{minutos}} minutos na entrada em campo para o início da {{parte}}, relativamente à hora prevista para o reinício, não tendo sido comunicada ao Delegado da FPF qualquer justificação para o sucedido."
     },
     {
       "id": "atraso-reinicio-ambas",
-      "seccao": "incidentes-publico",
+      "seccao": "atrasos",
       "etiqueta": "Atraso no reinício (ambas as equipas)",
       "texto": "O reinício da {{parte}} registou-se com um atraso de {{minutos}} minutos relativamente à hora aprazada, em virtude do atraso registado pela equipa do {{equipa_a}}. Registe-se igualmente que a equipa do {{equipa_b}} também registou um atraso de {{minutos_b}} minutos, em relação ao horário estabelecido para o reinício do jogo. Em ambas as situações não foi apresentada qualquer justificação para os mencionados atrasos."
     },
@@ -221,37 +227,37 @@
     },
     {
       "id": "iluminacao-avaria",
-      "seccao": "organizacao-seguranca",
+      "seccao": "atrasos",
       "etiqueta": "Avaria de infraestrutura com atraso",
       "texto": "{{infraestrutura}} esteve inoperacional devido a {{causa}} até cerca de {{tempo_resolucao}} antes da hora prevista para o início do jogo, momento em que a situação foi resolvida.\nEsta ocorrência provocou o atraso no início do jogo, tendo sido decidido, em comum acordo entre a equipa de arbitragem e os clubes intervenientes, reagendar o início do jogo das {{hora_prevista}} para as {{hora_nova}}."
     },
     {
       "id": "condicoes-terreno",
-      "seccao": "organizacao-seguranca",
+      "seccao": "atrasos",
       "etiqueta": "Atraso por condições do terreno",
       "texto": "Após o período de aquecimento das equipas, o árbitro da partida considerou que, em consequência de {{causa}}, {{descricao_problema}}, não reunindo, na sua opinião, as condições ideais para o início do encontro.\nPerante esta situação, foi realizada a respetiva intervenção de manutenção no terreno de jogo para {{intervencao}}, após a qual o árbitro considerou reunidas as condições para o início do jogo. Em virtude da situação descrita o jogo teve início com um atraso de {{minutos}} minutos."
     },
     {
       "id": "atraso-balneario",
-      "seccao": "incidentes-publico",
+      "seccao": "atrasos",
       "etiqueta": "Atraso por retardamento da saída do balneário",
       "texto": "O jogo iniciou com {{minutos}} minutos de atraso, em virtude da equipa {{equipa}} ter retardado a saída do seu balneário para o início de jogo, não tendo sido transmitida qualquer justificação."
     },
     {
       "id": "atraso-nao-imputavel",
-      "seccao": "incidentes-publico",
+      "seccao": "atrasos",
       "etiqueta": "Atraso não imputável (jogos simultâneos)",
       "texto": "Ao abrigo do disposto no {{referencia_regulamentar}}, onde ficou determinado o dever dos jogos que envolvam clubes a disputar o mesmo objetivo se iniciarem no mesmo horário, tornou-se necessário fazer coincidir o início de cada um dos jogos. Por esse facto, a partida iniciou com {{minutos}} minutos de atraso na {{parte}}, não imputável a qualquer uma das equipas, que aguardaram no túnel de acesso ao relvado a indicação do Delegado da FPF para aceder ao mesmo, sempre devidamente informadas do motivo subjacente a essa espera."
     },
     {
       "id": "danos-recinto",
-      "seccao": "organizacao-seguranca",
+      "seccao": "danos",
       "etiqueta": "Danos no recinto com acordo entre clubes",
       "texto": "{{descricao_danos}} ({{referencia_fotos}}). Após o final do jogo, em reunião final de balanço, realizada na presença de {{presentes}}, os delegados das duas equipas, Srs. {{delegados}}, informaram os presentes de que haviam chegado a acordo quanto à resolução dos referidos danos."
     },
     {
       "id": "danos-autocarro",
-      "seccao": "organizacao-seguranca",
+      "seccao": "danos",
       "etiqueta": "Danos provocados por autocarro",
       "texto": "O autocarro de transporte da equipa {{equipa}}, ao efetuar uma manobra, embateu {{local_embate}}, provocando danos {{descricao_danos}} ({{referencia_fotos}}). Na mesma reunião de balanço, os delegados das duas equipas informaram igualmente que tinham acordado entre si a resolução destes danos."
     },
@@ -276,13 +282,13 @@
     },
     {
       "id": "tarjas-nao-autorizadas",
-      "seccao": "pirotecnico",
+      "seccao": "tarjas-cartazes",
       "etiqueta": "Tarjas não autorizadas",
       "texto": "Na {{localizacao}}, ocupada em exclusivo por adeptos afetos à equipa {{equipa}}, identificados pelos adereços utilizados alusivos à referida equipa, foram exibidas {{quantidade}} tarjas de dimensões superiores a 1m x 1m ({{referencia_fotos}}) com as frases \"{{frases}}\", tarjas essas que não foram autorizadas pela força policial para exibição naquele local."
     },
     {
       "id": "flash-comparencia",
-      "seccao": "incidentes-publico",
+      "seccao": "comunicacao-social",
       "etiqueta": "Comparência na flash interview",
       "texto": "Tendo decorrido flash-interview em direto após o final do jogo pelo operador televisivo, da parte da equipa {{equipa}} {{comparencia}}."
     },

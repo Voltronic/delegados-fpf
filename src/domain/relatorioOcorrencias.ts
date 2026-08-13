@@ -14,10 +14,21 @@ export const ROTULOS_ESCALA_SIM_NAO: Record<EstadoSimNaoRo, string> = { sim: 'Si
 export interface SeccaoRo {
   id: string
   titulo: string
-  /** Nome curto para caber em espaços apertados (dropdown de tema, badge) — `titulo` é o oficial, usado no cabeçalho da secção no wizard/relatório. */
-  etiquetaCurta: string
   escala: EscalaSecaoRo
   porEquipa: boolean
+}
+
+/**
+ * Tema de uma ocorrência — classificação livre, escolhida no Registo de Ocorrências, mais fina do
+ * que as 6 `SeccaoRo` do formulário oficial (ex.: "Atrasos" agrupa vários tipos de atraso que, no
+ * formulário, ficam espalhados por "Organização da Segurança" e "Incidentes do Público" — o tema
+ * nunca corresponde 1:1 a uma secção oficial). Serve só para (a) o dropdown "Tema do reporte" e (b)
+ * sugerir as frases-modelo certas ao inserir um candidato no RO — nunca determina em que secção do
+ * relatório o texto acaba por entrar, essa escolha é sempre manual, no wizard.
+ */
+export interface TemaOcorrencia {
+  id: string
+  etiqueta: string
 }
 
 export interface ConfiguracaoRo {
@@ -25,12 +36,15 @@ export interface ConfiguracaoRo {
   nome: string
   cabecalho: CabecalhoBoj[]
   seccoes: SeccaoRo[]
+  temas: TemaOcorrencia[]
   fechoPadrao: string
   /**
    * Biblioteca de frases-modelo — já editável hoje em Configuração > Relatórios (adicionar, editar,
    * remover, duplicar), montada pelo adaptador de armazenamento a partir do campo `frasesModelo` da
    * própria linha de configuração (nunca da cópia congelada dentro do ficheiro de seed original —
-   * essa fica desatualizada assim que o utilizador editar a biblioteca).
+   * essa fica desatualizada assim que o utilizador editar a biblioteca). `FraseModelo.seccao`
+   * (nome do campo mantido por estabilidade — o campo é livremente editável pelo utilizador, ver
+   * `EditorFraseModelo.tsx`) referencia sempre um `TemaOcorrencia.id`, nunca um `SeccaoRo.id`.
    */
   frasesModelo: FraseModelo[]
 }

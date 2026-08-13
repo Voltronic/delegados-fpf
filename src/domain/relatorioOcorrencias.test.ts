@@ -11,16 +11,11 @@ const CONFIG: ConfiguracaoRo = {
   nome: 'RO',
   cabecalho: [{ id: 'jogo', etiqueta: 'Jogo' }],
   seccoes: [
-    { id: 'organizacao-seguranca', titulo: 'Organização da Segurança', etiquetaCurta: 'Segurança', escala: 'qualitativa', porEquipa: true },
-    {
-      id: 'incidentes-publico',
-      titulo: 'Segurança — Incidentes do Público',
-      etiquetaCurta: 'Incidentes do Público',
-      escala: 'sim-nao',
-      porEquipa: true,
-    },
-    { id: 'jogo-inteiro', titulo: 'Secção de jogo inteiro', etiquetaCurta: 'Jogo inteiro', escala: 'sim-nao', porEquipa: false },
+    { id: 'organizacao-seguranca', titulo: 'Organização da Segurança', escala: 'qualitativa', porEquipa: true },
+    { id: 'incidentes-publico', titulo: 'Segurança — Incidentes do Público', escala: 'sim-nao', porEquipa: true },
+    { id: 'jogo-inteiro', titulo: 'Secção de jogo inteiro', escala: 'sim-nao', porEquipa: false },
   ],
+  temas: [],
   fechoPadrao: 'Fim.',
   frasesModelo: [],
 }

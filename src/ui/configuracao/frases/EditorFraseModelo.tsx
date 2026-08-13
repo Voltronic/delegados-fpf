@@ -16,7 +16,7 @@ export function EditorFraseModelo({ frase, onAlterar }: EditorFraseModeloProps) 
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label>Secção (id)</Label>
+          <Label>Tema (id)</Label>
           <Input value={frase.seccao} onChange={(e) => onAlterar({ seccao: e.target.value })} />
         </div>
         <div className="flex flex-col gap-2">

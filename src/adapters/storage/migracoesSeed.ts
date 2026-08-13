@@ -1216,6 +1216,73 @@ const MIGRACOES: MigracaoSeed[] = [
       await db.configuracoesRelatorio.update('relatorio-ocorrencias', { dadosFicheiro: roSeed })
     },
   },
+  {
+    // A v2 (acima) tinha posto `etiquetaCurta` em cada `SeccaoRo` para caber no badge/dropdown de
+    // tema — mas "tema" nunca devia ter sido o mesmo conceito que "secção oficial do formulário"
+    // (`SeccaoRo`): um tema como "Atrasos" (ver migração seguinte) agrupa ocorrências de várias
+    // secções oficiais, nunca corresponde a uma de per si. `ConfiguracaoRo` ganha `temas:
+    // TemaOcorrencia[]`, uma lista à parte, mais fina (10 temas), só para classificação/sugestão de
+    // frases-modelo — nunca para a estrutura do relatório em si, que continua fixa nas 6 secções do
+    // formulário em papel. `SeccaoRo` perde `etiquetaCurta` (deixou de ter uso). Mesma técnica de
+    // sempre: sobrescreve `dadosFicheiro` por inteiro (nunca editável pelo utilizador).
+    id: '2026-08-13-ro-dadosficheiro-v3',
+    aplicar: async () => {
+      await db.configuracoesRelatorio.update('relatorio-ocorrencias', { dadosFicheiro: roSeed })
+    },
+  },
+  {
+    // Pedido do utilizador, ao ver o formulário populado: "os atrasos estao dentro de incidentes
+    // com publico, o que nao faz sentido, cria um novo tema Atrasos e move os templates de atrasos
+    // para lá" — e, a pedido do mesmo balanço, mais três novos temas por subdivisão: "Tarjas e
+    // Cartazes" (separado de "Pirotecnia" — bandeiras/tarjas não são material pirotécnico),
+    // "Danos Materiais" (separado de "Organização e Segurança") e "Comunicação Social" (a
+    // "Comparência na flash interview" não é um incidente de segurança). Também remove a palavra
+    // "tarjas" do texto da frase "pirotecnia" (pedido explícito, o material ali descrito nunca
+    // inclui tarjas — essas têm frase própria). `frasesModelo`/`fragmentos` são a biblioteca
+    // editável pelo utilizador (`EditorConfiguracaoRelatorio.tsx`) — ao contrário de
+    // `dadosFicheiro`, nunca se sobrescrevem incondicionalmente; cada troca só se aplica se a frase
+    // ainda tiver exatamente o `seccao`/`texto` antigo, para nunca substituir uma edição já feita
+    // pelo utilizador na biblioteca (regra 7 do `CLAUDE.md`, mesma cautela de
+    // `2026-08-11-assunto-email-lineups-tipo`).
+    id: '2026-08-13-ro-frasesmodelo-temas',
+    aplicar: async () => {
+      const RECLASSIFICACOES: Record<string, { de: string; para: string }> = {
+        'atraso-entrada': { de: 'incidentes-publico', para: 'atrasos' },
+        'atraso-reinicio-ambas': { de: 'incidentes-publico', para: 'atrasos' },
+        'atraso-balneario': { de: 'incidentes-publico', para: 'atrasos' },
+        'atraso-nao-imputavel': { de: 'incidentes-publico', para: 'atrasos' },
+        'condicoes-terreno': { de: 'organizacao-seguranca', para: 'atrasos' },
+        'iluminacao-avaria': { de: 'organizacao-seguranca', para: 'atrasos' },
+        'bandeiras-tarjas': { de: 'pirotecnico', para: 'tarjas-cartazes' },
+        'tarjas-nao-autorizadas': { de: 'pirotecnico', para: 'tarjas-cartazes' },
+        'danos-recinto': { de: 'organizacao-seguranca', para: 'danos' },
+        'danos-autocarro': { de: 'organizacao-seguranca', para: 'danos' },
+        'flash-comparencia': { de: 'incidentes-publico', para: 'comunicacao-social' },
+      }
+      const TEXTO_PIROTECNIA_ANTIGO = 'mormente cachecóis, camisolas, tarjas e bandeiras'
+      const TEXTO_PIROTECNIA_NOVO = 'mormente cachecóis, camisolas e bandeiras'
+
+      const config = await db.configuracoesRelatorio.get('relatorio-ocorrencias')
+      if (!config) return
+
+      let mudou = false
+      const frasesModelo = config.frasesModelo.map((f) => {
+        let seccao = f.seccao
+        let texto = f.texto
+        const reclassificacao = RECLASSIFICACOES[f.id]
+        if (reclassificacao && f.seccao === reclassificacao.de) {
+          seccao = reclassificacao.para
+          mudou = true
+        }
+        if (f.id === 'pirotecnia' && f.texto.includes(TEXTO_PIROTECNIA_ANTIGO)) {
+          texto = f.texto.replace(TEXTO_PIROTECNIA_ANTIGO, TEXTO_PIROTECNIA_NOVO)
+          mudou = true
+        }
+        return seccao !== f.seccao || texto !== f.texto ? { ...f, seccao, texto } : f
+      })
+      if (mudou) await db.configuracoesRelatorio.update('relatorio-ocorrencias', { frasesModelo })
+    },
+  },
 ]
 
 export async function aplicarMigracoesSeed(): Promise<void> {

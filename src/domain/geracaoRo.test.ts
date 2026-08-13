@@ -64,15 +64,10 @@ const CONFIG: ConfiguracaoRo = {
     { id: 'num-ard', etiqueta: 'N.º de ARD' },
   ],
   seccoes: [
-    { id: 'organizacao-seguranca', titulo: 'Organização da Segurança', etiquetaCurta: 'Segurança', escala: 'qualitativa', porEquipa: true },
-    {
-      id: 'incidentes-publico',
-      titulo: 'Segurança — Incidentes do Público',
-      etiquetaCurta: 'Incidentes do Público',
-      escala: 'sim-nao',
-      porEquipa: true,
-    },
+    { id: 'organizacao-seguranca', titulo: 'Organização da Segurança', escala: 'qualitativa', porEquipa: true },
+    { id: 'incidentes-publico', titulo: 'Segurança — Incidentes do Público', escala: 'sim-nao', porEquipa: true },
   ],
+  temas: [],
   fechoPadrao: 'Nada mais digno de registo.\n----- FIM -----',
   frasesModelo: [],
 }

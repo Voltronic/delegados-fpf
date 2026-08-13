@@ -5,7 +5,9 @@ import type { Campo, ValorCampo } from '@/domain/campo'
 import type { Condicao } from '@/domain/condicao'
 import type { CondicaoJogo, EstadoCondicaoJogo } from '@/domain/jogo'
 import { ListaDeValores } from './InputValorCampo'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 interface CondicaoPendenteProps {
   jogoId: string
@@ -37,6 +39,11 @@ export function CondicaoPendente({
     return condicoesJogo.find((c) => c.condicaoId === condicao.id && c.equipa === equipa)?.estado ?? 'indeterminado'
   }
 
+  /** `false` só numa sugestão por competição (`Competicao.mvpPadrao`) ainda por confirmar — ver `avaliarCondicao`. */
+  function confirmadoDe(equipa?: 'visitada' | 'visitante'): boolean {
+    return condicoesJogo.find((c) => c.condicaoId === condicao.id && c.equipa === equipa)?.confirmado ?? true
+  }
+
   /**
    * Responder a partir daqui tem de espelhar no campo de origem (quando `mostrarNaReuniao`) —
    * sem isto, os dois controlos ficam dessincronizados: a condição muda (reordena slides da
@@ -57,6 +64,7 @@ export function CondicaoPendente({
   }
 
   const estado = estadoDe()
+  const confirmada = confirmadoDe()
 
   return (
     <div className="flex flex-col gap-2">
@@ -66,32 +74,44 @@ export function CondicaoPendente({
           {(['visitada', 'visitante'] as const).map((equipa) => (
             <div key={equipa} className="flex flex-col gap-1">
               <span className="text-muted-foreground text-xs">{equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}</span>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 {ROTULOS_ESTADO.map((r) => (
                   <Button
                     key={r.valor}
                     type="button"
                     size="sm"
-                    variant={estadoDe(equipa) === r.valor ? 'default' : 'outline'}
+                    variant={estadoDe(equipa) === r.valor ? (confirmadoDe(equipa) ? 'default' : 'secondary') : 'outline'}
                     onClick={() => definirCondicao(r.valor, equipa)}
                   >
                     {r.etiqueta}
                   </Button>
                 ))}
+                {!confirmadoDe(equipa) && (
+                  <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-400">
+                    Sugestão — por confirmar
+                  </Badge>
+                )}
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-sm">{condicao.nome}</span>
+        <div className={cn('flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between', !confirmada && 'rounded-lg border border-amber-500/40 bg-amber-500/10 p-2')}>
+          <span className="flex flex-wrap items-center gap-1.5 text-sm">
+            {condicao.nome}
+            {!confirmada && (
+              <Badge variant="outline" className="border-amber-500/50 text-amber-700 dark:text-amber-400">
+                Sugestão — por confirmar
+              </Badge>
+            )}
+          </span>
           <div className="flex gap-1">
             {ROTULOS_ESTADO.map((r) => (
               <Button
                 key={r.valor}
                 type="button"
                 size="sm"
-                variant={estado === r.valor ? 'default' : 'outline'}
+                variant={estado === r.valor ? (confirmada ? 'default' : 'secondary') : 'outline'}
                 onClick={() => definirCondicao(r.valor)}
               >
                 {r.etiqueta}

@@ -53,4 +53,15 @@ describe('avaliarCondicao', () => {
     ]
     expect(avaliarCondicao({ id: 'diretor-imprensa', quando: 'sim' }, condicoes)).toBe('indeterminado')
   })
+
+  it('sugestão por competição (confirmado: false) nunca ativa sozinha — conta como se não existisse', () => {
+    const condicoes = [{ id: 'cj1', jogoId: 'j1', condicaoId: 'mvp', estado: 'sim' as const, confirmado: false }]
+    expect(avaliarCondicao({ id: 'mvp', quando: 'sim' }, condicoes)).toBe('indeterminado')
+    expect(avaliarCondicao({ id: 'mvp', quando: 'nao' }, condicoes)).toBe('indeterminado')
+  })
+
+  it('depois de confirmada (confirmado: true, ou omitido), a mesma condição já ativa normalmente', () => {
+    const condicoes = [{ id: 'cj1', jogoId: 'j1', condicaoId: 'mvp', estado: 'sim' as const, confirmado: true }]
+    expect(avaliarCondicao({ id: 'mvp', quando: 'sim' }, condicoes)).toBe('sim')
+  })
 })

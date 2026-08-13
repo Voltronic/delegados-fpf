@@ -5,6 +5,7 @@ import {
   podeMarcarNaoAplicavel,
   resumoValorCampo,
   valoresIniciaisDoJogo,
+  valoresSugeridosParaJogo,
   rotuloNaoAplicavel,
   valorComEstado,
   valorTemConteudo,
@@ -13,6 +14,7 @@ import {
   type ReferenciaCampo,
   type ValorCampo,
   type ValorMvp,
+  type ValorPerfilEquipa,
 } from './campo'
 import type { Guiao } from './guiao'
 
@@ -560,5 +562,50 @@ describe('valorComEstado', () => {
       media: 'Super Flash',
       local: 'Sala de imprensa',
     })
+  })
+})
+
+describe('valoresSugeridosParaJogo', () => {
+  const biblioteca: Campo[] = [
+    { id: 'diretor-imprensa', etiqueta: 'Diretor de Comunicação', tipo: 'presenca', ambito: 'por-equipa' },
+    { id: 'gestor-seguranca', etiqueta: 'Gestor de Segurança', tipo: 'presenca' },
+    { id: 'policiamento-obrigatorio', etiqueta: 'Policiamento', tipo: 'policiamento' },
+    { id: 'delegado', etiqueta: 'Delegado', tipo: 'presenca' },
+    { id: 'num-ards', etiqueta: 'N.º de ARDs', tipo: 'sim-nao-com-numero' },
+  ]
+
+  it('campo ambito por-equipa: uma entrada por cada perfil que tiver valor, marcada com a equipa certa', () => {
+    const perfilVisitada: ValorPerfilEquipa[] = [{ id: 'p1', equipaId: 'eq-casa', campoId: 'diretor-imprensa', valor: true, nome: 'Ana' }]
+    const perfilVisitante: ValorPerfilEquipa[] = [{ id: 'p2', equipaId: 'eq-fora', campoId: 'diretor-imprensa', valor: true, nome: 'Bruno' }]
+    const sugestoes = valoresSugeridosParaJogo(perfilVisitada, perfilVisitante, biblioteca)
+    expect(sugestoes).toContainEqual({ campoId: 'diretor-imprensa', valor: true, nome: 'Ana', equipa: 'visitada' })
+    expect(sugestoes).toContainEqual({ campoId: 'diretor-imprensa', valor: true, nome: 'Bruno', equipa: 'visitante' })
+  })
+
+  it('campo sem ambito por-equipa: só a partir do perfil da equipa visitada, nunca da visitante', () => {
+    const perfilVisitada: ValorPerfilEquipa[] = [{ id: 'p1', equipaId: 'eq-casa', campoId: 'gestor-seguranca', valor: true, nome: 'Carlos' }]
+    const perfilVisitante: ValorPerfilEquipa[] = [{ id: 'p2', equipaId: 'eq-fora', campoId: 'gestor-seguranca', valor: true, nome: 'Diana' }]
+    const sugestoes = valoresSugeridosParaJogo(perfilVisitada, perfilVisitante, biblioteca)
+    expect(sugestoes).toEqual([{ campoId: 'gestor-seguranca', valor: true, nome: 'Carlos' }])
+  })
+
+  it('policiamento: reutiliza a força policial, nunca o n.º de efetivos', () => {
+    const perfilVisitada: ValorPerfilEquipa[] = [
+      { id: 'p1', equipaId: 'eq-casa', campoId: 'policiamento-obrigatorio', valor: { estado: 'sim', forcaPolicial: 'PSP', numEfetivos: 20 } },
+    ]
+    const sugestoes = valoresSugeridosParaJogo(perfilVisitada, [], biblioteca)
+    expect(sugestoes).toEqual([{ campoId: 'policiamento-obrigatorio', valor: { estado: 'sim', forcaPolicial: 'PSP', numEfetivos: null } }])
+  })
+
+  it('campos fora da lista reutilizável (ex.: delegado, N.º de ARDs) nunca geram sugestão, mesmo com perfil gravado', () => {
+    const perfilVisitada: ValorPerfilEquipa[] = [
+      { id: 'p1', equipaId: 'eq-casa', campoId: 'delegado', valor: true, nome: 'Elsa' },
+      { id: 'p2', equipaId: 'eq-casa', campoId: 'num-ards', valor: { estado: 'sim', numero: 4 } },
+    ]
+    expect(valoresSugeridosParaJogo(perfilVisitada, [], biblioteca)).toEqual([])
+  })
+
+  it('sem perfil nenhum gravado: sem sugestões', () => {
+    expect(valoresSugeridosParaJogo([], [], biblioteca)).toEqual([])
   })
 })

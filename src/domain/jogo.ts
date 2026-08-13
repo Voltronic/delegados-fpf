@@ -120,6 +120,14 @@ export interface CondicaoJogo {
   estado: EstadoCondicaoJogo
   equipa?: 'visitada' | 'visitante'
   nomes?: string[]
+  /**
+   * `false` só quando `estado` nasceu de uma sugestão por-competição (`Competicao.mvpPadrao`),
+   * ainda não confirmada pelo delegado neste jogo — `undefined`/`true` cobre todas as respostas
+   * manuais de sempre. Uma condição sugerida não conta como respondida para `avaliarCondicao`
+   * (`domain/condicaoJogo.ts`) até ser confirmada — mesma regra dos `ValorCampo` `'sugerido'`,
+   * nunca assumir um valor gravado como definitivo sem ação explícita do delegado.
+   */
+  confirmado?: boolean
 }
 
 export type DesfechoPontoValidar = 'resolvido' | 'mantem-se' | 'agravou-se'

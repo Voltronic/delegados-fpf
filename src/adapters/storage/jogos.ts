@@ -1,6 +1,8 @@
 import { db } from './db'
+import { obterPerfilEquipa } from './perfilEquipa'
+import { definirEstadoCondicao } from './condicoesJogo'
 import { VERSAO_ESQUEMA_ATUAL } from '@/domain/versaoEsquema'
-import { valoresIniciaisDoJogo } from '@/domain/campo'
+import { valoresIniciaisDoJogo, valoresSugeridosParaJogo } from '@/domain/campo'
 import { faseInicialAoAbrir, segmentosJogo } from '@/domain/jogo'
 import type { Fase, Jogo } from '@/domain/jogo'
 import { inicioAjustado, instanteTempoLimite } from '@/domain/relogio'
@@ -145,6 +147,34 @@ export async function criarJogo(dados: DadosNovoJogo): Promise<string> {
         estado: 'preenchido' as const,
       })),
     )
+  }
+
+  // Ficha da equipa (clube+competição) — valores reutilizados de jogos anteriores desta mesma
+  // equipa, nunca assumidos como resposta: entram sempre com `estado: 'sugerido'`, continuam nos
+  // Pendentes até o delegado os aceitar ou editar neste jogo (ver `EstadoValorCampo`, `CampoPendente.tsx`).
+  const [perfilVisitada, perfilVisitante] = await Promise.all([
+    obterPerfilEquipa(equipaVisitadaId),
+    obterPerfilEquipa(equipaVisitanteId),
+  ])
+  const valoresSugeridos = valoresSugeridosParaJogo(perfilVisitada, perfilVisitante, bibliotecaCampos)
+  if (valoresSugeridos.length > 0) {
+    await db.valoresCampos.bulkAdd(
+      valoresSugeridos.map((v) => ({
+        id: crypto.randomUUID(),
+        jogoId: jogo.id,
+        campoId: v.campoId,
+        valor: v.valor,
+        nome: v.nome,
+        equipa: v.equipa,
+        estado: 'sugerido' as const,
+      })),
+    )
+  }
+
+  // "Há MVP?" por competição, mesma regra de "sugerido, nunca assumido" — `avaliarCondicao`
+  // ignora esta linha até `confirmado` passar a `true` (Preparar > Condições da reunião).
+  if (competicao.mvpPadrao) {
+    await definirEstadoCondicao(jogo.id, 'mvp', competicao.mvpPadrao, undefined, false)
   }
 
   // Nunca bloqueia a criação do jogo se a notificação falhar (ex.: permissão recusada) — é um

@@ -4,6 +4,7 @@ import { ListaDesportos } from './desportos/ListaDesportos'
 import { ListaCondicoes } from './condicoes/ListaCondicoes'
 import { ListaCampos } from './campos/ListaCampos'
 import { ListaCompeticoes } from './competicoes/ListaCompeticoes'
+import { ListaEquipas } from './equipas/ListaEquipas'
 import { ListaGuioes } from './guioes/ListaGuioes'
 import { ListaConfiguracoesRelatorio } from './frases/ListaConfiguracoesRelatorio'
 import { exportarConfiguracao } from '@/adapters/ficheiros/dfpfconf'
@@ -103,6 +104,7 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
           <TabsTrigger value="condicoes">Condições</TabsTrigger>
           <TabsTrigger value="campos">Campos</TabsTrigger>
           <TabsTrigger value="competicoes">Competições</TabsTrigger>
+          <TabsTrigger value="equipas">Equipas</TabsTrigger>
           <TabsTrigger value="guioes">Guiões</TabsTrigger>
           <TabsTrigger value="frases">Frases</TabsTrigger>
         </TabsList>
@@ -117,6 +119,9 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
         </TabsContent>
         <TabsContent value="competicoes">
           <ListaCompeticoes />
+        </TabsContent>
+        <TabsContent value="equipas">
+          <ListaEquipas />
         </TabsContent>
         <TabsContent value="guioes">
           <ListaGuioes />

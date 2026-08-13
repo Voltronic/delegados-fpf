@@ -3,10 +3,12 @@ import { definirValorCampo } from '@/adapters/storage/valoresCampos'
 import { podeMarcarNaoAplicavel, rotuloNaoAplicavel, valorTemConteudo } from '@/domain/campo'
 import type { Campo, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 import { InputValorCampo } from './InputValorCampo'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Save } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Check, Save } from 'lucide-react'
 
 interface CampoPendenteProps {
   campo: Campo
@@ -86,10 +88,24 @@ function LinhaPendente({
     setErro(null)
   }
 
+  /** Aceita a sugestão tal como está — sem editar nada, só confirma (mesmo "aceitar ou alterar" do `guardar()`, mas sem exigir uma mudança primeiro). */
+  function aceitarSugestao() {
+    const nomeAGravar = campo.tipo === 'presenca' ? nome : nomePersistido
+    definirValorCampo(jogoId, campo.id, valor, equipa, nomeAGravar, 'preenchido')
+  }
+
   const mostrarNaoAplicavel = podeMarcarNaoAplicavel(campo, valor)
+  // Sugestão ainda por confirmar (ficha da equipa/competição) — só enquanto o delegado não mexeu
+  // em nada; assim que edita, `sujo` já trata disto como uma resposta normal a gravar.
+  const sugestaoPorConfirmar = estadoPersistido === 'sugerido' && !sujo
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn('flex flex-col gap-2', sugestaoPorConfirmar && 'rounded-lg border border-amber-500/40 bg-amber-500/10 p-2')}>
+      {sugestaoPorConfirmar && (
+        <Badge variant="outline" className="self-start border-amber-500/50 text-amber-700 dark:text-amber-400">
+          Sugestão — por confirmar
+        </Badge>
+      )}
       <InputValorCampo
         campo={campo}
         valor={valor}
@@ -125,6 +141,12 @@ function LinhaPendente({
         </Button>
       )}
       {erro && <p className="text-destructive text-sm">{erro}</p>}
+      {sugestaoPorConfirmar && (
+        <Button type="button" size="sm" className="gap-1 self-start" onClick={aceitarSugestao}>
+          <Check className="size-4" />
+          Aceitar
+        </Button>
+      )}
       {sujo && (
         <Button type="button" size="sm" variant="secondary" className="gap-1 self-start" onClick={guardar}>
           <Save className="size-4" />

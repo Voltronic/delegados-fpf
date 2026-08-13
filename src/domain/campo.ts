@@ -174,7 +174,14 @@ export function resolverCampo(ref: ReferenciaCampo, biblioteca: readonly Campo[]
   }
 }
 
-export type EstadoValorCampo = 'preenchido' | 'pendente' | 'a-definir-na-reuniao' | 'nao-aplicavel'
+/**
+ * `'sugerido'`: valor pré-preenchido a partir da ficha da Equipa (`ValorPerfilEquipa`) ou de um
+ * default por competição — nunca conta como resposta (`valorTemConteudo` trata-o como qualquer
+ * estado que não seja `'preenchido'`/`'nao-aplicavel'`, ou seja, continua nos Pendentes). Só passa
+ * a `'preenchido'` quando o delegado o aceita ou o edita neste jogo em concreto — nunca assumido
+ * em silêncio (regra 7 do `CLAUDE.md`, aqui aplicada a dados reutilizados, não só a eliminação).
+ */
+export type EstadoValorCampo = 'preenchido' | 'pendente' | 'a-definir-na-reuniao' | 'nao-aplicavel' | 'sugerido'
 
 /** Valor de um campo `tipo: 'assistencia'` — `visitantes` fica `null` em desportos/competições que não distinguem adeptos visitantes. */
 export interface ValorAssistencia {
@@ -343,6 +350,117 @@ export interface ValorCampo {
    * declaração, uma confirmação de como correu, não várias).
    */
   confirmacaoComposta?: ConfirmacaoAcao
+}
+
+/**
+ * Valor reutilizável de um `Campo`, guardado por `Equipa` (clube+competição, nunca por clube só —
+ * "uma equipa em competições diferentes tem praticamente tudo diferente menos o nome do clube",
+ * pedido do utilizador). Sem `jogoId`/`estado`/`equipa`: é só a "ficha" da equipa em si, nunca um
+ * registo de um jogo — `valoresSugeridosParaJogo` é que decide, ao criar um jogo novo, como cada
+ * entrada vira um `ValorCampo` `'sugerido'` (com ou sem `equipa`, consoante `Campo.ambito`).
+ */
+export interface ValorPerfilEquipa {
+  id: string
+  equipaId: string
+  campoId: string
+  valor: ValorCampo['valor']
+  nome?: string
+}
+
+/**
+ * Campos cujo valor tende a repetir-se de jogo para jogo, para a mesma equipa (clube+competição)
+ * — infraestrutura do recinto, equipa técnica/organização do clube que joga em casa, ou (só
+ * `diretor-imprensa`) algo que viaja com o clube, seja em casa ou fora. Lista fechada, confirmada
+ * com o utilizador — nunca inferir mais campos aqui sem pedir. Exclui deliberadamente contagens de
+ * efetivos de segurança (força policial, ARDs, PCSs — pedido explícito do utilizador: "todos os
+ * campos gravados não são assumidos", mas estes em concreto o utilizador preferiu manter sempre em
+ * branco) e "Delegado" (`delegado` — é o Delegado da FPF, quem usa a app, não um representante do
+ * clube, apesar de estar ao lado de "Diretor de Comunicação" na biblioteca).
+ */
+export const CAMPOS_REUTILIZAVEIS_POR_EQUIPA: readonly string[] = [
+  'diretor-imprensa',
+  'presenca-gestor-seguranca',
+  'gestor-seguranca',
+  'diretor-campo',
+  'tecnico-limpeza',
+  'responsavel-emergencia-medica',
+  'em-entidade',
+  'em-num-elementos',
+  'em-num-macas',
+  'em-localizacao',
+  'num-ambulancias',
+  'localizacao-ambulancia',
+  'dae-localizacao',
+  'dae-manuseia',
+  'speaker',
+  'sistema-som',
+  'mascote',
+  'ecra-gigante',
+  'marcador-eletrico',
+  'placas-substituicao',
+  'internet',
+  'local-aquecimento',
+  'countdown-local-identificacao',
+  'flash-local',
+  'zona-reservada-bilhetes',
+  'ruido-visual',
+  'primeira-linha-publicidade',
+  'cor-coletes',
+  'apanha-bolas-min',
+  'coletes-apanha-bolas',
+  'presenca-ambulancia',
+  'elementos-tecnicos-balneario',
+  'countdown-identificacao',
+  'countdown-formacao',
+  'policiamento-obrigatorio',
+]
+
+/**
+ * A partir da ficha de cada equipa (clube+competição), calcula os `ValorCampo` "sugeridos" para um
+ * jogo novo — nunca escritos como `'preenchido'` (isso caberia sempre a `criarJogo`, que decide o
+ * `estado`). Só considera campos em `CAMPOS_REUTILIZAVEIS_POR_EQUIPA`.
+ *
+ * - `Campo.ambito === 'por-equipa'` (ex.: Diretor de Comunicação): uma entrada por cada perfil que
+ *   tiver valor gravado, com `equipa: 'visitada'`/`'visitante'` a identificar de qual equipa veio.
+ * - Restantes: só a partir do perfil da equipa VISITADA (o clube que joga em casa é o dono da
+ *   infraestrutura/organização do recinto) — nunca da equipa visitante, mesmo que também tenha
+ *   perfil gravado (isso serve para quando essa equipa jogar em casa, não hoje).
+ * - `policiamento-obrigatorio`: mesmo que o perfil guarde um `ValorPoliciamento` completo, a
+ *   sugestão nunca traz `numEfetivos` (fica sempre `null`) — só a força policial (PSP/GNR) se
+ *   reutiliza, pedido explícito do utilizador ("retira nr elementos da força policial").
+ */
+export function valoresSugeridosParaJogo(
+  perfilVisitada: readonly ValorPerfilEquipa[],
+  perfilVisitante: readonly ValorPerfilEquipa[],
+  bibliotecaCampos: readonly Campo[],
+): { campoId: string; valor: ValorCampo['valor']; nome?: string; equipa?: 'visitada' | 'visitante' }[] {
+  const sugestoes: { campoId: string; valor: ValorCampo['valor']; nome?: string; equipa?: 'visitada' | 'visitante' }[] = []
+
+  function valorFinal(campo: Campo, entrada: ValorPerfilEquipa): ValorCampo['valor'] {
+    if (campo.id === 'policiamento-obrigatorio') {
+      const v = entrada.valor as ValorPoliciamento
+      return { ...v, numEfetivos: null }
+    }
+    return entrada.valor
+  }
+
+  for (const campoId of CAMPOS_REUTILIZAVEIS_POR_EQUIPA) {
+    const campo = bibliotecaCampos.find((c) => c.id === campoId)
+    if (!campo) continue
+
+    if (campo.ambito === 'por-equipa') {
+      const entradaVisitada = perfilVisitada.find((p) => p.campoId === campoId)
+      if (entradaVisitada) sugestoes.push({ campoId, valor: valorFinal(campo, entradaVisitada), nome: entradaVisitada.nome, equipa: 'visitada' })
+      const entradaVisitante = perfilVisitante.find((p) => p.campoId === campoId)
+      if (entradaVisitante) sugestoes.push({ campoId, valor: valorFinal(campo, entradaVisitante), nome: entradaVisitante.nome, equipa: 'visitante' })
+      continue
+    }
+
+    const entrada = perfilVisitada.find((p) => p.campoId === campoId)
+    if (entrada) sugestoes.push({ campoId, valor: valorFinal(campo, entrada), nome: entrada.nome })
+  }
+
+  return sugestoes
 }
 
 /** Tipos onde marcar "Não" (estado `'nao-aplicavel'`) faz sentido — só quando ainda não há nada escrito, para nunca apagar dados em silêncio. */

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { criarJogo } from '@/adapters/storage/jogos'
 import { formatarNumeroJogoInput } from '@/domain/formatacao'
+import { ComboboxClube } from '@/ui/comum/ComboboxClube'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,6 +27,7 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
   const competicoes = useLiveQuery(() =>
     db.competicoes.toArray().then((lista) => lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))),
   )
+  const clubes = useLiveQuery(() => db.clubes.toArray().then((lista) => lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt')))) ?? []
 
   const [aberto, setAberto] = useState(false)
   const [numero, setNumero] = useState('')
@@ -48,6 +50,31 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
     setEstadio('')
     setErro(null)
   }
+
+  // Sugestão de estádio a partir do último jogo desta equipa (clube+competição) como visitada —
+  // só enquanto o campo ainda estiver vazio, nunca substitui o que o delegado já escreveu.
+  useEffect(() => {
+    if (!competicaoId || !equipaVisitada.trim() || estadio.trim() !== '') return
+    let cancelado = false
+    ;(async () => {
+      const nomeNormalizado = equipaVisitada.trim().toLowerCase()
+      const clube = await db.clubes.filter((c) => c.nome.toLowerCase() === nomeNormalizado).first()
+      if (!clube) return
+      const equipa = await db.equipas.where({ clubeId: clube.id, competicaoId }).first()
+      if (!equipa) return
+      const jogosDaEquipa = await db.jogos
+        .where('competicaoId')
+        .equals(competicaoId)
+        .filter((j) => j.equipaVisitadaId === equipa.id)
+        .toArray()
+      if (cancelado || jogosDaEquipa.length === 0) return
+      const maisRecente = jogosDaEquipa.sort((a, b) => b.dataHora.localeCompare(a.dataHora))[0]
+      if (maisRecente?.estadio) setEstadio(maisRecente.estadio)
+    })()
+    return () => {
+      cancelado = true
+    }
+  }, [competicaoId, equipaVisitada, estadio])
 
   const valido =
     numero.trim() !== '' &&
@@ -136,11 +163,11 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="visitada">Equipa visitada</Label>
-              <Input id="visitada" value={equipaVisitada} onChange={(e) => setEquipaVisitada(e.target.value)} />
+              <ComboboxClube id="visitada" value={equipaVisitada} onChange={setEquipaVisitada} clubes={clubes} placeholder="Escolher ou criar" />
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="visitante">Equipa visitante</Label>
-              <Input id="visitante" value={equipaVisitante} onChange={(e) => setEquipaVisitante(e.target.value)} />
+              <ComboboxClube id="visitante" value={equipaVisitante} onChange={setEquipaVisitante} clubes={clubes} placeholder="Escolher ou criar" />
             </div>
           </div>
 

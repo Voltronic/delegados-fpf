@@ -19,7 +19,7 @@ import type {
   Relatorio,
   Verificacao,
 } from '@/domain/jogo'
-import type { Campo, ValorCampo } from '@/domain/campo'
+import type { Campo, ValorCampo, ValorPerfilEquipa } from '@/domain/campo'
 
 export class DelegadoFpfDB extends Dexie {
   desportos!: EntityTable<Desporto, 'id'>
@@ -47,6 +47,7 @@ export class DelegadoFpfDB extends Dexie {
   destaquesBulletGuiao!: EntityTable<DestaqueBulletCampo, 'id'>
   seedMigracoesAplicadas!: EntityTable<{ id: string }, 'id'>
   preferenciasApp!: EntityTable<PreferenciasApp, 'id'>
+  valoresPerfilEquipa!: EntityTable<ValorPerfilEquipa, 'id'>
 
   constructor() {
     super('delegado-fpf')
@@ -108,6 +109,13 @@ export class DelegadoFpfDB extends Dexie {
     // começar pelo tour de boas-vindas visto/saltado.
     this.version(6).stores({
       preferenciasApp: 'id',
+    })
+
+    // Tabela nova, aditiva — "ficha" de dados reutilizáveis por Equipa (clube+competição), para
+    // pré-preencher jogos futuros dessa mesma equipa (nunca assumidos, ver `EstadoValorCampo`
+    // `'sugerido'`).
+    this.version(7).stores({
+      valoresPerfilEquipa: 'id, equipaId, [equipaId+campoId]',
     })
   }
 }

@@ -18,12 +18,20 @@ function estadoCombinado(estados: EstadoCondicaoJogo[]): EstadoCondicaoJogo {
   return 'indeterminado'
 }
 
+/**
+ * `confirmado === false` (sugestão por competição — `Competicao.mvpPadrao` — ainda não confirmada
+ * pelo delegado neste jogo) conta como se o registo não existisse: uma sugestão nunca desbloqueia
+ * sozinha os campos condicionados a ela, mesma regra dos `ValorCampo` `'sugerido'` (nada gravado é
+ * assumido até ser confirmado). `undefined`/`true` cobre todas as respostas manuais de sempre.
+ */
 export function avaliarCondicao(
   ref: ReferenciaCondicao | undefined,
   condicoesJogo: CondicaoJogo[],
 ): EstadoCondicaoJogo | 'sempre' {
   if (!ref) return 'sempre'
-  const estado = estadoCombinado(condicoesJogo.filter((c) => c.condicaoId === ref.id).map((c) => c.estado))
+  const estado = estadoCombinado(
+    condicoesJogo.filter((c) => c.condicaoId === ref.id && c.confirmado !== false).map((c) => c.estado),
+  )
   if (estado === 'indeterminado') return 'indeterminado'
   const aplicavel = estado === ref.quando
   return aplicavel ? 'sim' : 'nao'

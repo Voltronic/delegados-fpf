@@ -27,6 +27,7 @@ interface EstadoFormulario {
   permiteProlongamento: boolean
   permitePenaltis: boolean
   camposObrigatorios: CampoObrigatorioCompeticao[]
+  mvpPadrao: 'sim' | 'nao' | ''
 }
 
 function estadoInicial(competicao?: Competicao): EstadoFormulario {
@@ -39,6 +40,7 @@ function estadoInicial(competicao?: Competicao): EstadoFormulario {
     permiteProlongamento: competicao?.permiteProlongamento ?? false,
     permitePenaltis: competicao?.permitePenaltis ?? false,
     camposObrigatorios: competicao?.camposObrigatorios ?? [],
+    mvpPadrao: competicao?.mvpPadrao ?? '',
   }
 }
 
@@ -107,6 +109,7 @@ export function EditorCompeticao({ competicaoId, onVoltar }: EditorCompeticaoPro
         permiteProlongamento: form.permiteProlongamento,
         permitePenaltis: form.permitePenaltis,
         camposObrigatorios: form.camposObrigatorios,
+        mvpPadrao: form.mvpPadrao || undefined,
       }
       if (competicaoId) {
         await atualizarCompeticao(competicaoId, dados)
@@ -194,6 +197,23 @@ export function EditorCompeticao({ competicaoId, onVoltar }: EditorCompeticaoPro
           <Checkbox checked={form.permitePenaltis} onCheckedChange={(v) => setForm({ ...form, permitePenaltis: v === true })} />
           Permite penáltis
         </label>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="mvp-padrao-competicao">Jogo com MVP, por omissão</Label>
+        <Select value={form.mvpPadrao || 'perguntar'} onValueChange={(v) => setForm({ ...form, mvpPadrao: v === 'perguntar' ? '' : (v as 'sim' | 'nao') })}>
+          <SelectTrigger id="mvp-padrao-competicao" className="w-full sm:w-72">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="perguntar">Perguntar sempre (sem sugestão)</SelectItem>
+            <SelectItem value="sim">Sim</SelectItem>
+            <SelectItem value="nao">Não</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-muted-foreground text-xs">
+          Sugestão para qualquer jogo novo desta competição, independente das equipas — o delegado continua a ter de confirmar em cada jogo.
+        </p>
       </div>
 
       {competicaoId && <SeccaoRegulamento competicaoId={competicaoId} />}

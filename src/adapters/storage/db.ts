@@ -4,7 +4,7 @@ import type { Clube, Competicao, Equipa } from '@/domain/competicao'
 import type { Condicao } from '@/domain/condicao'
 import type { DestaqueBulletCampo, Guiao } from '@/domain/guiao'
 import type { Regulamento } from '@/domain/regulamento'
-import type { Documento } from '@/domain/documento'
+import type { Documento, Pasta } from '@/domain/documento'
 import type { ConfiguracaoRelatorio } from '@/domain/fraseModelo'
 import type { PreferenciasApp } from '@/domain/preferencias'
 import type {
@@ -32,6 +32,7 @@ export class DelegadoFpfDB extends Dexie {
   regulamentos!: EntityTable<Regulamento, 'id'>
   configuracoesRelatorio!: EntityTable<ConfiguracaoRelatorio, 'id'>
   documentos!: EntityTable<Documento, 'id'>
+  pastas!: EntityTable<Pasta, 'id'>
 
   jogos!: EntityTable<Jogo, 'id'>
   condicoesJogo!: EntityTable<CondicaoJogo, 'id'>
@@ -116,6 +117,14 @@ export class DelegadoFpfDB extends Dexie {
     // `'sugerido'`).
     this.version(7).stores({
       valoresPerfilEquipa: 'id, equipaId, [equipaId+campoId]',
+    })
+
+    // Pastas para organizar "Documentos" (`Pasta`, nova) — tabela aditiva. `documentos` ganha o
+    // índice `pastaId` (campo novo, opcional — `undefined` continua "Sem pasta" em qualquer
+    // documento já existente, sem precisar de nenhum preenchimento).
+    this.version(8).stores({
+      pastas: 'id',
+      documentos: 'id, pastaId',
     })
   }
 }

@@ -11,9 +11,20 @@ export interface Documento {
   /**
    * Posição na lista "Documentos" — só definida depois de o delegado reordenar pela primeira vez
    * (`moverDocumentoOrdem`); até lá, `undefined` para todos, e a ordem cai para trás em
-   * `criadoEm` decrescente (mais recente primeiro, o comportamento de sempre).
+   * `criadoEm` decrescente (mais recente primeiro, o comportamento de sempre). Sempre relativa
+   * à pasta atual do documento (`pastaId`) — dois documentos em pastas diferentes podem ter a
+   * mesma `ordem` sem conflito nenhum, nunca comparados entre si.
    */
   ordem?: number
+  /** `undefined` = "Sem pasta" — o estado de qualquer documento novo; o delegado arrasta-o para uma pasta depois, nunca escolhido ao adicionar. */
+  pastaId?: string
+}
+
+/** Pasta para organizar "Documentos" — sem hierarquia (só na raiz, sem subpastas), nomes livres escolhidos pelo delegado (ex.: por competição). */
+export interface Pasta {
+  id: string
+  nome: string
+  criadoEm: string
 }
 
 /**

@@ -9,7 +9,7 @@ import type { Competicao } from '@/domain/competicao'
 import type { Condicao } from '@/domain/condicao'
 import type { DestaqueBulletCampo, Guiao } from '@/domain/guiao'
 import type { Regulamento } from '@/domain/regulamento'
-import type { Documento } from '@/domain/documento'
+import type { Documento, Pasta } from '@/domain/documento'
 import type { ConfiguracaoRelatorio } from '@/domain/fraseModelo'
 import type { Campo } from '@/domain/campo'
 import { base64ParaBlob, blobParaBase64 } from './blobBase64'
@@ -40,10 +40,12 @@ export interface PacoteConfiguracao {
   destaquesBulletGuiao: DestaqueBulletCampo[]
   regulamentos: (Omit<Regulamento, 'ficheiro'> & { ficheiro: FicheiroBlob })[]
   documentos: (Omit<Documento, 'ficheiro'> & { ficheiro: FicheiroBlob })[]
+  /** `?`: opcional para continuar a ler `.dfpfconf` exportados antes de as pastas existirem — sem isto, importar um ficheiro antigo (sem este campo) rebentava a validar o pacote. */
+  pastas?: Pasta[]
 }
 
 async function montarPacoteConfiguracao(): Promise<PacoteConfiguracao> {
-  const [desportos, competicoes, guioes, condicoes, campos, configuracoesRelatorio, destaquesBulletGuiao, regulamentos, documentos] =
+  const [desportos, competicoes, guioes, condicoes, campos, configuracoesRelatorio, destaquesBulletGuiao, regulamentos, documentos, pastas] =
     await Promise.all([
       db.desportos.toArray(),
       db.competicoes.toArray(),
@@ -54,6 +56,7 @@ async function montarPacoteConfiguracao(): Promise<PacoteConfiguracao> {
       db.destaquesBulletGuiao.toArray(),
       db.regulamentos.toArray(),
       db.documentos.toArray(),
+      db.pastas.toArray(),
     ])
 
   return {
@@ -71,6 +74,7 @@ async function montarPacoteConfiguracao(): Promise<PacoteConfiguracao> {
     documentos: await Promise.all(
       documentos.map(async (d) => ({ ...d, ficheiro: { base64: await blobParaBase64(d.ficheiro), tipo: d.ficheiro.type } })),
     ),
+    pastas,
   }
 }
 
@@ -153,6 +157,7 @@ export async function importarPacoteConfiguracao(pacote: PacoteConfiguracao): Pr
       db.destaquesBulletGuiao,
       db.regulamentos,
       db.documentos,
+      db.pastas,
     ],
     async () => {
       await Promise.all([
@@ -165,6 +170,7 @@ export async function importarPacoteConfiguracao(pacote: PacoteConfiguracao): Pr
         db.destaquesBulletGuiao.clear(),
         db.regulamentos.clear(),
         db.documentos.clear(),
+        db.pastas.clear(),
       ])
       await Promise.all([
         db.desportos.bulkPut(pacote.desportos),
@@ -176,6 +182,7 @@ export async function importarPacoteConfiguracao(pacote: PacoteConfiguracao): Pr
         db.destaquesBulletGuiao.bulkPut(pacote.destaquesBulletGuiao),
         db.regulamentos.bulkPut(pacote.regulamentos.map((r) => ({ ...r, ficheiro: base64ParaBlob(r.ficheiro.base64, r.ficheiro.tipo) }))),
         db.documentos.bulkPut(pacote.documentos.map((d) => ({ ...d, ficheiro: base64ParaBlob(d.ficheiro.base64, d.ficheiro.tipo) }))),
+        db.pastas.bulkPut(pacote.pastas ?? []),
       ])
     },
   )

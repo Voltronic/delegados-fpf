@@ -1,31 +1,68 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent, type DraggableAttributes, type DraggableSyntheticListeners } from '@dnd-kit/core'
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+  type DraggableAttributes,
+  type DraggableSyntheticListeners,
+} from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { db } from '@/adapters/storage/db'
-import { adicionarDocumento, eliminarDocumento, reordenarDocumentos } from '@/adapters/storage/documentos'
+import { adicionarDocumento, eliminarDocumento, moverDocumentoParaPasta, reordenarDocumentos } from '@/adapters/storage/documentos'
+import { criarPasta, eliminarPasta } from '@/adapters/storage/pastas'
 import { correspondePesquisa, formatarDataHora } from '@/domain/formatacao'
-import { ordenarDocumentos, type Documento } from '@/domain/documento'
+import { ordenarDocumentos, type Documento, type Pasta } from '@/domain/documento'
 import { PreviewPdf } from '@/ui/comum/PreviewPdf'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { descarregarFicheiro } from '@/adapters/ficheiros/download'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { ArrowLeft, Download, FileText, GripVertical, Paperclip, Search, Trash2, X } from 'lucide-react'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { ArrowLeft, Download, FileText, FolderPlus, GripVertical, Paperclip, Search, Trash2, X } from 'lucide-react'
 
 interface EcraDocumentosProps {
   onVoltar: () => void
 }
 
+/** Id do contentor "Sem pasta" — sentinela porque `pastaId: undefined` não serve de id de `useDroppable`/`SortableContext`. Nunca gravado, só usado nesta UI. */
+const SEM_PASTA = 'sem-pasta'
+
 export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
   const documentos = useLiveQuery(() => db.documentos.toArray().then(ordenarDocumentos))
+  const pastas = useLiveQuery(() => db.pastas.toArray().then((lista) => [...lista].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))))
   const inputPdfRef = useRef<HTMLInputElement>(null)
   const [etiqueta, setEtiqueta] = useState('')
   const [aImportar, setAImportar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [pesquisa, setPesquisa] = useState('')
+  const [pastasAbertas, setPastasAbertas] = useState<string[]>([SEM_PASTA])
+  const [novaPastaAberta, setNovaPastaAberta] = useState(false)
+  const [nomeNovaPasta, setNomeNovaPasta] = useState('')
+  const [aCriarPasta, setACriarPasta] = useState(false)
+  const [pastaAEliminar, setPastaAEliminar] = useState<Pasta | null>(null)
+  const [aEliminarPasta, setAEliminarPasta] = useState(false)
+  const [itemArrastadoId, setItemArrastadoId] = useState<string | null>(null)
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarDocumento(id), {
     titulo: 'Eliminar documento?',
   })
@@ -34,6 +71,7 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
   const documentosFiltrados = documentos?.filter((documento) =>
     correspondePesquisa(pesquisa, [documento.etiqueta, formatarDataHora(documento.criadoEm)]),
   )
+  const itemArrastado = documentos?.find((d) => d.id === itemArrastadoId)
 
   async function adicionar(ficheiro: Blob) {
     setAImportar(true)
@@ -48,13 +86,61 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
     }
   }
 
+  async function criar() {
+    if (!nomeNovaPasta.trim()) return
+    setACriarPasta(true)
+    try {
+      const id = await criarPasta(nomeNovaPasta)
+      setPastasAbertas((atual) => [...atual, id])
+      setNomeNovaPasta('')
+      setNovaPastaAberta(false)
+    } finally {
+      setACriarPasta(false)
+    }
+  }
+
+  async function confirmarEliminarPasta() {
+    if (!pastaAEliminar) return
+    setAEliminarPasta(true)
+    try {
+      await eliminarPasta(pastaAEliminar.id)
+      setPastaAEliminar(null)
+    } finally {
+      setAEliminarPasta(false)
+    }
+  }
+
+  /** A que contentor (pasta ou "Sem pasta") pertence um id — de um documento, ou já o do próprio contentor (largado no espaço vazio). */
+  function contentorDe(id: string): string {
+    if (id === SEM_PASTA || pastas?.some((p) => p.id === id)) return id
+    return documentos?.find((d) => d.id === id)?.pastaId ?? SEM_PASTA
+  }
+
   async function arrastarTerminou(evento: DragEndEvent) {
     const { active, over } = evento
-    if (!documentos || !over || active.id === over.id) return
-    const indiceAntigo = documentos.findIndex((d) => d.id === active.id)
-    const indiceNovo = documentos.findIndex((d) => d.id === over.id)
-    if (indiceAntigo === -1 || indiceNovo === -1) return
-    await reordenarDocumentos(arrayMove(documentos, indiceAntigo, indiceNovo).map((d) => d.id))
+    setItemArrastadoId(null)
+    if (!over || !documentos) return
+    const docId = String(active.id)
+    const documento = documentos.find((d) => d.id === docId)
+    if (!documento) return
+
+    const contentorDestino = contentorDe(String(over.id))
+    const pastaOrigem = documento.pastaId ?? SEM_PASTA
+    if (contentorDestino === pastaOrigem && active.id === over.id) return
+
+    const restantesNoDestino = ordenarDocumentos(
+      documentos.filter((d) => (d.pastaId ?? SEM_PASTA) === contentorDestino && d.id !== docId),
+    )
+    const indiceOver = restantesNoDestino.findIndex((d) => d.id === over.id)
+    const listaFinal =
+      indiceOver === -1
+        ? [...restantesNoDestino, documento]
+        : [...restantesNoDestino.slice(0, indiceOver), documento, ...restantesNoDestino.slice(indiceOver)]
+
+    if (contentorDestino !== pastaOrigem) {
+      await moverDocumentoParaPasta(docId, contentorDestino === SEM_PASTA ? undefined : contentorDestino)
+    }
+    await reordenarDocumentos(listaFinal.map((d) => d.id))
   }
 
   return (
@@ -66,16 +152,20 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
         <Button variant="ghost" size="icon" onClick={onVoltar} aria-label="Voltar">
           <ArrowLeft className="size-5" />
         </Button>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">Documentos</h1>
           <p className="text-muted-foreground text-sm">Comunicados e outros PDFs de referência, sempre à mão — sem ligação a nenhum jogo.</p>
         </div>
+        <Button variant="outline" size="sm" onClick={() => setNovaPastaAberta(true)} className="shrink-0 gap-1">
+          <FolderPlus className="size-4" />
+          Nova pasta
+        </Button>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Adicionar documento</CardTitle>
-          <CardDescription>Escreve um nome e escolhe o PDF — fica logo disponível na lista abaixo.</CardDescription>
+          <CardDescription>Escreve um nome e escolhe o PDF — fica logo disponível em "Sem pasta", arrasta depois para onde fizer sentido.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -148,12 +238,14 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
             </CardContent>
           </Card>
         )}
+
         {pesquisa
           ? documentosFiltrados?.map((documento) => (
               <LinhaDocumento key={documento.id} documento={documento} onEliminar={() => pedirConfirmacao(documento.id)} />
             ))
           : documentos &&
-            documentos.length > 0 && (
+            documentos.length > 0 &&
+            (!pastas || pastas.length === 0 ? (
               <DndContext sensors={sensores} onDragEnd={arrastarTerminou}>
                 <SortableContext items={documentos.map((d) => d.id)} strategy={verticalListSortingStrategy}>
                   {documentos.map((documento) => (
@@ -161,10 +253,149 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
                   ))}
                 </SortableContext>
               </DndContext>
-            )}
+            ) : (
+              <DndContext
+                sensors={sensores}
+                onDragStart={(e: DragStartEvent) => setItemArrastadoId(String(e.active.id))}
+                onDragEnd={arrastarTerminou}
+                onDragCancel={() => setItemArrastadoId(null)}
+              >
+                <Accordion type="multiple" value={pastasAbertas} onValueChange={setPastasAbertas} className="rounded-lg border px-3">
+                  <SecaoPasta
+                    id={SEM_PASTA}
+                    titulo="Sem pasta"
+                    documentos={documentos.filter((d) => !d.pastaId)}
+                    onEliminarDocumento={(id) => pedirConfirmacao(id)}
+                  />
+                  {pastas.map((pasta) => (
+                    <SecaoPasta
+                      key={pasta.id}
+                      id={pasta.id}
+                      titulo={pasta.nome}
+                      documentos={documentos.filter((d) => d.pastaId === pasta.id)}
+                      onEliminarDocumento={(id) => pedirConfirmacao(id)}
+                      onEliminarPasta={() => setPastaAEliminar(pasta)}
+                    />
+                  ))}
+                </Accordion>
+                <DragOverlay>
+                  {itemArrastado && (
+                    <Card className="flex-row items-center gap-2 p-2 pr-3 shadow-lg">
+                      <GripVertical className="text-muted-foreground size-4 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{itemArrastado.etiqueta}</p>
+                      </div>
+                    </Card>
+                  )}
+                </DragOverlay>
+              </DndContext>
+            ))}
       </div>
       {dialogo}
+
+      <Dialog open={novaPastaAberta} onOpenChange={(v) => !aCriarPasta && setNovaPastaAberta(v)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nova pasta</DialogTitle>
+            <DialogDescription>Só na raiz — sem subpastas. Dá-lhe o nome que quiseres (ex.: por competição).</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="nome-pasta">Nome</Label>
+            <Input
+              id="nome-pasta"
+              value={nomeNovaPasta}
+              onChange={(e) => setNomeNovaPasta(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && criar()}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNovaPastaAberta(false)} disabled={aCriarPasta}>
+              Cancelar
+            </Button>
+            <Button onClick={criar} disabled={!nomeNovaPasta.trim() || aCriarPasta}>
+              {aCriarPasta ? 'A criar…' : 'Criar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!pastaAEliminar} onOpenChange={(v) => !aEliminarPasta && !v && setPastaAEliminar(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Apagar a pasta "{pastaAEliminar?.nome}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Apaga também {documentos?.filter((d) => d.pastaId === pastaAEliminar?.id).length ?? 0} documento
+              {(documentos?.filter((d) => d.pastaId === pastaAEliminar?.id).length ?? 0) === 1 ? '' : 's'} lá dentro — não fica em "Sem pasta", é
+              eliminado por completo. Não pode ser desfeito.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={aEliminarPasta}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmarEliminarPasta} disabled={aEliminarPasta}>
+              {aEliminarPasta ? 'A apagar…' : 'Apagar tudo'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  )
+}
+
+function SecaoPasta({
+  id,
+  titulo,
+  documentos,
+  onEliminarDocumento,
+  onEliminarPasta,
+}: {
+  id: string
+  titulo: string
+  documentos: Documento[]
+  onEliminarDocumento: (id: string) => void
+  onEliminarPasta?: () => void
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id })
+
+  return (
+    <AccordionItem value={id}>
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <AccordionTrigger className="min-w-0">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate">{titulo}</span>
+              <Badge variant="secondary" className="shrink-0">
+                {documentos.length}
+              </Badge>
+            </span>
+          </AccordionTrigger>
+        </div>
+        {onEliminarPasta && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Apagar pasta ${titulo}`}
+            className="shrink-0"
+            onClick={(e) => {
+              e.stopPropagation()
+              onEliminarPasta()
+            }}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        )}
+      </div>
+      <AccordionContent>
+        <div ref={setNodeRef} className={`flex flex-col gap-2 rounded-lg p-1 transition-shadow ${isOver ? 'ring-primary ring-2' : ''}`}>
+          <SortableContext items={documentos.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+            {documentos.map((documento) => (
+              <LinhaDocumentoArrastavel key={documento.id} documento={documento} onEliminar={() => onEliminarDocumento(documento.id)} />
+            ))}
+          </SortableContext>
+          {documentos.length === 0 && <p className="text-muted-foreground p-3 text-center text-xs">Arrasta documentos para aqui.</p>}
+        </div>
+      </AccordionContent>
+    </AccordionItem>
   )
 }
 

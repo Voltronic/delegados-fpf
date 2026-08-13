@@ -1,5 +1,7 @@
 import { db } from './db'
 import { definirEstadoCondicao } from './condicoesJogo'
+import { definirValorPerfilEquipa } from './perfilEquipa'
+import { CAMPOS_REUTILIZAVEIS_POR_EQUIPA } from '@/domain/campo'
 import type { EstadoConfirmacaoAcao, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 
 /**
@@ -15,6 +17,37 @@ function estadoSimNao(valor: ValorCampo['valor']): 'sim' | 'nao' | null {
     if (estado === 'sim' || estado === 'nao') return estado
   }
   return null
+}
+
+/**
+ * Uma resposta `'preenchido'` a um dos `CAMPOS_REUTILIZAVEIS_POR_EQUIPA` atualiza também a ficha da
+ * Equipa correspondente (`valoresPerfilEquipa`) — sem isto, o único sítio a preencher essa ficha
+ * era o ecrã de Configuração dedicado, nunca um jogo real (pedido/reportado pelo utilizador: "cliquei
+ * em presente mas não me aparece já pré-configurado o nome... não era suposto?"). Nunca sincroniza
+ * a partir de `'sugerido'` (evitava um ciclo: a sugestão reescrevia-se a si própria) nem de outros
+ * estados incompletos.
+ */
+async function sincronizarPerfilEquipa(
+  jogoId: string,
+  campoId: string,
+  valor: ValorCampo['valor'],
+  equipa: 'visitada' | 'visitante' | undefined,
+  nome: string | undefined,
+): Promise<void> {
+  if (!CAMPOS_REUTILIZAVEIS_POR_EQUIPA.includes(campoId)) return
+  const [campo, jogo] = await Promise.all([db.campos.get(campoId), db.jogos.get(jogoId)])
+  if (!campo || !jogo) return
+
+  if (campo.ambito === 'por-equipa') {
+    const equipaId = equipa === 'visitada' ? jogo.equipaVisitadaId : equipa === 'visitante' ? jogo.equipaVisitanteId : undefined
+    if (equipaId) await definirValorPerfilEquipa(equipaId, campoId, valor, nome)
+    return
+  }
+
+  // Campos sem `ambito` são sempre sobre a organização/infraestrutura de quem joga em casa — nunca
+  // sincronizados a partir de uma resposta dada do lado da equipa visitante.
+  if (equipa === 'visitante') return
+  await definirValorPerfilEquipa(jogo.equipaVisitadaId, campoId, valor, nome)
 }
 
 export async function definirValorCampo(
@@ -39,6 +72,10 @@ export async function definirValorCampo(
     for (const condicao of condicoesDerivadas) {
       await definirEstadoCondicao(jogoId, condicao.id, estadoDerivado, equipa)
     }
+  }
+
+  if (estado === 'preenchido') {
+    await sincronizarPerfilEquipa(jogoId, campoId, valor, equipa, nome)
   }
 }
 

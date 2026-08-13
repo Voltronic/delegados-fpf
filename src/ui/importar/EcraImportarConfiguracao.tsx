@@ -75,8 +75,9 @@ export function EcraImportarConfiguracao({ conteudo, erroLeitura, onConcluido }:
             <CardHeader>
               <CardTitle>Substituir toda a configuração?</CardTitle>
               <CardDescription>
-                Desportos, condições, campos, competições, guiões, frases, documentos e regulamentos — tudo o que está
-                configurado neste dispositivo é substituído pelo conteúdo do ficheiro. Os jogos já criados não são afetados.
+                Desportos, condições, campos, competições, guiões, frases, documentos (e as pastas onde estão organizados) e
+                regulamentos — tudo o que está configurado neste dispositivo é substituído pelo conteúdo do ficheiro. Os jogos já
+                criados não são afetados.
               </CardDescription>
             </CardHeader>
             <CardFooter className="flex gap-2">

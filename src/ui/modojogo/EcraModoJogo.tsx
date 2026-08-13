@@ -14,12 +14,7 @@ import {
 import { segmentosJogo } from '@/domain/jogo'
 import { formatarDataHora } from '@/domain/formatacao'
 import { formatarMinuto, formatarMinutoJogo, formatarRelogioJogo, segundosDerivados, tempoLimiteAtingido } from '@/domain/relogio'
-import {
-  atualizarServicoPrimeiroPlano,
-  garantirPermissaoNotificacoes,
-  iniciarServicoPrimeiroPlano,
-  servicoPrimeiroPlanoDisponivel,
-} from '@/adapters/nativo/servicoPrimeiroPlano'
+import { iniciarServicoPrimeiroPlano, servicoPrimeiroPlanoDisponivel } from '@/adapters/nativo/servicoPrimeiroPlano'
 import { RegistoEventos } from './RegistoEventos'
 import { RegistoOcorrencias } from '@/ui/ocorrencias/RegistoOcorrencias'
 import { DicaEcra } from '@/ui/comum/DicaEcra'
@@ -97,35 +92,26 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   // Foreground service ligado ao jogo real: arranca sempre que este ecrã é montado com o jogo já
   // iniciado (cobre tanto o clique em "Iniciar" como reabrir o jogo depois de a app ter sido
   // morta) e NUNCA mais é parado/reiniciado a partir daqui — nem ao desmontar (sobreviver a ir
-  // para segundo plano é todo o propósito do serviço), nem ao Terminar/Retomar. O plugin nativo
-  // (`startForegroundService`) já para qualquer instância anterior antes de arrancar uma nova —
-  // fazer isso uma segunda vez na mesma sessão (ex.: Terminar → Retomar, que antes parava e
-  // voltava a arrancar o serviço) sofria de `ForegroundServiceDidNotStartInTimeException` do
-  // Android 12+ e rebentava a app; agora só corre uma vez por jogo aberto — e `iniciarServicoPrimeiroPlano`
-  // (adapter) também protege contra montar este ecrã várias vezes na mesma sessão (reabrir o
-  // jogo, trocar de jogo), que sofria do mesmo problema.
+  // para segundo plano é todo o propósito do serviço), nem ao Terminar/Retomar. Ambos os efeitos
+  // chamam sempre a MESMA função (`iniciarServicoPrimeiroPlano`, que já trata a permissão e o
+  // arranque como uma secção crítica só) — nunca `atualizarServicoPrimeiroPlano` direto: os dois
+  // efeitos disparam no mesmo render quando o jogo fica "em curso" (`servicoAtivo` e `emJogo`
+  // ficam `true` juntos), e chamar "atualizar" antes de "arrancar" ter terminado rebentava a app
+  // nativamente (reportado ao vivo: "carrego em Iniciar jogo, a app rebenta" / "volto a abrir e
+  // rebenta logo" — ver `adapters/nativo/servicoPrimeiroPlano.ts`).
   useEffect(() => {
     if (!servicoAtivo || !cronometroAutomatico || !servicoPrimeiroPlanoDisponivel()) return
-    let cancelado = false
-    ;(async () => {
-      try {
-        const permitido = await garantirPermissaoNotificacoes()
-        if (!permitido || cancelado) return
-        await iniciarServicoPrimeiroPlano(minutoAtual || formatarMinuto(1))
-      } catch (e) {
-        console.error('Falha ao iniciar o serviço de primeiro plano', e)
-      }
-    })()
-    return () => {
-      cancelado = true
-    }
-    // `minutoAtual` fica de fora de propósito: só isto arranca o serviço (uma vez), a atualização
-    // a cada segundo é o efeito seguinte — repetir este aqui reiniciava o serviço a cada tick.
+    iniciarServicoPrimeiroPlano(minutoAtual || formatarMinuto(1)).catch((e) =>
+      console.error('Falha ao iniciar o serviço de primeiro plano', e),
+    )
+    // `minutoAtual` fica de fora de propósito: este efeito só existe para o arranque inicial (uma
+    // vez por jogo aberto); a atualização a cada segundo é o efeito seguinte — repetir este aqui
+    // dispararia a mesma chamada a cada tick, redundante (inofensivo, mas desnecessário).
   }, [servicoAtivo, cronometroAutomatico])
 
   useEffect(() => {
     if (!emJogo || !cronometroAutomatico || !minutoAtual || !servicoPrimeiroPlanoDisponivel()) return
-    atualizarServicoPrimeiroPlano(minutoAtual).catch(() => {})
+    iniciarServicoPrimeiroPlano(minutoAtual).catch(() => {})
   }, [minutoAtual, emJogo, cronometroAutomatico])
 
   if (!jogo || !competicao || !desporto) return null

@@ -73,4 +73,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 13+ (API 33): sem isto declarado aqui, a notificação do foreground service (e o
+         pedido de permissão em runtime) fica dependente de outro plugin a trazer esta permissão
+         "de borla" no manifesto fundido — declarada explicitamente para nunca depender disso. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

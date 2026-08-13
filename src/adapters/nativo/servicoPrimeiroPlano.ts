@@ -29,6 +29,18 @@ let servicoArrancadoNestaSessao = false
 // `servicoArrancadoNestaSessao` ainda a `false` (só passa a `true` depois do `await` terminar) e
 // arrancavam o serviço nativo em simultâneo — o mesmo crash que isto tudo tenta evitar. Testado ao
 // vivo, reportado como "às vezes rebenta ao arrancar o tempo".
+//
+// Ponto seguinte, mesmo sintoma ("carrego em Iniciar jogo, a app rebenta" / "volto a abrir e
+// rebenta logo"): `EcraModoJogo.tsx` tinha DOIS efeitos a chamar isto — um a arrancar o serviço
+// (`iniciarServicoPrimeiroPlano`), outro a atualizar a notificação a cada segundo do relógio
+// (`atualizarServicoPrimeiroPlano`, DIRETO, sem passar por aqui). No mesmo render em que o jogo
+// fica "em curso", os dois efeitos disparam juntos — nada garantia que o de arrancar terminasse
+// primeiro, por isso o de atualizar podia chamar `ForegroundService.updateForegroundService` para
+// um serviço que ainda não tinha arrancado (nem sequer com a permissão de notificações pedida
+// ainda), o que rebenta nativamente (não é um erro JS apanhável por `.catch`). Corrigido: a
+// permissão E o arranque ficam sempre dentro desta mesma secção crítica (`arranquePendente`) — só
+// UMA função, `iniciarServicoPrimeiroPlano`, chamada por QUALQUER sítio que precise do serviço "já
+// a funcionar com este minuto", nunca `atualizarServicoPrimeiroPlano` chamada à parte.
 let arranquePendente: Promise<void> | null = null
 
 export async function iniciarServicoPrimeiroPlano(minutoTexto: string): Promise<void> {
@@ -38,11 +50,14 @@ export async function iniciarServicoPrimeiroPlano(minutoTexto: string): Promise<
   }
   if (arranquePendente) {
     await arranquePendente
-    await atualizarServicoPrimeiroPlano(minutoTexto)
+    if (servicoArrancadoNestaSessao) await atualizarServicoPrimeiroPlano(minutoTexto)
     return
   }
 
   arranquePendente = (async () => {
+    const permitido = await garantirPermissaoNotificacoes()
+    if (!permitido) return // sem permissão: `servicoArrancadoNestaSessao` fica false, a próxima chamada tenta outra vez
+
     await ForegroundService.createNotificationChannel({
       id: ID_CANAL,
       name: 'Jogo em curso',

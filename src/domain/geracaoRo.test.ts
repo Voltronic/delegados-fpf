@@ -162,8 +162,8 @@ describe('textoCompletoRo', () => {
 describe('candidatosInsercaoRo', () => {
   it('inclui todas as Ocorrencia do jogo, sem filtro nenhum', () => {
     const ocorrencias: Ocorrencia[] = [
-      { id: 'o1', jogoId: 'j1', momento: 'jogo', tempo: '23:10', periodo: '1parte', seccaoRelatorio: '', descricao: 'Cântico ofensivo', fotos: [], criadoEm: '' },
-      { id: 'o2', jogoId: 'j1', momento: 'pre', tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: ['f1'], criadoEm: '' },
+      { id: 'o1', jogoId: 'j1', numero: 1, momento: 'jogo', tempo: '23:10', periodo: '1parte', seccaoRelatorio: '', descricao: 'Cântico ofensivo', fotos: [], criadoEm: '' },
+      { id: 'o2', jogoId: 'j1', numero: 2, momento: 'pre', tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: ['f1'], criadoEm: '' },
     ]
     const candidatos = candidatosInsercaoRo(contextoBase({ ocorrencias }))
     expect(candidatos).toHaveLength(2)
@@ -173,7 +173,7 @@ describe('candidatosInsercaoRo', () => {
 
   it('ocorrência com equipa: o nome da equipa entra no texto composto', () => {
     const ocorrencias: Ocorrencia[] = [
-      { id: 'o1', jogoId: 'j1', momento: 'jogo', tempo: '10:00', periodo: '1parte', seccaoRelatorio: '', equipa: 'visitante', descricao: 'Arremesso de objeto', fotos: [], criadoEm: '' },
+      { id: 'o1', jogoId: 'j1', numero: 1, momento: 'jogo', tempo: '10:00', periodo: '1parte', seccaoRelatorio: '', equipa: 'visitante', descricao: 'Arremesso de objeto', fotos: [], criadoEm: '' },
     ]
     const candidatos = candidatosInsercaoRo(contextoBase({ ocorrencias }))
     expect(candidatos[0]!.texto).toContain('Visitante FC')
@@ -181,10 +181,20 @@ describe('candidatosInsercaoRo', () => {
   })
 
   it('ocorrência sem descrição nem tempo/equipa: ainda é candidata, nunca cai fora', () => {
-    const ocorrencias: Ocorrencia[] = [{ id: 'o1', jogoId: 'j1', tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: ['f1'], criadoEm: '' }]
+    const ocorrencias: Ocorrencia[] = [{ id: 'o1', jogoId: 'j1', numero: 1, tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: ['f1'], criadoEm: '' }]
     const candidatos = candidatosInsercaoRo(contextoBase({ ocorrencias }))
     expect(candidatos).toHaveLength(1)
     expect(candidatos[0]!.fotos).toEqual(['f1'])
+  })
+
+  it('texto começa sempre pelo número da ocorrência ("1. ", "2. "...)', () => {
+    const ocorrencias: Ocorrencia[] = [
+      { id: 'o1', jogoId: 'j1', numero: 1, tempo: '', periodo: '', seccaoRelatorio: '', descricao: 'Primeira', fotos: [], criadoEm: '' },
+      { id: 'o2', jogoId: 'j1', numero: 2, tempo: '', periodo: '', seccaoRelatorio: '', descricao: 'Segunda', fotos: [], criadoEm: '' },
+    ]
+    const candidatos = candidatosInsercaoRo(contextoBase({ ocorrencias }))
+    expect(candidatos[0]!.texto).toBe('1. Primeira')
+    expect(candidatos[1]!.texto).toBe('2. Segunda')
   })
 })
 
@@ -196,10 +206,11 @@ describe('preencherFraseModeloOcorrencia', () => {
     texto: 'Adeptos da equipa {{equipa}}, aos {{tempo}} da {{parte}}, gritaram em {{localizacao}}.',
   }
 
-  it('preenche equipa/tempo/parte a partir da ocorrência, deixa o resto literal', () => {
+  it('preenche equipa/tempo/parte a partir da ocorrência, deixa o resto literal, com o número no início', () => {
     const ocorrencia: Ocorrencia = {
       id: 'o1',
       jogoId: 'j1',
+      numero: 3,
       momento: 'jogo',
       tempo: '23:10',
       periodo: '1parte',
@@ -210,11 +221,17 @@ describe('preencherFraseModeloOcorrencia', () => {
       criadoEm: '',
     }
     const texto = preencherFraseModeloOcorrencia(MODELO, ocorrencia, contextoBase())
-    expect(texto).toBe('Adeptos da equipa Casa FC, aos 23:10 da 1.ª parte, gritaram em {{localizacao}}.')
+    expect(texto).toBe('3. Adeptos da equipa Casa FC, aos 23:10 da 1.ª parte, gritaram em {{localizacao}}.')
   })
 
   it('ocorrência sem equipa/tempo/período: essas chaves também ficam literais', () => {
-    const ocorrencia: Ocorrencia = { id: 'o1', jogoId: 'j1', tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: [], criadoEm: '' }
+    const ocorrencia: Ocorrencia = { id: 'o1', jogoId: 'j1', numero: 1, tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: [], criadoEm: '' }
+    const texto = preencherFraseModeloOcorrencia(MODELO, ocorrencia, contextoBase())
+    expect(texto).toBe('1. Adeptos da equipa {{equipa}}, aos {{tempo}} da {{parte}}, gritaram em {{localizacao}}.')
+  })
+
+  it('ocorrência sem número (dispositivo anterior a este campo): nunca escreve "undefined." no texto', () => {
+    const ocorrencia = { id: 'o1', jogoId: 'j1', tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: [], criadoEm: '' } as unknown as Ocorrencia
     const texto = preencherFraseModeloOcorrencia(MODELO, ocorrencia, contextoBase())
     expect(texto).toBe('Adeptos da equipa {{equipa}}, aos {{tempo}} da {{parte}}, gritaram em {{localizacao}}.')
   })

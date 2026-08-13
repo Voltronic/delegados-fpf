@@ -27,15 +27,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { CalendarClock, Download, Files, FileText, MapPin, Search, Settings, Share2, Trash2, X } from 'lucide-react'
+import { CalendarClock, Download, Files, FileText, HelpCircle, MapPin, Search, Settings, Share2, Trash2, X } from 'lucide-react'
 
 interface ListaJogosProps {
   onAbrirJogo: (jogoId: string) => void
   onAbrirConfiguracao: () => void
   onAbrirDocumentos: () => void
+  onAbrirTour: () => void
 }
 
-export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos }: ListaJogosProps) {
+export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos, onAbrirTour }: ListaJogosProps) {
   const jogos = useLiveQuery(() =>
     db.jogos.toArray().then((lista) => lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))),
   )
@@ -164,6 +165,16 @@ export function ListaJogos({ onAbrirJogo, onAbrirConfiguracao, onAbrirDocumentos
             className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
           >
             <Files className="size-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onAbrirTour}
+            aria-label="Como funciona a app"
+            title="Como funciona a app"
+            className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          >
+            <HelpCircle className="size-5" />
           </Button>
           <Button
             variant="ghost"

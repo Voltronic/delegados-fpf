@@ -6,6 +6,7 @@ import type { DestaqueBulletCampo, Guiao } from '@/domain/guiao'
 import type { Regulamento } from '@/domain/regulamento'
 import type { Documento } from '@/domain/documento'
 import type { ConfiguracaoRelatorio } from '@/domain/fraseModelo'
+import type { PreferenciasApp } from '@/domain/preferencias'
 import type {
   Anexo,
   CondicaoJogo,
@@ -45,6 +46,7 @@ export class DelegadoFpfDB extends Dexie {
   fotos!: EntityTable<Foto, 'id'>
   destaquesBulletGuiao!: EntityTable<DestaqueBulletCampo, 'id'>
   seedMigracoesAplicadas!: EntityTable<{ id: string }, 'id'>
+  preferenciasApp!: EntityTable<PreferenciasApp, 'id'>
 
   constructor() {
     super('delegado-fpf')
@@ -100,6 +102,12 @@ export class DelegadoFpfDB extends Dexie {
     this.version(5).stores({
       destaquesBullet: null,
       destaquesBulletGuiao: 'id, guiaoId, [guiaoId+campoId]',
+    })
+
+    // Tabela nova, aditiva — uma única linha (`id: 'app'`) com preferências da app em si, a
+    // começar pelo tour de boas-vindas visto/saltado.
+    this.version(6).stores({
+      preferenciasApp: 'id',
     })
   }
 }

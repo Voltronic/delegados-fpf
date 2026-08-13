@@ -192,6 +192,13 @@ export interface Ocorrencia {
   id: string
   jogoId: string
   /**
+   * Número sequencial dentro do jogo, atribuído na criação (1, 2, 3...) — nunca renumerado (mesma
+   * ideia de `Foto.numero`: eliminar uma ocorrência deixa um espaço vazio, nunca reindexa as
+   * restantes, porque o número já pode estar escrito num relatório). Usado para numerar cada
+   * ocorrência inserida no texto do RO ("1. Aos 23:10 da 1.ª parte...").
+   */
+  numero: number
+  /**
    * Quando aconteceu — escolhido pelo delegado num de três botões, nunca inferido. Distinto de
    * `tempo`/`periodo`: só `momento === 'jogo'` os usa (minuto:segundo + parte, tal como um
    * evento); "antes"/"depois" não têm relógio nenhum a marcar.

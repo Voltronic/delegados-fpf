@@ -214,6 +214,7 @@ export function RegistoOcorrencias({
             <div key={o.id} className="flex flex-col gap-2 border-b pb-3 last:border-b-0 last:pb-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                  {o.numero && <span className="text-muted-foreground shrink-0 text-xs font-medium">#{o.numero}</span>}
                   {(o.momento || o.tempo) && (
                     <Badge variant="outline" className="shrink-0">
                       {formatarMomentoOcorrencia(o.momento, o.tempo)}

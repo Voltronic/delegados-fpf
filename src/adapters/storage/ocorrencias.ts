@@ -1,9 +1,25 @@
 import { db } from './db'
 
-/** Cria um registo em branco — "registar primeiro, detalhar depois" (regra 2, persistência imediata): a primeira interação na composição (tempo, equipa ou uma foto) já cria isto, o texto é só mais um campo a preencher a seguir, nunca a única coisa que decide se existe registo. */
+/** Cria um registo em branco — "registar primeiro, detalhar depois" (regra 2, persistência imediata): a primeira interação na composição (tempo, equipa ou uma foto) já cria isto, o texto é só mais um campo a preencher a seguir, nunca a única coisa que decide se existe registo. `numero` sequencial por jogo, mesma técnica de `guardarFoto` (`adapters/storage/fotos.ts`). */
 export async function criarOcorrencia(jogoId: string): Promise<string> {
+  const existentes = await db.ocorrencias.where('jogoId').equals(jogoId).toArray()
+  // `?? 0`: registos anteriores a este ponto não têm `numero` nenhum gravado (campo novo) — sem
+  // isto, um só `undefined` no meio propagava `NaN` para a frente (`Math.max` com `NaN` é sempre
+  // `NaN`), e todas as ocorrências seguintes desse jogo ficavam por numerar.
+  const proximoNumero = existentes.reduce((max, o) => Math.max(max, o.numero ?? 0), 0) + 1
+
   const id = crypto.randomUUID()
-  await db.ocorrencias.add({ id, jogoId, descricao: '', tempo: '', periodo: '', seccaoRelatorio: '', fotos: [], criadoEm: new Date().toISOString() })
+  await db.ocorrencias.add({
+    id,
+    jogoId,
+    numero: proximoNumero,
+    descricao: '',
+    tempo: '',
+    periodo: '',
+    seccaoRelatorio: '',
+    fotos: [],
+    criadoEm: new Date().toISOString(),
+  })
   return id
 }
 

@@ -160,13 +160,23 @@ export interface CandidatoInsercaoRo {
   ocorrencia: Ocorrencia
 }
 
+/**
+ * "1. ", "2. "... — cada ocorrência inserida no RO fica numerada sequencialmente a partir de 1
+ * (pedido do utilizador), usando o número atribuído na criação (`Ocorrencia.numero`, nunca
+ * recalculado aqui). `''` para ocorrências de dispositivos anteriores a este campo (`numero` só
+ * chega como `undefined` em runtime, apesar do tipo — nunca escrever "undefined." no relatório).
+ */
+function prefixoNumero(numero: number | undefined): string {
+  return numero ? `${numero}. ` : ''
+}
+
 function textoCruOcorrencia(o: Ocorrencia, contexto: ContextoGeracaoRo): string {
   const partes: string[] = []
   if (o.momento || o.tempo) partes.push(formatarMomentoOcorrencia(o.momento, o.tempo))
   if (o.equipa) partes.push(o.equipa === 'visitada' ? contexto.nomeEquipaVisitada : contexto.nomeEquipaVisitante)
   const cabecalho = partes.join(' — ')
-  if (cabecalho && o.descricao) return `${cabecalho}: ${o.descricao}`
-  return o.descricao || cabecalho || '(sem descrição)'
+  const corpo = cabecalho && o.descricao ? `${cabecalho}: ${o.descricao}` : o.descricao || cabecalho || '(sem descrição)'
+  return `${prefixoNumero(o.numero)}${corpo}`
 }
 
 export function candidatosInsercaoRo(contexto: ContextoGeracaoRo): CandidatoInsercaoRo[] {
@@ -177,7 +187,8 @@ export function candidatosInsercaoRo(contexto: ContextoGeracaoRo): CandidatoInse
  * Compõe o texto de uma `FraseModelo` a partir do que já se sabe da ocorrência — só as chaves
  * previsíveis (`equipa`, `tempo`, `parte`); qualquer outro `{{placeholder}}` do modelo (ex.:
  * `{{localizacao}}`, `{{objeto}}`) fica literal no texto, o delegado escreve por cima (mesmo
- * comportamento de `preencherModelo` em qualquer outro sítio da app).
+ * comportamento de `preencherModelo` em qualquer outro sítio da app). Também ganha o prefixo
+ * numerado, tal como o texto cru — nunca ficar dependente de escolher (ou não) um modelo.
  */
 export function preencherFraseModeloOcorrencia(modelo: FraseModelo, ocorrencia: Ocorrencia, contexto: ContextoGeracaoRo): string {
   const valores: Record<string, string> = {}
@@ -185,5 +196,5 @@ export function preencherFraseModeloOcorrencia(modelo: FraseModelo, ocorrencia: 
   if (ocorrencia.tempo) valores.tempo = ocorrencia.tempo
   const parte = etiquetaPeriodo(ocorrencia.periodo, contexto)
   if (parte) valores.parte = parte
-  return preencherModelo(modelo.texto, valores)
+  return `${prefixoNumero(ocorrencia.numero)}${preencherModelo(modelo.texto, valores)}`
 }

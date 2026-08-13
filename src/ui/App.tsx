@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { importarSeedSeNecessario } from '@/adapters/storage/seedImport'
+import { tourVisto, marcarTourVisto } from '@/adapters/storage/preferencias'
 import { ouvirRececaoDfpf } from '@/adapters/ficheiros/dfpf'
 import type { FicheiroDfpfRecebido } from '@/adapters/ficheiros/dfpf'
 import { ouvirRececaoDfpfconf } from '@/adapters/ficheiros/dfpfconf'
@@ -10,6 +11,7 @@ import { EcraConfiguracao } from '@/ui/configuracao/EcraConfiguracao'
 import { EcraDocumentos } from '@/ui/documentos/EcraDocumentos'
 import { EcraImportarJogo } from '@/ui/importar/EcraImportarJogo'
 import { EcraImportarConfiguracao } from '@/ui/importar/EcraImportarConfiguracao'
+import { TourInicial } from '@/ui/tour/TourInicial'
 import logoFpf from '@/assets/fpf-logo.png'
 
 export function App() {
@@ -18,6 +20,7 @@ export function App() {
   const [jogoAbertoId, setJogoAbertoId] = useState<string | null>(null)
   const [mostrarConfiguracao, setMostrarConfiguracao] = useState(false)
   const [mostrarDocumentos, setMostrarDocumentos] = useState(false)
+  const [mostrarTour, setMostrarTour] = useState(false)
   const [ficheiroRecebido, setFicheiroRecebido] = useState<FicheiroDfpfRecebido | null>(null)
   const [configuracaoRecebida, setConfiguracaoRecebida] = useState<FicheiroDfpfconfRecebido | null>(null)
 
@@ -25,13 +28,21 @@ export function App() {
     // Mínimo de 1.5s no ecrã de arranque, mesmo quando a importação do seed é instantânea (só
     // acontece na primeira vez) — para o brasão da FPF aparecer sempre, não só na instalação inicial.
     const duracaoMinima = new Promise((resolve) => setTimeout(resolve, 1500))
-    Promise.all([importarSeedSeNecessario(), duracaoMinima])
-      .then(() => setPronto(true))
+    Promise.all([importarSeedSeNecessario(), duracaoMinima, tourVisto()])
+      .then(([, , visto]) => {
+        setPronto(true)
+        if (!visto) setMostrarTour(true)
+      })
       .catch((e: unknown) => {
         console.error('Falha ao importar configuração inicial', e)
         setErro(e instanceof Error ? e.message : 'Falha ao importar configuração inicial')
       })
   }, [])
+
+  function fecharTour() {
+    setMostrarTour(false)
+    marcarTourVisto()
+  }
 
   // Tocar num .dfpf recebido (app aberta ou a abrir de raiz) dispara sempre este ecrã, seja qual
   // for a fase da app — a decisão de o importar (regra 5: duplicado é uma das três confirmações
@@ -66,6 +77,10 @@ export function App() {
         <p className="text-muted-foreground text-sm">A preparar…</p>
       </div>
     )
+  }
+
+  if (mostrarTour) {
+    return <TourInicial onConcluido={fecharTour} />
   }
 
   if (ficheiroRecebido) {
@@ -105,6 +120,7 @@ export function App() {
       onAbrirJogo={setJogoAbertoId}
       onAbrirConfiguracao={() => setMostrarConfiguracao(true)}
       onAbrirDocumentos={() => setMostrarDocumentos(true)}
+      onAbrirTour={() => setMostrarTour(true)}
     />
   )
 }

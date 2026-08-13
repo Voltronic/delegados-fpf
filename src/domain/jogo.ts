@@ -144,14 +144,13 @@ export interface PontoValidar {
 /**
  * Notas soltas lidas na cloud da FPF, com fotos/ficheiros por entrada (`Anexo.contextoNuvemId`) —
  * ao contrário de `PontoValidar`, nunca aparece em Pendentes nem alimenta candidatos de relatório
- * (`domain/pendentes.ts`, `domain/geracaoBoj.ts`), por não ser lido em nenhum dos dois. Sem `origem`:
- * é sempre entrada manual, sem sugestões automáticas de jogos anteriores.
+ * (`domain/pendentes.ts`, `domain/geracaoBoj.ts`), por não ser lido em nenhum dos dois. Sem `origem`
+ * (sempre entrada manual) nem `desfecho` (só nota + anexos, sem acompanhamento de resolução).
  */
 export interface ContextoNuvem {
   id: string
   jogoId: string
   descricao: string
-  desfecho?: DesfechoPontoValidar
 }
 
 export type EstadoVerificacao = 'ok' | 'anomalia' | 'na'

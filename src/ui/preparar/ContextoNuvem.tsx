@@ -1,27 +1,20 @@
 import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { adicionarContextoNuvem, definirDesfechoContextoNuvem, eliminarContextoNuvem } from '@/adapters/storage/contextoNuvem'
+import { adicionarContextoNuvem, eliminarContextoNuvem } from '@/adapters/storage/contextoNuvem'
 import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { MiniaturaAnexo } from './AnexosJogo'
-import type { ContextoNuvem as ContextoNuvemEntrada, DesfechoPontoValidar } from '@/domain/jogo'
+import type { ContextoNuvem as ContextoNuvemEntrada } from '@/domain/jogo'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Trash2, Camera, ImagePlus, FileText } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 
 interface ContextoNuvemProps {
   jogoId: string
 }
-
-const DESFECHOS: { valor: DesfechoPontoValidar; etiqueta: string }[] = [
-  { valor: 'resolvido', etiqueta: 'Resolvido' },
-  { valor: 'mantem-se', etiqueta: 'Mantém-se' },
-  { valor: 'agravou-se', etiqueta: 'Agravou-se' },
-]
 
 /** Notas soltas lidas na cloud da FPF, com fotos/ficheiros por entrada — nunca aparece em Pendentes nem em nenhum relatório (ver `domain/jogo.ts`, `ContextoNuvem`). */
 export function ContextoNuvem({ jogoId }: ContextoNuvemProps) {
@@ -111,20 +104,6 @@ function EntradaContextoNuvem({ entrada, onEliminar }: EntradaContextoNuvemProps
         <Button type="button" variant="ghost" size="icon" aria-label="Eliminar nota" onClick={onEliminar}>
           <Trash2 className="size-4" />
         </Button>
-      </div>
-      <div className="flex gap-1">
-        {DESFECHOS.map((d) => (
-          <Button
-            key={d.valor}
-            type="button"
-            size="sm"
-            variant={entrada.desfecho === d.valor ? 'default' : 'outline'}
-            className={cn(entrada.desfecho === d.valor && d.valor === 'agravou-se' && 'bg-destructive text-destructive-foreground')}
-            onClick={() => definirDesfechoContextoNuvem(entrada.id, d.valor)}
-          >
-            {d.etiqueta}
-          </Button>
-        ))}
       </div>
 
       <input

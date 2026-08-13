@@ -1,14 +1,9 @@
 import { db } from './db'
-import type { DesfechoPontoValidar } from '@/domain/jogo'
 
 export async function adicionarContextoNuvem(jogoId: string, descricao: string): Promise<string> {
   const id = crypto.randomUUID()
   await db.contextoNuvem.add({ id, jogoId, descricao })
   return id
-}
-
-export async function definirDesfechoContextoNuvem(id: string, desfecho: DesfechoPontoValidar): Promise<void> {
-  await db.contextoNuvem.update(id, { desfecho })
 }
 
 /** Apaga a entrada E os anexos ligados a ela (`Anexo.contextoNuvemId`) — regra 7 do `CLAUDE.md`, nunca deixar Blobs órfãos. */

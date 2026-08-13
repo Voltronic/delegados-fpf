@@ -22,6 +22,7 @@ import {
 } from '@/adapters/nativo/servicoPrimeiroPlano'
 import { RegistoEventos } from './RegistoEventos'
 import { RegistoOcorrencias } from '@/ui/ocorrencias/RegistoOcorrencias'
+import { DicaEcra } from '@/ui/comum/DicaEcra'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -37,7 +38,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Pause, Play, RotateCcw, Square } from 'lucide-react'
+import { Flag, MessageSquareWarning, Pause, Play, RotateCcw, Square, Timer } from 'lucide-react'
 
 interface EcraModoJogoProps {
   jogoId: string
@@ -135,9 +136,23 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     return clube?.nome ?? '—'
   }
 
+  const dica = (
+    <DicaEcra
+      ecraId="jogo"
+      titulo="Jogo"
+      itens={[
+        { Icone: Timer, titulo: 'Relógio', descricao: 'Inicia, para/continua e muda de período — tudo com o minuto real do jogo, nunca um contador à parte.' },
+        { Icone: Flag, titulo: 'Registo de Eventos', descricao: 'Golos, cartões e substituições, por equipa — um toque regista, os detalhes preenchem-se a seguir.' },
+        { Icone: MessageSquareWarning, titulo: 'Registo de Ocorrências', descricao: 'Qualquer incidente, mesmo antes do apito inicial — tempo, equipa, descrição e fotos.' },
+        { Icone: Square, titulo: 'Terminar jogo', descricao: 'Encerra o cronómetro em definitivo — ação diferente de "Parar relógio", que só pausa.' },
+      ]}
+    />
+  )
+
   if (!jogo.iniciadoEm) {
     return (
       <div className="flex flex-col gap-3">
+        {dica}
         <Card>
           <CardHeader>
             <CardTitle>Por iniciar</CardTitle>
@@ -206,6 +221,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
 
   return (
     <div className="flex flex-col gap-3">
+      {dica}
       <Card size="sm">
         <CardHeader>
           <CardTitle className="text-sm">{terminado ? 'Terminado' : pausado ? 'Pausado' : 'Em jogo'}</CardTitle>

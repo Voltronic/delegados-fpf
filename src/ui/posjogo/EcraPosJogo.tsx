@@ -11,9 +11,10 @@ import { ControloDisciplina } from './ControloDisciplina'
 import { CampoPosJogo } from './CampoPosJogo'
 import { EcraGeracaoBoj } from './boj/EcraGeracaoBoj'
 import { EcraGeracaoRo } from './ro/EcraGeracaoRo'
+import { DicaEcra } from '@/ui/comum/DicaEcra'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FileText, Play, Square } from 'lucide-react'
+import { FileText, ListChecks, Lock, Play, ShieldCheck, Square } from 'lucide-react'
 
 interface EcraPosJogoProps {
   jogoId: string
@@ -67,6 +68,16 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
 
   return (
     <div className="flex flex-col gap-3">
+      <DicaEcra
+        ecraId="pos-jogo"
+        titulo="Pós-jogo"
+        itens={[
+          { Icone: ShieldCheck, titulo: 'Controlo de Disciplina', descricao: 'Revê e corrige os eventos disciplinares registados durante o jogo, por equipa.' },
+          { Icone: ListChecks, titulo: 'Campos finais', descricao: 'MVP, antidopagem, flash/media e outros — só aparecem quando a condição do jogo se aplica.' },
+          { Icone: FileText, titulo: 'BOJ e RO', descricao: 'Rascunhos gerados automaticamente a partir do que já registaste — revê, ajusta e envia.' },
+          { Icone: Lock, titulo: 'Fechar jogo', descricao: 'Encerra o processo; confirma o BOJ e o RO antes de fechares.' },
+        ]}
+      />
       {desporto?.registaEventos && competicao && (
         <ControloDisciplina
           jogoId={jogoId}

@@ -79,7 +79,9 @@ const SLIDES: Slide[] = [
             </div>
           ))}
         </div>
-        <p className="text-muted-foreground mt-5 text-sm text-balance">Muda de modo a qualquer momento na barra em baixo do ecrã.</p>
+        <p className="text-muted-foreground mt-5 text-sm text-balance">
+          Muda de modo a qualquer momento na barra em baixo do ecrã. Cada um explica as suas próprias opções na primeira vez que o abrires.
+        </p>
       </>
     ),
   },

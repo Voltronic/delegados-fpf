@@ -9,13 +9,14 @@ import { definirBulletDestaqueDoCampo } from '@/adapters/storage/valoresCampos'
 import { concluirReuniao, iniciarApresentacaoReuniao, pararApresentacaoReuniao } from '@/adapters/storage/jogos'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { ModoApresentacao } from './ModoApresentacao'
+import { DicaEcra } from '@/ui/comum/DicaEcra'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-import { Play } from 'lucide-react'
+import { Play, Users } from 'lucide-react'
 
 interface EcraReuniaoProps {
   jogoId: string
@@ -71,6 +72,14 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
 
   return (
     <div className="flex flex-col gap-4 pb-44">
+      <DicaEcra
+        ecraId="reuniao"
+        titulo="Reunião"
+        itens={[
+          { Icone: Users, titulo: 'Cartões de slides', descricao: 'Cada um mostra o tema, as perguntas e os campos a preencher (nomes, respostas) para essa parte da reunião.' },
+          { Icone: Play, titulo: 'Apresentar', descricao: 'Abre o modo ecrã inteiro, slide a slide, para conduzires a reunião com as equipas; no fim marca-a como concluída.' },
+        ]}
+      />
       {aApresentar && (
         <ModoApresentacao
           jogoId={jogoId}

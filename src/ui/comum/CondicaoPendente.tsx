@@ -25,7 +25,7 @@ const ROTULOS_ESTADO: { valor: EstadoCondicaoJogo; etiqueta: string }[] = [
   { valor: 'indeterminado', etiqueta: 'Por confirmar' },
 ]
 
-/** Uma condição, com os controlos para a responder — usado tanto em "Condições da Reunião" (Preparar) como no painel de Pendentes. */
+/** Uma condição, com os controlos para a responder — usado tanto em "Condições da Reunião" (Contexto) como no painel de Pendentes. */
 export function CondicaoPendente({
   jogoId,
   condicao,

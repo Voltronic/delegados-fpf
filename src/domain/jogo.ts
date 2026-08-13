@@ -141,6 +141,19 @@ export interface PontoValidar {
   desfecho?: DesfechoPontoValidar
 }
 
+/**
+ * Notas soltas lidas na cloud da FPF, com fotos/ficheiros por entrada (`Anexo.contextoNuvemId`) —
+ * ao contrário de `PontoValidar`, nunca aparece em Pendentes nem alimenta candidatos de relatório
+ * (`domain/pendentes.ts`, `domain/geracaoBoj.ts`), por não ser lido em nenhum dos dois. Sem `origem`:
+ * é sempre entrada manual, sem sugestões automáticas de jogos anteriores.
+ */
+export interface ContextoNuvem {
+  id: string
+  jogoId: string
+  descricao: string
+  desfecho?: DesfechoPontoValidar
+}
+
 export type EstadoVerificacao = 'ok' | 'anomalia' | 'na'
 
 export interface Verificacao {
@@ -180,6 +193,8 @@ export interface Anexo {
   criadoEm: string
   /** Só definido quando o anexo nasceu de um campo específico (`AnexosCampo`, ex.: comprovativo de lineups) — permite, em "Documentos do jogo", saber a que campo pertence (ex.: para mostrar "Enviar por email" nos que tiverem `Campo.emailDestino`). Sem isto, o anexo foi adicionado diretamente como documento geral. */
   campoId?: string
+  /** Só definido quando o anexo nasceu de uma entrada de "Contexto da nuvem" (mesmo padrão de `campoId`) — liga o anexo a essa entrada específica em vez de só ao jogo. */
+  contextoNuvemId?: string
 }
 
 export interface Evento {

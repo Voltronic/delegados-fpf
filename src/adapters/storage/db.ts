@@ -10,6 +10,7 @@ import type { PreferenciasApp } from '@/domain/preferencias'
 import type {
   Anexo,
   CondicaoJogo,
+  ContextoNuvem,
   Evento,
   Foto,
   Jogo,
@@ -38,6 +39,7 @@ export class DelegadoFpfDB extends Dexie {
   condicoesJogo!: EntityTable<CondicaoJogo, 'id'>
   valoresCampos!: EntityTable<ValorCampo, 'id'>
   pontosValidar!: EntityTable<PontoValidar, 'id'>
+  contextoNuvem!: EntityTable<ContextoNuvem, 'id'>
   verificacoes!: EntityTable<Verificacao, 'id'>
   registosBoj!: EntityTable<RegistoBoj, 'id'>
   anexos!: EntityTable<Anexo, 'id'>
@@ -125,6 +127,16 @@ export class DelegadoFpfDB extends Dexie {
     this.version(8).stores({
       pastas: 'id',
       documentos: 'id, pastaId',
+    })
+
+    // Tabela nova, aditiva — "Contexto da nuvem" (notas soltas lidas na cloud da FPF, com anexos
+    // via `Anexo.contextoNuvemId`, campo novo e opcional na tabela `anexos` já existente). `anexos`
+    // ganha o índice `contextoNuvemId` (para o filtrar por entrada e para o apagar em cascata ao
+    // eliminar uma entrada) — reindexar não perde nenhum anexo já existente, todos ficam sem esse
+    // campo (`undefined`), tal como já acontece com `campoId`.
+    this.version(9).stores({
+      contextoNuvem: 'id, jogoId',
+      anexos: 'id, jogoId, contextoNuvemId',
     })
   }
 }

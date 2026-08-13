@@ -10,7 +10,7 @@ interface BadgeEstadoJogoProps {
   fechadoEm: string | undefined
 }
 
-/** Estado real do jogo (`calcularEstadoJogo`), não a fase de navegação — tem o seu próprio tique porque a lista não se torna a atualizar sozinha só com o passar do tempo (ex.: a passagem de Preparar a Pré-jogo à meia-noite). */
+/** Estado real do jogo (`calcularEstadoJogo`), não a fase de navegação — tem o seu próprio tique porque a lista não se torna a atualizar sozinha só com o passar do tempo (ex.: a passagem de Contexto a Pré-jogo à meia-noite). */
 export function BadgeEstadoJogo({ dataHoraJogo, apresentacaoAtivaDesde, iniciadoEm, terminadoEm, fechadoEm }: BadgeEstadoJogoProps) {
   const [agora, setAgora] = useState(() => Date.now())
 

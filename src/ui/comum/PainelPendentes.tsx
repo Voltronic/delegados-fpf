@@ -111,7 +111,7 @@ export function PainelPendentes({ jogoId, fase }: PainelPendentesProps) {
   const totalBloqueante = pendentes.filter((p) => p.bloqueiaFecho).length
 
   const secoes: { chave: string; rotulo: string; itens: ItemPendente[]; tipo: 'campos' | 'pontos-validar' | 'verificacoes' }[] = [
-    { chave: 'pontos-validar', rotulo: 'Pontos a validar', itens: pontosValidar, tipo: 'pontos-validar' },
+    { chave: 'pontos-validar', rotulo: 'Validações de reportes anteriores', itens: pontosValidar, tipo: 'pontos-validar' },
     { chave: 'verificacoes', rotulo: 'Verificações', itens: verificacoes, tipo: 'verificacoes' },
     ...(['pre', 'jogo', 'pos'] as const).map((momento) => ({
       chave: momento,

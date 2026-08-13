@@ -26,7 +26,7 @@ interface ModoResumo {
 }
 
 const MODOS: ModoResumo[] = [
-  { Icone: ListChecks, etiqueta: 'Preparar', descricao: 'confirma tudo antes de saíres de casa' },
+  { Icone: ListChecks, etiqueta: 'Contexto', descricao: 'reúne o contexto antes de saíres de casa' },
   { Icone: ClipboardCheck, etiqueta: 'Pré-jogo', descricao: 'verificações e procedimentos já no local' },
   { Icone: Users, etiqueta: 'Reunião', descricao: 'apresentação às equipas, antes do apito inicial' },
   { Icone: Play, etiqueta: 'Jogo', descricao: 'eventos e ocorrências registados em tempo real' },

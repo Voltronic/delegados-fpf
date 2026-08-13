@@ -10,7 +10,7 @@ interface ModoNav {
 }
 
 const MODOS: ModoNav[] = [
-  { id: 'preparar', etiqueta: 'Preparar', Icone: ListChecks },
+  { id: 'preparar', etiqueta: 'Contexto', Icone: ListChecks },
   { id: 'pre', etiqueta: 'Pré-jogo', Icone: ClipboardCheck },
   { id: 'reuniao', etiqueta: 'Reunião', Icone: Users },
   { id: 'jogo', etiqueta: 'Jogo', Icone: Play },

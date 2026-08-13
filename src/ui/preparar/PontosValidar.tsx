@@ -47,7 +47,7 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pontos a validar</CardTitle>
+        <CardTitle>Validações de reportes anteriores</CardTitle>
         <CardDescription>Cloud da FPF e anomalias dos dois últimos jogos desta equipa.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

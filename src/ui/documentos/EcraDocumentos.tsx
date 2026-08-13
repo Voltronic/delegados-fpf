@@ -50,7 +50,7 @@ const SEM_PASTA = 'sem-pasta'
 
 export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
   const documentos = useLiveQuery(() => db.documentos.toArray().then(ordenarDocumentos))
-  const pastas = useLiveQuery(() => db.pastas.toArray().then((lista) => [...lista].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))))
+  const pastas = useLiveQuery(() => db.pastas.toArray().then((lista) => [...lista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))))
   const inputPdfRef = useRef<HTMLInputElement>(null)
   const [etiqueta, setEtiqueta] = useState('')
   const [aImportar, setAImportar] = useState(false)
@@ -72,6 +72,8 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
     correspondePesquisa(pesquisa, [documento.etiqueta, formatarDataHora(documento.criadoEm)]),
   )
   const itemArrastado = documentos?.find((d) => d.id === itemArrastadoId)
+  const semDocumentosNemPastas = documentos?.length === 0 && (!pastas || pastas.length === 0)
+  const mensagemPastaVazia = documentos?.length === 0 ? 'Ainda sem documentos — adiciona um acima.' : 'Arrasta documentos para aqui.'
 
   async function adicionar(ficheiro: Blob) {
     setAImportar(true)
@@ -226,12 +228,12 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
       )}
 
       <div className="flex flex-col gap-2">
-        {documentos?.length === 0 && (
+        {semDocumentosNemPastas && (
           <Card className="border-dashed">
             <CardContent className="text-muted-foreground py-10 text-center text-sm">Ainda sem documentos.</CardContent>
           </Card>
         )}
-        {documentos && documentos.length > 0 && documentosFiltrados?.length === 0 && (
+        {pesquisa && documentos && documentos.length > 0 && documentosFiltrados?.length === 0 && (
           <Card className="border-dashed">
             <CardContent className="text-muted-foreground py-10 text-center text-sm">
               Nenhum documento encontrado para “{pesquisa}”.
@@ -244,7 +246,7 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
               <LinhaDocumento key={documento.id} documento={documento} onEliminar={() => pedirConfirmacao(documento.id)} />
             ))
           : documentos &&
-            documentos.length > 0 &&
+            (documentos.length > 0 || (pastas && pastas.length > 0)) &&
             (!pastas || pastas.length === 0 ? (
               <DndContext sensors={sensores} onDragEnd={arrastarTerminou}>
                 <SortableContext items={documentos.map((d) => d.id)} strategy={verticalListSortingStrategy}>
@@ -265,6 +267,7 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
                     id={SEM_PASTA}
                     titulo="Sem pasta"
                     documentos={documentos.filter((d) => !d.pastaId)}
+                    mensagemVazia={mensagemPastaVazia}
                     onEliminarDocumento={(id) => pedirConfirmacao(id)}
                   />
                   {pastas.map((pasta) => (
@@ -273,6 +276,7 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
                       id={pasta.id}
                       titulo={pasta.nome}
                       documentos={documentos.filter((d) => d.pastaId === pasta.id)}
+                      mensagemVazia={mensagemPastaVazia}
                       onEliminarDocumento={(id) => pedirConfirmacao(id)}
                       onEliminarPasta={() => setPastaAEliminar(pasta)}
                     />
@@ -345,12 +349,14 @@ function SecaoPasta({
   id,
   titulo,
   documentos,
+  mensagemVazia,
   onEliminarDocumento,
   onEliminarPasta,
 }: {
   id: string
   titulo: string
   documentos: Documento[]
+  mensagemVazia: string
   onEliminarDocumento: (id: string) => void
   onEliminarPasta?: () => void
 }) {
@@ -392,7 +398,7 @@ function SecaoPasta({
               <LinhaDocumentoArrastavel key={documento.id} documento={documento} onEliminar={() => onEliminarDocumento(documento.id)} />
             ))}
           </SortableContext>
-          {documentos.length === 0 && <p className="text-muted-foreground p-3 text-center text-xs">Arrasta documentos para aqui.</p>}
+          {documentos.length === 0 && <p className="text-muted-foreground p-3 text-center text-xs">{mensagemVazia}</p>}
         </div>
       </AccordionContent>
     </AccordionItem>

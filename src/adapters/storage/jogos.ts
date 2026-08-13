@@ -451,3 +451,19 @@ export async function eliminarJogo(jogoId: string): Promise<void> {
   cancelarAvisoResultado(jogoId, 'intervalo').catch((e) => console.error('Falha ao cancelar aviso de resultado no Matchcenter', e))
   cancelarAvisoResultado(jogoId, 'final').catch((e) => console.error('Falha ao cancelar aviso de resultado no Matchcenter', e))
 }
+
+/**
+ * Apaga TODOS os clubes — para limpar dados de teste, pedido explícito do utilizador ("posso voltar
+ * a querer apagar em algum momento", nunca uma ação de uso normal). Um clube não faz sentido sem
+ * jogos nem `Equipa`s (o par clube+competição) — apaga sempre os três juntos, nunca só o clube a
+ * deixar jogos órfãos. `eliminarJogo` já trata de cada jogo por inteiro (eventos, ocorrências,
+ * relatórios, fotos, tudo). Competições, guiões, campos, condições e frases-modelo nunca são
+ * tocados — isto é sempre só "dados de clubes", nunca configuração.
+ */
+export async function eliminarTodosOsClubes(): Promise<void> {
+  const jogos = await db.jogos.toArray()
+  await Promise.all(jogos.map((jogo) => eliminarJogo(jogo.id)))
+  await db.valoresPerfilEquipa.clear()
+  await db.equipas.clear()
+  await db.clubes.clear()
+}

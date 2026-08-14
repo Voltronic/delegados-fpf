@@ -6,9 +6,10 @@ export async function adicionarAnexo(
   ficheiro: Blob,
   campoId?: string,
   contextoNuvemId?: string,
+  pontoValidarId?: string,
 ): Promise<string> {
   const id = crypto.randomUUID()
-  await db.anexos.add({ id, jogoId, etiqueta, ficheiro, campoId, contextoNuvemId, criadoEm: new Date().toISOString() })
+  await db.anexos.add({ id, jogoId, etiqueta, ficheiro, campoId, contextoNuvemId, pontoValidarId, criadoEm: new Date().toISOString() })
   return id
 }
 

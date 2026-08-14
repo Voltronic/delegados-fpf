@@ -194,6 +194,8 @@ export interface Anexo {
   campoId?: string
   /** Só definido quando o anexo nasceu de uma entrada de "Contexto da nuvem" (mesmo padrão de `campoId`) — liga o anexo a essa entrada específica em vez de só ao jogo. */
   contextoNuvemId?: string
+  /** Só definido quando o anexo nasceu de uma entrada de "Validações" (mesmo padrão de `campoId`/`contextoNuvemId`) — liga o anexo a essa entrada específica em vez de só ao jogo. */
+  pontoValidarId?: string
 }
 
 export interface Evento {

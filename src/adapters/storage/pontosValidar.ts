@@ -15,8 +15,12 @@ export async function definirDesfechoPontoValidar(id: string, desfecho: Desfecho
   await db.pontosValidar.update(id, { desfecho })
 }
 
+/** Apaga a entrada E os anexos ligados a ela (`Anexo.pontoValidarId`) — regra 7 do `CLAUDE.md`, nunca deixar Blobs órfãos. */
 export async function eliminarPontoValidar(id: string): Promise<void> {
-  await db.pontosValidar.delete(id)
+  await db.transaction('rw', [db.anexos, db.pontosValidar], async () => {
+    await db.anexos.where('pontoValidarId').equals(id).delete()
+    await db.pontosValidar.delete(id)
+  })
 }
 
 export interface SugestaoPontoValidar {

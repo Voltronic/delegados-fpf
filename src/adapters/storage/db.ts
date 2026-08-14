@@ -138,6 +138,12 @@ export class DelegadoFpfDB extends Dexie {
       contextoNuvem: 'id, jogoId',
       anexos: 'id, jogoId, contextoNuvemId',
     })
+
+    // `anexos` ganha o índice `pontoValidarId` (mesmo padrão de `contextoNuvemId`) — "Validações"
+    // (`PontoValidar`) passa a aceitar fotos/documentos por entrada.
+    this.version(10).stores({
+      anexos: 'id, jogoId, contextoNuvemId, pontoValidarId',
+    })
   }
 }
 

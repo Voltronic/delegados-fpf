@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { campoPreenchido } from '@/domain/pendentes'
+import { formatarTempo } from '@/domain/relogio'
 import type { SlideResolvido } from '@/domain/resolucaoGuiao'
 import { textoPessoa } from '@/domain/guiao'
 import type { Guiao } from '@/domain/guiao'
@@ -9,7 +10,7 @@ import type { Campo } from '@/domain/campo'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Timer, X } from 'lucide-react'
 
 interface ModoApresentacaoProps {
   jogoId: string
@@ -38,6 +39,14 @@ export function ModoApresentacao({
   const destaquesBullet = useLiveQuery(() => db.destaquesBulletGuiao.where('guiaoId').equals(guiao.id).toArray(), [guiao.id])
   const inicioXRef = useRef<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  /** Momento em que a apresentação abriu — capturado uma única vez, nunca reposto enquanto este ecrã estiver montado (regra 3 do `CLAUDE.md`: o timer é sempre derivado deste instante, nunca um contador acumulado). */
+  const inicioApresentacaoRef = useRef(Date.now())
+  const [agora, setAgora] = useState(() => Date.now())
+
+  useEffect(() => {
+    const intervalo = window.setInterval(() => setAgora(Date.now()), 1000)
+    return () => window.clearInterval(intervalo)
+  }, [])
 
   const indiceSeguro = Math.min(indice, Math.max(resolvidos.length - 1, 0))
 
@@ -144,9 +153,15 @@ export function ModoApresentacao({
         <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Fechar apresentação">
           <X className="size-6" />
         </Button>
-        <span className="text-muted-foreground text-sm">
-          {indiceSeguro + 1} de {resolvidos.length}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-muted-foreground flex items-center gap-1 text-sm tabular-nums" aria-label="Tempo de apresentação">
+            <Timer className="size-4" />
+            {formatarTempo(Math.floor((agora - inicioApresentacaoRef.current) / 1000))}
+          </span>
+          <span className="text-muted-foreground text-sm">
+            {indiceSeguro + 1} de {resolvidos.length}
+          </span>
+        </div>
       </div>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6 pt-2 pb-6">

@@ -7,7 +7,7 @@ import {
   eliminarPontoValidar,
   sugerirPontosValidar,
 } from '@/adapters/storage/pontosValidar'
-import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
+import { adicionarAnexo, eliminarAnexo, etiquetaProximoAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { MiniaturaAnexo } from './AnexosJogo'
 import { formatarDataHora } from '@/domain/formatacao'
@@ -116,7 +116,8 @@ function EntradaPontoValidar({ ponto, onEliminar }: { ponto: PontoValidar; onEli
     setAImportar(true)
     setErro(null)
     try {
-      await adicionarAnexo(ponto.jogoId, `Anexo ${(anexos?.length ?? 0) + 1}`, ficheiro, undefined, undefined, ponto.id)
+      const etiqueta = await etiquetaProximoAnexo(ponto.jogoId)
+      await adicionarAnexo(ponto.jogoId, etiqueta, ficheiro, undefined, undefined, ponto.id)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível importar o ficheiro')
     } finally {

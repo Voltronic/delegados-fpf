@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { faseInicialAoAbrir, segmentosJogo, verificacaoCompleta } from './jogo'
+import { faseInicialAoAbrir, proximoNumeroAnexo, segmentosJogo, verificacaoCompleta } from './jogo'
 import type { Desporto } from './desporto'
 import type { Competicao } from './competicao'
 
@@ -93,5 +93,24 @@ describe('segmentosJogo', () => {
   it('só prolongamento permitido, sem pênaltis', () => {
     const segmentos = segmentosJogo(desportoFutebol, competicaoBase({ permiteProlongamento: true }))
     expect(segmentos.map((s) => s.id)).toEqual(['1parte', '2parte', 'prolongamento'])
+  })
+})
+
+describe('proximoNumeroAnexo', () => {
+  it('sem anexos ainda: começa em 1', () => {
+    expect(proximoNumeroAnexo([])).toBe(1)
+  })
+
+  it('ignora etiquetas que não sejam "Anexo N" (ex.: nomeadas pelo delegado em Documentos do jogo)', () => {
+    expect(proximoNumeroAnexo(['Equipa visitada', 'Comprovativo'])).toBe(1)
+  })
+
+  it('avança a partir do maior número já usado, mesmo vindo de blocos diferentes (Contexto da nuvem + Validações)', () => {
+    expect(proximoNumeroAnexo(['Anexo 1', 'Anexo 2'])).toBe(3)
+  })
+
+  it('nunca reutiliza um número, mesmo que o anexo com esse número tenha sido eliminado entretanto', () => {
+    // "Anexo 1" e "Anexo 2" já foram apagados, só "Anexo 3" continua a existir — o próximo é 4, não 1.
+    expect(proximoNumeroAnexo(['Anexo 3'])).toBe(4)
   })
 })

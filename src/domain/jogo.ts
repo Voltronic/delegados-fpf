@@ -198,6 +198,22 @@ export interface Anexo {
   pontoValidarId?: string
 }
 
+/**
+ * Próximo número para a etiqueta automática "Anexo N" (Contexto da nuvem, Validações) — nunca
+ * reutiliza um número já usado no jogo, mesmo que o anexo com esse número tenha sido entretanto
+ * eliminado (mesma lógica de `Foto.numero`, `adapters/storage/fotos.ts`). Sem isto, contar só os
+ * anexos de CADA entrada (`entrada.anexos.length + 1`) fazia entradas diferentes — mesmo de blocos
+ * diferentes, Contexto da nuvem e Validações — ficarem todas com "Anexo 1", confundindo downloads
+ * e anexos de email (reportado: dois anexos de blocos diferentes com o mesmo nome).
+ */
+export function proximoNumeroAnexo(etiquetasExistentes: readonly string[]): number {
+  const maior = etiquetasExistentes.reduce((max, etiqueta) => {
+    const m = /^Anexo (\d+)$/.exec(etiqueta)
+    return m ? Math.max(max, Number(m[1])) : max
+  }, 0)
+  return maior + 1
+}
+
 export interface Evento {
   id: string
   jogoId: string

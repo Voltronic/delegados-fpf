@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { adicionarContextoNuvem, eliminarContextoNuvem } from '@/adapters/storage/contextoNuvem'
-import { adicionarAnexo, eliminarAnexo } from '@/adapters/storage/anexos'
+import { adicionarAnexo, eliminarAnexo, etiquetaProximoAnexo } from '@/adapters/storage/anexos'
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { MiniaturaAnexo } from './AnexosJogo'
 import type { ContextoNuvem as ContextoNuvemEntrada } from '@/domain/jogo'
@@ -80,7 +80,8 @@ function EntradaContextoNuvem({ entrada, onEliminar }: EntradaContextoNuvemProps
     setAImportar(true)
     setErro(null)
     try {
-      await adicionarAnexo(entrada.jogoId, `Anexo ${(anexos?.length ?? 0) + 1}`, ficheiro, undefined, entrada.id)
+      const etiqueta = await etiquetaProximoAnexo(entrada.jogoId)
+      await adicionarAnexo(entrada.jogoId, etiqueta, ficheiro, undefined, entrada.id)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível importar o ficheiro')
     } finally {

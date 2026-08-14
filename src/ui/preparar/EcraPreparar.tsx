@@ -19,7 +19,7 @@ export function EcraPreparar({ jogoId }: EcraPrepararProps) {
           { Icone: ListChecks, titulo: 'Condições do Jogo', descricao: 'Responde às perguntas de contexto (há MVP? há antidopagem?) — determinam o que aparece depois na Reunião e no Pós-jogo.' },
           {
             Icone: TriangleAlert,
-            titulo: 'Validações de reportes anteriores',
+            titulo: 'Validações',
             descricao: 'Alertas da FPF e anomalias dos últimos jogos desta equipa — junta os que se aplicam e acompanha-os até estarem resolvidos.',
           },
           {

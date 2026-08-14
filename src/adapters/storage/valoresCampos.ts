@@ -54,6 +54,21 @@ export async function sincronizarPerfilEquipa(
   await definirValorPerfilEquipa(jogo.equipaVisitadaId, campoId, valor, nome)
 }
 
+/**
+ * Direção contrária de `valoresIniciaisDoJogo` (que copia `Jogo.estadio` → campo "Local" só na
+ * criação do jogo): responder a um campo com `preenchimentoAutomatico: 'estadio'` (normalmente
+ * "Local", na Reunião) atualiza também `Jogo.estadio` — sem isto, um jogo criado sem Estádio
+ * preenchido nunca o recebia depois, e o cabeçalho do BOJ (`geracaoBoj.ts`, lê sempre `Jogo.estadio`
+ * direto, nunca o `ValorCampo`) ficava para sempre em branco mesmo respondendo a "Local". Só copia
+ * texto não vazio — nunca apaga um Estádio já escrito com uma resposta vazia.
+ */
+async function sincronizarEstadioJogo(jogoId: string, campoId: string, valor: ValorCampo['valor']): Promise<void> {
+  if (typeof valor !== 'string' || !valor.trim()) return
+  const campo = await db.campos.get(campoId)
+  if (campo?.preenchimentoAutomatico !== 'estadio') return
+  await db.jogos.update(jogoId, { estadio: valor, atualizadoEm: new Date().toISOString() })
+}
+
 export async function definirValorCampo(
   jogoId: string,
   campoId: string,
@@ -80,6 +95,7 @@ export async function definirValorCampo(
 
   if (estado === 'preenchido') {
     await sincronizarPerfilEquipa(jogoId, campoId, valor, equipa, nome)
+    await sincronizarEstadioJogo(jogoId, campoId, valor)
   }
 }
 

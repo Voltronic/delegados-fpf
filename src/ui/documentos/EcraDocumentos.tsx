@@ -12,7 +12,7 @@ import {
   type DraggableAttributes,
   type DraggableSyntheticListeners,
 } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { db } from '@/adapters/storage/db'
 import { adicionarDocumento, eliminarDocumento, moverDocumentoParaPasta, reordenarDocumentos } from '@/adapters/storage/documentos'
@@ -130,16 +130,25 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
     const pastaOrigem = documento.pastaId ?? SEM_PASTA
     if (contentorDestino === pastaOrigem && active.id === over.id) return
 
-    const restantesNoDestino = ordenarDocumentos(
-      documentos.filter((d) => (d.pastaId ?? SEM_PASTA) === contentorDestino && d.id !== docId),
-    )
-    const indiceOver = restantesNoDestino.findIndex((d) => d.id === over.id)
-    const listaFinal =
-      indiceOver === -1
-        ? [...restantesNoDestino, documento]
-        : [...restantesNoDestino.slice(0, indiceOver), documento, ...restantesNoDestino.slice(indiceOver)]
-
-    if (contentorDestino !== pastaOrigem) {
+    let listaFinal: Documento[]
+    if (contentorDestino === pastaOrigem) {
+      // Reordenar dentro da mesma pasta: `arrayMove` sobre os índices reais (arrastado incluído),
+      // tal como o `dnd-kit` espera — reinserir "antes" do alvo, sem olhar à direção do arrasto,
+      // ficava sempre uma posição atrás do esperado ao arrastar para baixo (bug reportado: só
+      // parecia atualizar a arrastar para cima).
+      const documentosDestino = ordenarDocumentos(documentos.filter((d) => (d.pastaId ?? SEM_PASTA) === contentorDestino))
+      const indiceAtivo = documentosDestino.findIndex((d) => d.id === docId)
+      const indiceOver = documentosDestino.findIndex((d) => d.id === over.id)
+      listaFinal = indiceAtivo === -1 || indiceOver === -1 ? documentosDestino : arrayMove(documentosDestino, indiceAtivo, indiceOver)
+    } else {
+      // Mudou de pasta — o arrastado ainda não está na lista de destino, insere-se na posição do
+      // alvo (ou no fim, se largado no espaço vazio da pasta).
+      const documentosDestino = ordenarDocumentos(documentos.filter((d) => (d.pastaId ?? SEM_PASTA) === contentorDestino))
+      const indiceOver = documentosDestino.findIndex((d) => d.id === over.id)
+      listaFinal =
+        indiceOver === -1
+          ? [...documentosDestino, documento]
+          : [...documentosDestino.slice(0, indiceOver), documento, ...documentosDestino.slice(indiceOver)]
       await moverDocumentoParaPasta(docId, contentorDestino === SEM_PASTA ? undefined : contentorDestino)
     }
     await reordenarDocumentos(listaFinal.map((d) => d.id))

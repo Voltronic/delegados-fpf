@@ -11,7 +11,7 @@ import { adicionarAnexo, eliminarAnexo, etiquetaProximoAnexo } from '@/adapters/
 import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/fotos'
 import { MiniaturaAnexo } from './AnexosJogo'
 import { formatarDataHora } from '@/domain/formatacao'
-import type { DesfechoPontoValidar, PontoValidar } from '@/domain/jogo'
+import { ROTULOS_DESFECHO_PONTO_VALIDAR, type DesfechoPontoValidar, type PontoValidar } from '@/domain/jogo'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,11 +23,9 @@ interface PontosValidarProps {
   jogoId: string
 }
 
-const DESFECHOS: { valor: DesfechoPontoValidar; etiqueta: string }[] = [
-  { valor: 'resolvido', etiqueta: 'Resolvido' },
-  { valor: 'mantem-se', etiqueta: 'Mantém-se' },
-  { valor: 'agravou-se', etiqueta: 'Agravou-se' },
-]
+const DESFECHOS: { valor: DesfechoPontoValidar; etiqueta: string }[] = (
+  Object.keys(ROTULOS_DESFECHO_PONTO_VALIDAR) as DesfechoPontoValidar[]
+).map((valor) => ({ valor, etiqueta: ROTULOS_DESFECHO_PONTO_VALIDAR[valor] }))
 
 export function PontosValidar({ jogoId }: PontosValidarProps) {
   const pontos = useLiveQuery(() => db.pontosValidar.where('jogoId').equals(jogoId).toArray(), [jogoId])

@@ -133,6 +133,13 @@ export interface CondicaoJogo {
 export type DesfechoPontoValidar = 'resolvido' | 'mantem-se' | 'agravou-se'
 export type OrigemPontoValidar = 'cloud-fpf' | 'jogo-anterior'
 
+/** Rótulos visíveis dos desfechos — `'mantem-se'` é o id interno, já persistido em jogos reais, mas mostra-se como "Não resolvido" (pedido do utilizador, era "Mantém-se"). Reaproveitado pela UI (`PontosValidar.tsx`, `PontoValidarPendente.tsx`) e pelo texto gerado do BOJ (`geracaoBoj.ts`), para nunca ficar um id técnico (`mantem-se`) impresso num relatório. */
+export const ROTULOS_DESFECHO_PONTO_VALIDAR: Record<DesfechoPontoValidar, string> = {
+  resolvido: 'Resolvido',
+  'mantem-se': 'Não resolvido',
+  'agravou-se': 'Agravou-se',
+}
+
 export interface PontoValidar {
   id: string
   jogoId: string

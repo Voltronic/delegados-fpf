@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { definirDesfechoPontoValidar } from '@/adapters/storage/pontosValidar'
-import type { DesfechoPontoValidar, PontoValidar } from '@/domain/jogo'
+import { ROTULOS_DESFECHO_PONTO_VALIDAR, type DesfechoPontoValidar, type PontoValidar } from '@/domain/jogo'
 import { Button } from '@/components/ui/button'
 import { Save } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -9,11 +9,9 @@ interface PontoValidarPendenteProps {
   ponto: PontoValidar
 }
 
-const DESFECHOS: { valor: DesfechoPontoValidar; etiqueta: string }[] = [
-  { valor: 'resolvido', etiqueta: 'Resolvido' },
-  { valor: 'mantem-se', etiqueta: 'Mantém-se' },
-  { valor: 'agravou-se', etiqueta: 'Agravou-se' },
-]
+const DESFECHOS: { valor: DesfechoPontoValidar; etiqueta: string }[] = (
+  Object.keys(ROTULOS_DESFECHO_PONTO_VALIDAR) as DesfechoPontoValidar[]
+).map((valor) => ({ valor, etiqueta: ROTULOS_DESFECHO_PONTO_VALIDAR[valor] }))
 
 /** Como `CampoPendente` — rascunho local até "Guardar", para não desaparecer da lista ao primeiro toque. */
 export function PontoValidarPendente({ ponto }: PontoValidarPendenteProps) {

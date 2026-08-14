@@ -1,3 +1,4 @@
+import { ROTULOS_DESFECHO_PONTO_VALIDAR } from './jogo'
 import type { Jogo, Verificacao, PontoValidar, RegistoBoj, CondicaoJogo, SeccaoTextoRelatorio, ValorCabecalhoRelatorio, Evento } from './jogo'
 import type { Competicao } from './competicao'
 import type {
@@ -246,7 +247,7 @@ function linhasOrigemAgregada(
       .filter((p) => p.desfecho && p.desfecho !== 'resolvido')
       .map((p) => {
         considerarEscala('satisfatorio')
-        return `${p.descricao} (${p.desfecho === 'agravou-se' ? 'agravou-se' : 'mantém-se'})`
+        return `${p.descricao} (${ROTULOS_DESFECHO_PONTO_VALIDAR[p.desfecho!]})`
       })
   }
   // registosBoj
@@ -623,7 +624,7 @@ export function candidatosInsercaoBoj(contexto: ContextoGeracaoBoj): CandidatoIn
     .map((p) => ({
       id: p.id,
       origem: 'pontoValidar',
-      texto: p.desfecho ? `${p.descricao} (${p.desfecho})` : p.descricao,
+      texto: p.desfecho ? `${p.descricao} (${ROTULOS_DESFECHO_PONTO_VALIDAR[p.desfecho]})` : p.descricao,
       fotos: [],
     }))
 

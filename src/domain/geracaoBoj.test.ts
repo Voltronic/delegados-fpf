@@ -269,7 +269,7 @@ describe('gerarSeccoesBoj — secção "agregada" (decisão 2)', () => {
     ]
     const seccoes = gerarSeccoesBoj(CONFIG, contextoBase({ pontosValidar }))
     const texto = seccoes.find((s) => s.id === 'condicoes-relvado')!.texto
-    expect(texto).toContain('Buraco junto à baliza (agravou-se)')
+    expect(texto).toContain('Buraco junto à baliza (Agravou-se)')
     expect(texto).not.toContain('Já resolvido')
   })
 

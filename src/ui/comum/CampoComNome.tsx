@@ -27,6 +27,13 @@ interface CampoComNomeProps {
    * conteúdo a sair fora dos limites do ecrã).
    */
   compacto?: boolean
+  /**
+   * Só no modo apresentação: campos de presença (`tipo: 'presenca'`, ex.: AA1, Observador,
+   * Diretor de Comunicação) marcados "Ausente" nem aparecem — nada a apresentar sobre alguém
+   * que não vai estar na reunião. Na Reunião normal (edição) continuam sempre visíveis, mesmo
+   * ausentes, para o delegado poder corrigir a resposta.
+   */
+  ocultarAusentes?: boolean
 }
 
 export function CampoComNome({
@@ -38,9 +45,14 @@ export function CampoComNome({
   pendente,
   colapsavelSeCompleto,
   compacto,
+  ocultarAusentes,
 }: CampoComNomeProps) {
   function valorDe(equipa?: 'visitada' | 'visitante') {
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === equipa)?.valor
+  }
+
+  function ausente(equipa?: 'visitada' | 'visitante') {
+    return campo.tipo === 'presenca' && valorDe(equipa) === false
   }
 
   function nomeDe(equipa?: 'visitada' | 'visitante') {
@@ -97,7 +109,10 @@ export function CampoComNome({
         <button
           type="button"
           onClick={() => setAbertos((atual) => new Set(atual).add(chave))}
-          className={cn('bg-muted hover:bg-muted/70 rounded-md px-3 py-2 text-left', compacto ? 'text-xs' : 'text-sm')}
+          // `pl-1`, não `px-3`: o texto tem de começar alinhado com a `Label` acima (sem padding
+          // nenhum à esquerda), senão a resposta já dada fica visivelmente desalinhada da sua
+          // própria etiqueta — só um `pl` mínimo para não tocar no canto arredondado do fundo.
+          className={cn('bg-muted hover:bg-muted/70 rounded-md py-2 pr-3 pl-1 text-left', compacto ? 'text-xs' : 'text-sm')}
         >
           {resumoValorCampo(campo, valor, nome)}
         </button>
@@ -137,6 +152,12 @@ export function CampoComNome({
     )
   }
 
+  if (ocultarAusentes && campo.ambito !== 'por-equipa' && ausente(undefined)) return null
+
+  const equipasVisiveis =
+    campo.ambito === 'por-equipa' ? (['visitada', 'visitante'] as const).filter((equipa) => !(ocultarAusentes && ausente(equipa))) : []
+  if (campo.ambito === 'por-equipa' && equipasVisiveis.length === 0) return null
+
   return (
     <div
       className={cn(
@@ -158,7 +179,7 @@ export function CampoComNome({
         // apresentação), nunca numa coluna larga — `sm:grid-cols-2` reage à largura da janela, não
         // à do painel, e espremia os dois campos lado a lado mesmo em ecrãs de tablet.
         <div className="grid grid-cols-1 gap-3">
-          {(['visitada', 'visitante'] as const).map((equipa) => (
+          {equipasVisiveis.map((equipa) => (
             <div key={equipa} className="flex flex-col gap-1">
               <span className="text-muted-foreground text-xs">
                 {equipa === 'visitada' ? `${nomeEquipaVisitada} (Visitada)` : `${nomeEquipaVisitante} (Visitante)`}

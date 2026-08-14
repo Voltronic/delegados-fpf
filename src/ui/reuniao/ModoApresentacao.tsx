@@ -89,9 +89,18 @@ export function ModoApresentacao({
   // associado (definido na Reunião normal, não aqui) está em destaque — reduz quantos campos
   // aparecem ao mesmo tempo no painel, o motivo de estar a sair dos limites do ecrã com slides
   // que têm muitos campos de uma vez.
+  // Campos de presença (`tipo: 'presenca'`, sem `ambito: 'por-equipa'`) marcados "Ausente" nem
+  // entram na contagem — mesma condição de `ocultarAusentes` em `CampoComNome`, aqui só para o
+  // "sm:border-l" do painel lateral não aparecer vazio quando todos os campos restantes forem
+  // pessoas ausentes (`CampoComNome` já devolve `null` para esses, individualmente).
   const camposVisiveis = atual.campos.filter((campo) => {
     const destaque = destaquesBullet.find((d) => d.campoId === campo.id)
-    return !destaque || destaque.bulletId === atual.bullets[bulletAtivo]?.id
+    if (destaque && destaque.bulletId !== atual.bullets[bulletAtivo]?.id) return false
+    if (campo.tipo === 'presenca' && campo.ambito !== 'por-equipa') {
+      const valor = valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)?.valor
+      if (valor === false) return false
+    }
+    return true
   })
 
   function irPara(novoIndice: number) {
@@ -228,6 +237,7 @@ export function ModoApresentacao({
                   nomeEquipaVisitante={nomeEquipaVisitante}
                   colapsavelSeCompleto
                   compacto
+                  ocultarAusentes
                 />
               ))}
             </div>

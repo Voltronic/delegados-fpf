@@ -109,10 +109,16 @@ export function CampoComNome({
         <button
           type="button"
           onClick={() => setAbertos((atual) => new Set(atual).add(chave))}
-          // `pl-1`, não `px-3`: o texto tem de começar alinhado com a `Label` acima (sem padding
-          // nenhum à esquerda), senão a resposta já dada fica visivelmente desalinhada da sua
-          // própria etiqueta — só um `pl` mínimo para não tocar no canto arredondado do fundo.
-          className={cn('bg-muted hover:bg-muted/70 rounded-md py-2 pr-3 pl-1 text-left', compacto ? 'text-xs' : 'text-sm')}
+          className={cn(
+            // `flex items-center`, sempre: no modo apresentação (`compacto`), o wrapper à volta
+            // força `h-6`/`min-h-6` em TODOS os `<button>` lá dentro (incluindo este) — com
+            // `box-sizing: border-box`, um `py-2` fixo por cima dessa altura forçada ficava sem
+            // espaço para o texto (16px de padding vertical num botão de 24px), empurrando-o para
+            // fora do centro em vez de o cortar por igual dos dois lados. `items-center` resolve
+            // isto seja qual for a altura final, sem depender de padding para centrar.
+            'bg-muted hover:bg-muted/70 flex items-center rounded-md pr-3 pl-1 text-left',
+            compacto ? 'text-xs' : 'py-2 text-sm',
+          )}
         >
           {resumoValorCampo(campo, valor, nome)}
         </button>

@@ -57,20 +57,22 @@ export function ModoApresentacao({
     scrollRef.current?.scrollTo({ top: 0 })
   }, [indiceSeguro])
 
-  // Setas esquerda/direita mudam de slide; cima/baixo passam o destaque entre bullets do slide
-  // atual, avançando/recuando de slide ao passar do último/primeiro bullet. Ignorado a escrever
-  // num campo de texto, para não roubar as setas de navegação dentro do input.
+  // Setas esquerda/direita mudam de slide; cima/baixo (e espaço, como as setas para avançar —
+  // pedido explícito, mesma tecla usada noutros apresentadores de slides) passam o destaque entre
+  // bullets do slide atual, avançando/recuando de slide ao passar do último/primeiro bullet.
+  // Ignorado a escrever num campo de texto ou com um botão focado (Presente/Ausente, Anterior/
+  // Seguinte, ...), para nunca roubar a tecla ao que já lá está focado.
   useEffect(() => {
     function aoTeclar(e: KeyboardEvent) {
       const alvo = e.target as HTMLElement | null
-      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA')) return
+      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'BUTTON')) return
       if (e.key === 'ArrowRight') {
         e.preventDefault()
         irPara(indiceSeguro + 1)
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
         irPara(indiceSeguro - 1)
-      } else if (e.key === 'ArrowDown') {
+      } else if (e.key === 'ArrowDown' || e.key === ' ') {
         e.preventDefault()
         moverBullet(1)
       } else if (e.key === 'ArrowUp') {

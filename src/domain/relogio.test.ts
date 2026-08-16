@@ -75,6 +75,33 @@ describe('segundosDerivados', () => {
     // Pausa registada só na 1.ª parte (já terminada) não deve mexer no cálculo da 2.ª parte.
     expect(segundosDerivados('2parte', periodosIniciadosEm, segmentos, agora, { '1parte': 5 * 60 * 1000 })).toBe(45 * 60 + 10 * 60)
   })
+
+  describe('com um período "intervalo" entre as partes', () => {
+    const segmentosComIntervalo: SegmentoJogo[] = [
+      { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+      { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true },
+      { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    ]
+
+    it('o intervalo é sempre um cronómetro à parte — começa em 0, nunca "continua" a 1.ª parte', () => {
+      const periodosIniciadosEm = {
+        '1parte': '2026-08-15T18:00:00.000Z',
+        intervalo: '2026-08-15T18:45:00.000Z',
+      }
+      const agora = new Date('2026-08-15T18:50:00.000Z').getTime() // 5 min de intervalo
+      expect(segundosDerivados('intervalo', periodosIniciadosEm, segmentosComIntervalo, agora)).toBe(5 * 60)
+    })
+
+    it('a 2.ª parte nunca herda a duração do intervalo — a base continua a ser só a 1.ª parte (45 min)', () => {
+      const periodosIniciadosEm = {
+        '1parte': '2026-08-15T18:00:00.000Z',
+        intervalo: '2026-08-15T18:45:00.000Z',
+        '2parte': '2026-08-15T19:00:00.000Z', // intervalo demorou 15 min
+      }
+      const agora = new Date('2026-08-15T19:05:00.000Z').getTime() // 5 min na 2.ª parte
+      expect(segundosDerivados('2parte', periodosIniciadosEm, segmentosComIntervalo, agora)).toBe(45 * 60 + 5 * 60)
+    })
+  })
 })
 
 describe('minutoDerivado', () => {
@@ -193,6 +220,25 @@ describe('formatarMinutoJogo', () => {
   it('período desconhecido: cai para o minuto corrido normal', () => {
     expect(formatarMinutoJogo(90, segmentos, 'inexistente')).toBe("2'")
   })
+
+  it('com um intervalo entre as partes: a 2.ª parte começa a anunciar o minuto 46, nunca "61" (45 da 1.ª + 15 do intervalo)', () => {
+    const segmentosComIntervalo: SegmentoJogo[] = [
+      { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+      { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true },
+      { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    ]
+    expect(formatarMinutoJogo(45 * 60, segmentosComIntervalo, '2parte')).toBe("46'")
+  })
+
+  it('o próprio intervalo mostra o minuto a partir de si mesmo, não a continuar a 1.ª parte', () => {
+    const segmentosComIntervalo: SegmentoJogo[] = [
+      { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+      { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true },
+      { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    ]
+    expect(formatarMinutoJogo(0, segmentosComIntervalo, 'intervalo')).toBe("1'")
+    expect(formatarMinutoJogo(15 * 60 + 1, segmentosComIntervalo, 'intervalo')).toBe("15+1'")
+  })
 })
 
 describe('tempoLimiteAtingido', () => {
@@ -218,6 +264,16 @@ describe('tempoLimiteAtingido', () => {
 
   it('período sem duracaoMin (prolongamento): sempre verdadeiro, nunca pede confirmação para parar', () => {
     expect(tempoLimiteAtingido(5 * 60, segmentos, 'prolongamento')).toBe(true)
+  })
+
+  it('um intervalo com duracaoMin compara-se a si próprio, não ao total acumulado com a 1.ª parte', () => {
+    const segmentosComIntervalo: SegmentoJogo[] = [
+      { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+      { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true },
+      { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+    ]
+    expect(tempoLimiteAtingido(10 * 60, segmentosComIntervalo, 'intervalo')).toBe(false)
+    expect(tempoLimiteAtingido(15 * 60, segmentosComIntervalo, 'intervalo')).toBe(true)
   })
 })
 

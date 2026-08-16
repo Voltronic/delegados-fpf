@@ -94,6 +94,22 @@ describe('segmentosJogo', () => {
     const segmentos = segmentosJogo(desportoFutebol, competicaoBase({ permiteProlongamento: true }))
     expect(segmentos.map((s) => s.id)).toEqual(['1parte', '2parte', 'prolongamento'])
   })
+
+  it('passa a flag "intervalo" dos períodos do desporto para os segmentos do jogo', () => {
+    const desportoComIntervalo: Desporto = {
+      ...desportoFutebol,
+      estruturaTempo: {
+        periodos: [
+          { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+          { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true },
+          { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+        ],
+      },
+    }
+    const segmentos = segmentosJogo(desportoComIntervalo, competicaoBase())
+    expect(segmentos.find((s) => s.id === 'intervalo')?.intervalo).toBe(true)
+    expect(segmentos.find((s) => s.id === '1parte')?.intervalo).toBeUndefined()
+  })
 })
 
 describe('proximoNumeroAnexo', () => {

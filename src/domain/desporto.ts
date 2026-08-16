@@ -8,6 +8,8 @@ export interface PeriodoTempo {
   id: string
   etiqueta: string
   duracaoMin: number
+  /** Pausa entre partes/períodos de jogo (ex.: Intervalo), não tempo de jogo — ver `SegmentoJogo.intervalo` (`domain/jogo.ts`), o mesmo conceito já dentro da estrutura do jogo em si. */
+  intervalo?: boolean
 }
 
 export interface EstruturaTempo {

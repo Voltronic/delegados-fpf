@@ -16,14 +16,31 @@ export function formatarTempo(totalSegundos: number): string {
 }
 
 /**
- * Segundos a mostrar: soma da duração dos períodos já concluídos (os anteriores ao atual, na
- * ordem de `segmentos`) + o tempo decorrido desde o início do período atual, menos o tempo
- * acumulado em pausa nesse período (`pausasAcumuladasMs`, `Jogo.pausasAcumuladasMs`) — sem isto,
- * o relógio avançava sozinho enquanto pausado, contando tempo real que não devia contar (o
- * relógio tem de ser controlado só pelos botões, nunca pelo relógio do sistema a correr por
- * baixo). Nunca acumulado tick a tick (regra 3): a pausa em si também é só um timestamp guardado,
- * subtraído de cada cálculo, nunca um contador próprio. `null` quando não há período atual ou
- * ainda não foi registado o início desse período (nada a derivar).
+ * Segundos "herdados" de períodos de JOGO anteriores ao índice dado — um `intervalo` (pausa entre
+ * partes/períodos, `SegmentoJogo.intervalo`) nunca conta para a base do período seguinte (a 2.ª
+ * parte começa sempre a anunciar o minuto 46, nunca "46+15" só porque o intervalo demorou 15
+ * minutos), e é sempre ele próprio um cronómetro à parte, a começar do zero — nunca "continua" a
+ * contagem da parte anterior. Sem `intervalo` nenhum nos `segmentos` (o caso de sempre, antes
+ * deste campo existir), o resultado é idêntico à soma simples de antes.
+ */
+function segundosAnterioresRelevantes(segmentos: SegmentoJogo[], indiceAtual: number): number {
+  if (segmentos[indiceAtual]?.intervalo) return 0
+  return segmentos
+    .slice(0, indiceAtual)
+    .filter((s) => !s.intervalo)
+    .reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+}
+
+/**
+ * Segundos a mostrar: soma da duração dos períodos de jogo já concluídos (os anteriores ao atual,
+ * na ordem de `segmentos`, excluindo intervalos — `segundosAnterioresRelevantes`) + o tempo
+ * decorrido desde o início do período atual, menos o tempo acumulado em pausa nesse período
+ * (`pausasAcumuladasMs`, `Jogo.pausasAcumuladasMs`) — sem isto, o relógio avançava sozinho
+ * enquanto pausado, contando tempo real que não devia contar (o relógio tem de ser controlado só
+ * pelos botões, nunca pelo relógio do sistema a correr por baixo). Nunca acumulado tick a tick
+ * (regra 3): a pausa em si também é só um timestamp guardado, subtraído de cada cálculo, nunca um
+ * contador próprio. `null` quando não há período atual ou ainda não foi registado o início desse
+ * período (nada a derivar).
  */
 export function segundosDerivados(
   periodoAtualId: string | undefined,
@@ -37,7 +54,7 @@ export function segundosDerivados(
   if (!inicioAtual) return null
   const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
   if (indiceAtual === -1) return null
-  const segundosAnteriores = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+  const segundosAnteriores = segundosAnterioresRelevantes(segmentos, indiceAtual)
   const pausaSegundos = Math.floor((pausasAcumuladasMs?.[periodoAtualId] ?? 0) / 1000)
   const decorrido = Math.max(0, Math.floor((agoraMs - new Date(inicioAtual).getTime()) / 1000) - pausaSegundos)
   return segundosAnteriores + decorrido
@@ -58,7 +75,7 @@ export function formatarRelogioJogo(
   if (indiceAtual === -1) return formatarTempo(totalSegundos)
   const segmento = segmentos[indiceAtual]!
   if (segmento.duracaoMin === undefined) return formatarTempo(totalSegundos)
-  const minutosNominaisAteAoFim = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0), 0) + segmento.duracaoMin
+  const minutosNominaisAteAoFim = segundosAnterioresRelevantes(segmentos, indiceAtual) / 60 + segmento.duracaoMin
   const segundosNominaisAteAoFim = minutosNominaisAteAoFim * 60
   if (totalSegundos <= segundosNominaisAteAoFim) return formatarTempo(totalSegundos)
   return `${minutosNominaisAteAoFim}+${formatarTempo(totalSegundos - segundosNominaisAteAoFim)}`
@@ -77,7 +94,7 @@ export function formatarMinutoJogo(totalSegundos: number, segmentos: SegmentoJog
   if (indiceAtual === -1) return formatarMinuto(Math.floor(totalSegundos / 60) + 1)
   const segmento = segmentos[indiceAtual]!
   if (segmento.duracaoMin === undefined) return formatarMinuto(Math.floor(totalSegundos / 60) + 1)
-  const minutosNominaisAteAoFim = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0), 0) + segmento.duracaoMin
+  const minutosNominaisAteAoFim = segundosAnterioresRelevantes(segmentos, indiceAtual) / 60 + segmento.duracaoMin
   const segundosNominaisAteAoFim = minutosNominaisAteAoFim * 60
   if (totalSegundos <= segundosNominaisAteAoFim) {
     return formatarMinuto(Math.min(Math.floor(totalSegundos / 60) + 1, minutosNominaisAteAoFim))
@@ -98,7 +115,7 @@ export function tempoLimiteAtingido(totalSegundos: number, segmentos: SegmentoJo
   if (indiceAtual === -1) return true
   const segmento = segmentos[indiceAtual]!
   if (segmento.duracaoMin === undefined) return true
-  const segundosAnteriores = segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+  const segundosAnteriores = segundosAnterioresRelevantes(segmentos, indiceAtual)
   return totalSegundos - segundosAnteriores >= segmento.duracaoMin * 60
 }
 
@@ -117,7 +134,7 @@ export function inicioAjustado(
   agoraMs: number,
 ): string {
   const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
-  const segundosAnteriores = indiceAtual === -1 ? 0 : segmentos.slice(0, indiceAtual).reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+  const segundosAnteriores = indiceAtual === -1 ? 0 : segundosAnterioresRelevantes(segmentos, indiceAtual)
   const decorridoDesejado = novoTotalSegundos - segundosAnteriores
   return new Date(agoraMs - decorridoDesejado * 1000).toISOString()
 }

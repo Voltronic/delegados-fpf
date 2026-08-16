@@ -13,6 +13,7 @@
       "estruturaTempo": {
         "periodos": [
           { "id": "1parte", "etiqueta": "1.ª parte", "duracaoMin": 45 },
+          { "id": "intervalo", "etiqueta": "Intervalo", "duracaoMin": 15, "intervalo": true },
           { "id": "2parte", "etiqueta": "2.ª parte", "duracaoMin": 45 }
         ]
       },
@@ -73,6 +74,7 @@
       "estruturaTempo": {
         "periodos": [
           { "id": "1parte", "etiqueta": "1.ª parte", "duracaoMin": 20 },
+          { "id": "intervalo", "etiqueta": "Intervalo", "duracaoMin": 10, "intervalo": true },
           { "id": "2parte", "etiqueta": "2.ª parte", "duracaoMin": 20 }
         ]
       },
@@ -118,7 +120,9 @@
       "estruturaTempo": {
         "periodos": [
           { "id": "1periodo", "etiqueta": "1.º período", "duracaoMin": 12 },
+          { "id": "intervalo1", "etiqueta": "1.º Intervalo", "duracaoMin": 3, "intervalo": true },
           { "id": "2periodo", "etiqueta": "2.º período", "duracaoMin": 12 },
+          { "id": "intervalo2", "etiqueta": "2.º Intervalo", "duracaoMin": 3, "intervalo": true },
           { "id": "3periodo", "etiqueta": "3.º período", "duracaoMin": 12 }
         ]
       },

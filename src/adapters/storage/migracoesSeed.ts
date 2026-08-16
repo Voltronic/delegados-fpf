@@ -1,5 +1,5 @@
 import { db } from './db'
-import type { ItemVerificacao } from '@/domain/desporto'
+import type { ItemVerificacao, PeriodoTempo } from '@/domain/desporto'
 import { atribuirIdsBullets } from '@/domain/guiao'
 import bojSeed from '../../../seed/boletim-organizacao-jogo.json'
 import roSeed from '../../../seed/relatorio-ocorrencias.json'
@@ -1281,6 +1281,41 @@ const MIGRACOES: MigracaoSeed[] = [
         return seccao !== f.seccao || texto !== f.texto ? { ...f, seccao, texto } : f
       })
       if (mudou) await db.configuracoesRelatorio.update('relatorio-ocorrencias', { frasesModelo })
+    },
+  },
+  {
+    // Novo período "Intervalo" em `estruturaTempo.periodos`, entre as partes/períodos de jogo —
+    // pedido do utilizador: "adiciona um 3º botão para intervalo". Dentro de uma linha já existente
+    // de `db.desportos` (semeadura por linha nunca atualiza linhas já existentes), por isso precisa
+    // desta migração para chegar a dispositivos já usados; o seed (`desportos.json`) já tem os
+    // períodos novos para instalações de raiz. `duracaoMin` por desporto confirmado pelo utilizador
+    // (regulamento): 15 min no futebol, 10 no futsal; futebol de praia tem DOIS intervalos (3 min
+    // cada, entre os 3 períodos de 12 min). `intervalo: true` (`PeriodoTempo`/`SegmentoJogo`, novo)
+    // marca-os como pausa, não tempo de jogo — o relógio derivado (`domain/relogio.ts`) já sabe
+    // excluí-los da base do período seguinte, e o motor de avisos do Matchcenter (`jogos.ts`,
+    // "primeiro"/"último período COM duração") já é imune a isto por construção (só olha à posição
+    // no array, nunca a um id fixo — regra 4 do `CLAUDE.md`). Idempotente: só insere se o id do
+    // intervalo ainda não existir na lista.
+    id: '2026-08-16-intervalo-periodos',
+    aplicar: async () => {
+      async function inserirAntes(desportoId: string, idAntesDoQual: string, novoPeriodo: PeriodoTempo) {
+        const desporto = await db.desportos.get(desportoId)
+        if (!desporto) return
+        if (desporto.estruturaTempo.periodos.some((p) => p.id === novoPeriodo.id)) return
+        const indice = desporto.estruturaTempo.periodos.findIndex((p) => p.id === idAntesDoQual)
+        const posicao = indice === -1 ? desporto.estruturaTempo.periodos.length : indice
+        const periodos = [
+          ...desporto.estruturaTempo.periodos.slice(0, posicao),
+          novoPeriodo,
+          ...desporto.estruturaTempo.periodos.slice(posicao),
+        ]
+        await db.desportos.update(desportoId, { estruturaTempo: { periodos } })
+      }
+
+      await inserirAntes('futebol', '2parte', { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true })
+      await inserirAntes('futsal', '2parte', { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 10, intervalo: true })
+      await inserirAntes('futebol-praia', '2periodo', { id: 'intervalo1', etiqueta: '1.º Intervalo', duracaoMin: 3, intervalo: true })
+      await inserirAntes('futebol-praia', '3periodo', { id: 'intervalo2', etiqueta: '2.º Intervalo', duracaoMin: 3, intervalo: true })
     },
   },
 ]

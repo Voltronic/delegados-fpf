@@ -96,16 +96,23 @@ export interface SegmentoJogo {
   etiqueta: string
   /** Só os períodos do desporto têm duração fixa — prolongamento/grandes penalidades variam, por isso ficam sem duração (o relógio derivado não soma nada por eles ao passar à frente). */
   duracaoMin?: number
+  /** Pausa entre partes/períodos de jogo (ex.: Intervalo), não tempo de jogo — nunca conta para a base do período seguinte, e é sempre ele próprio um cronómetro à parte, a começar do zero (`domain/relogio.ts`, `segundosAnterioresRelevantes`). Sem isto, é tempo de jogo normal. */
+  intervalo?: boolean
 }
 
 /**
- * Períodos por onde o jogo pode passar: os do desporto (1.ª parte, 2.ª parte, ...) sempre;
- * prolongamento e grandes penalidades só quando a competição os permitir — hoje nenhuma
+ * Períodos por onde o jogo pode passar: os do desporto (1.ª parte, Intervalo, 2.ª parte, ...)
+ * sempre; prolongamento e grandes penalidades só quando a competição os permitir — hoje nenhuma
  * competição do seed os permite (rascunho, por confirmar), por isso não aparecem ainda em
  * jogo nenhum, mas o mecanismo já fica pronto para quando isso mudar.
  */
 export function segmentosJogo(desporto: Desporto, competicao: Competicao): SegmentoJogo[] {
-  const segmentos: SegmentoJogo[] = desporto.estruturaTempo.periodos.map((p) => ({ id: p.id, etiqueta: p.etiqueta, duracaoMin: p.duracaoMin }))
+  const segmentos: SegmentoJogo[] = desporto.estruturaTempo.periodos.map((p) => ({
+    id: p.id,
+    etiqueta: p.etiqueta,
+    duracaoMin: p.duracaoMin,
+    intervalo: p.intervalo,
+  }))
   if (competicao.permiteProlongamento) segmentos.push({ id: 'prolongamento', etiqueta: 'Prolongamento' })
   if (competicao.permitePenaltis) segmentos.push({ id: 'penaltis', etiqueta: 'Grandes penalidades' })
   return segmentos

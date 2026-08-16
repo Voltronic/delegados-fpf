@@ -136,3 +136,59 @@ export async function cancelarAvisoResultado(jogoId: string, momento: MomentoAvi
   if (!notificacoesJogoDisponiveis()) return
   await LocalNotifications.cancel({ notifications: [{ id: idAvisoResultado(jogoId, momento) }] })
 }
+
+const ID_CANAL_INTERVALO = 'intervalo-excedido'
+
+/** Mesma técnica de `idAlertaReuniao`, com sufixo próprio — nunca colide com os outros avisos do mesmo jogo. */
+function idAvisoIntervaloExcedido(jogoId: string): number {
+  const chave = `${jogoId}:intervalo-excedido`
+  let hash = 0
+  for (let i = 0; i < chave.length; i++) {
+    hash = (hash * 31 + chave.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash) || 1
+}
+
+/**
+ * Agenda o aviso de que um período de intervalo (`SegmentoJogo.intervalo`, ex.: o intervalo entre
+ * partes) já ultrapassou a duração regulamentar — só um aviso, nunca pára nem interrompe o
+ * relógio (o delegado continua a ver quantos minutos passou do previsto, pedido explícito:
+ * "deve continuar a contar para que eu consiga saber quantos minutos excedeu"). Mesmo padrão de
+ * `agendarAvisoResultado`: instante absoluto já calculado (`instanteTempoLimite`), nunca se já
+ * tiver passado; reagendável em segurança (mesmo id substitui, nunca duplica).
+ */
+export async function agendarAvisoIntervaloExcedido(
+  jogoId: string,
+  numero: string,
+  etiquetaPeriodo: string,
+  instanteIso: string,
+): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  if (new Date(instanteIso).getTime() <= Date.now()) return
+
+  const estado = await LocalNotifications.checkPermissions()
+  if (estado.display !== 'granted') return
+
+  await LocalNotifications.createChannel({
+    id: ID_CANAL_INTERVALO,
+    name: 'Intervalo excedido',
+    description: 'Aviso quando um intervalo ultrapassa a duração prevista.',
+    importance: 4,
+  })
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: idAvisoIntervaloExcedido(jogoId),
+        channelId: ID_CANAL_INTERVALO,
+        title: `${etiquetaPeriodo} a exceder o tempo previsto`,
+        body: `Jogo Nº ${numero} — o ${etiquetaPeriodo.toLowerCase()} já ultrapassou a duração prevista.`,
+        schedule: { at: new Date(instanteIso), allowWhileIdle: true },
+      },
+    ],
+  })
+}
+
+export async function cancelarAvisoIntervaloExcedido(jogoId: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  await LocalNotifications.cancel({ notifications: [{ id: idAvisoIntervaloExcedido(jogoId) }] })
+}

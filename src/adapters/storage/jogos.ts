@@ -8,26 +8,33 @@ import type { Fase, Jogo } from '@/domain/jogo'
 import { inicioAjustado, instanteTempoLimite } from '@/domain/relogio'
 import {
   agendarAlertaReuniao,
+  agendarAvisoIntervaloExcedido,
   agendarAvisoResultado,
   cancelarAlertaReuniao,
+  cancelarAvisoIntervaloExcedido,
   cancelarAvisoResultado,
 } from '@/adapters/nativo/notificacoesJogo'
 
 /**
- * Reagenda os dois avisos "enviar mensagem de resultado no Matchcenter" (ao intervalo/final) a
- * partir do estado atual do relógio — chamado sempre que algo muda a temporização do período
- * atual (arrancar, mudar de período, retomar, ajustar, reiniciar, pausar, terminar). Cancela
- * sempre os dois primeiro (idempotente, nunca duplica) e só reagenda o que se aplica ao período
- * atual: sem período, ou com o relógio pausado, fica só cancelado — o instante-alvo já teria de
- * ser recalculado ao retomar de qualquer forma (regra 3, nunca acumulado). Nunca lê `desporto`
- * diretamente para decidir "1.ª parte"/"2.ª parte" (regra 4 do `CLAUDE.md`) — o primeiro e o
- * último período COM duração fixa em `segmentosJogo` (prolongamento/grandes penalidades nunca têm
- * `duracaoMin`) são os únicos candidatos a "intervalo"/"final", sejam quais forem os seus ids.
+ * Reagenda os avisos ligados à temporização do relógio — os dois de "enviar mensagem de resultado
+ * no Matchcenter" (ao intervalo/final) e o de "intervalo excedido" (quando o período atual é um
+ * intervalo, `SegmentoJogo.intervalo`, e já passou da duração prevista) — a partir do estado atual
+ * do relógio. Chamado sempre que algo muda a temporização do período atual (arrancar, mudar de
+ * período, retomar, ajustar, reiniciar, pausar, terminar). Cancela sempre os três primeiro
+ * (idempotente, nunca duplica) e só reagenda o que se aplica ao período atual: sem período, ou com
+ * o relógio pausado, fica só cancelado — o instante-alvo já teria de ser recalculado ao retomar de
+ * qualquer forma (regra 3, nunca acumulado). Nunca lê `desporto` diretamente para decidir "1.ª
+ * parte"/"2.ª parte" (regra 4 do `CLAUDE.md`) — o primeiro e o último período COM duração fixa em
+ * `segmentosJogo` (prolongamento/grandes penalidades nunca têm `duracaoMin`) são os únicos
+ * candidatos a "intervalo"/"final" do Matchcenter, sejam quais forem os seus ids; o aviso de
+ * "intervalo excedido" olha só à flag `intervalo`, nunca a um id fixo.
  */
 async function reagendarAvisosMatchcenter(jogoId: string): Promise<void> {
-  await Promise.all([cancelarAvisoResultado(jogoId, 'intervalo'), cancelarAvisoResultado(jogoId, 'final')]).catch((e) =>
-    console.error('Falha ao cancelar avisos de resultado no Matchcenter', e),
-  )
+  await Promise.all([
+    cancelarAvisoResultado(jogoId, 'intervalo'),
+    cancelarAvisoResultado(jogoId, 'final'),
+    cancelarAvisoIntervaloExcedido(jogoId),
+  ]).catch((e) => console.error('Falha ao cancelar avisos do relógio', e))
 
   const jogo = await db.jogos.get(jogoId)
   if (!jogo?.periodoAtualId || jogo.relogioParadoEm) return
@@ -36,26 +43,38 @@ async function reagendarAvisosMatchcenter(jogoId: string): Promise<void> {
   if (!competicao || !desporto) return
 
   const segmentos = segmentosJogo(desporto, competicao)
-  const comDuracao = segmentos.filter((s) => s.duracaoMin !== undefined)
-  if (comDuracao.length === 0) return
-  const primeiro = comDuracao[0]!
-  const ultimo = comDuracao[comDuracao.length - 1]!
   const periodoAtualId = jogo.periodoAtualId
   const periodosIniciadosEm = jogo.periodosIniciadosEm
   const pausasAcumuladasMs = jogo.pausasAcumuladasMs
   const numero = jogo.numero
 
-  async function agendarSe(periodo: { id: string }, momento: 'intervalo' | 'final') {
-    if (periodoAtualId !== periodo.id) return
-    const instante = instanteTempoLimite(periodo.id, periodosIniciadosEm, segmentos, pausasAcumuladasMs)
-    if (!instante) return
-    await agendarAvisoResultado(jogoId, numero, momento, instante).catch((e) =>
-      console.error('Falha ao agendar aviso de resultado no Matchcenter', e),
-    )
+  const comDuracao = segmentos.filter((s) => s.duracaoMin !== undefined)
+  if (comDuracao.length > 0) {
+    const primeiro = comDuracao[0]!
+    const ultimo = comDuracao[comDuracao.length - 1]!
+
+    async function agendarSe(periodo: { id: string }, momento: 'intervalo' | 'final') {
+      if (periodoAtualId !== periodo.id) return
+      const instante = instanteTempoLimite(periodo.id, periodosIniciadosEm, segmentos, pausasAcumuladasMs)
+      if (!instante) return
+      await agendarAvisoResultado(jogoId, numero, momento, instante).catch((e) =>
+        console.error('Falha ao agendar aviso de resultado no Matchcenter', e),
+      )
+    }
+
+    if (comDuracao.length > 1) await agendarSe(primeiro, 'intervalo')
+    await agendarSe(ultimo, 'final')
   }
 
-  if (comDuracao.length > 1) await agendarSe(primeiro, 'intervalo')
-  await agendarSe(ultimo, 'final')
+  const segmentoAtual = segmentos.find((s) => s.id === periodoAtualId)
+  if (segmentoAtual?.intervalo) {
+    const instante = instanteTempoLimite(segmentoAtual.id, periodosIniciadosEm, segmentos, pausasAcumuladasMs)
+    if (instante) {
+      await agendarAvisoIntervaloExcedido(jogoId, numero, segmentoAtual.etiqueta, instante).catch((e) =>
+        console.error('Falha ao agendar aviso de intervalo excedido', e),
+      )
+    }
+  }
 }
 
 /** Exportada para reutilização em `dfpf.ts` — importar um jogo de outro dispositivo reconcilia equipas pelo nome, nunca pelo id de origem (o mesmo clube pode ter sido criado com ids diferentes em cada dispositivo, cada um por sua conta). */

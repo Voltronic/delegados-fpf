@@ -5,6 +5,7 @@ import {
   formatarRelogioJogo,
   formatarTempo,
   inicioAjustado,
+  instanteMinutoAcumulado,
   instanteTempoLimite,
   minutoDecorrido,
   minutoDerivado,
@@ -305,6 +306,48 @@ describe('instanteTempoLimite', () => {
 
   it('período sem duracaoMin (prolongamento): null, não há tempo limite nenhum a atingir', () => {
     expect(instanteTempoLimite('prolongamento', { prolongamento: '2026-08-15T20:00:00.000Z' }, segmentos)).toBeNull()
+  })
+})
+
+describe('instanteMinutoAcumulado', () => {
+  const segmentos: SegmentoJogo[] = [
+    { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
+    { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true },
+    { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
+  ]
+
+  it('o minuto 60 cai dentro da 2.ª parte (45 da 1.ª + 15 min de jogo) — 15 min depois do início da 2.ª parte, sem contar o intervalo', () => {
+    const periodosIniciadosEm = {
+      '1parte': '2026-08-15T18:00:00.000Z',
+      intervalo: '2026-08-15T18:45:00.000Z',
+      '2parte': '2026-08-15T19:00:00.000Z', // intervalo demorou 15 min
+    }
+    const instante = instanteMinutoAcumulado(60 * 60, '2parte', periodosIniciadosEm, segmentos)
+    expect(instante).toBe('2026-08-15T19:15:00.000Z')
+  })
+
+  it('ainda na 1.ª parte (o alvo só chega mais tarde, noutro período): null', () => {
+    const periodosIniciadosEm = { '1parte': '2026-08-15T18:00:00.000Z' }
+    expect(instanteMinutoAcumulado(60 * 60, '1parte', periodosIniciadosEm, segmentos)).toBeNull()
+  })
+
+  it('o próprio intervalo nunca conta para o minuto acumulado: null', () => {
+    const periodosIniciadosEm = { '1parte': '2026-08-15T18:00:00.000Z', intervalo: '2026-08-15T18:45:00.000Z' }
+    expect(instanteMinutoAcumulado(60 * 60, 'intervalo', periodosIniciadosEm, segmentos)).toBeNull()
+  })
+
+  it('soma a pausa acumulada do período atual, tal como instanteTempoLimite', () => {
+    const periodosIniciadosEm = {
+      '1parte': '2026-08-15T18:00:00.000Z',
+      intervalo: '2026-08-15T18:45:00.000Z',
+      '2parte': '2026-08-15T19:00:00.000Z',
+    }
+    const instante = instanteMinutoAcumulado(60 * 60, '2parte', periodosIniciadosEm, segmentos, { '2parte': 5 * 60_000 })
+    expect(instante).toBe('2026-08-15T19:20:00.000Z')
+  })
+
+  it('período ainda sem timestamp de início: null', () => {
+    expect(instanteMinutoAcumulado(60 * 60, '2parte', {}, segmentos)).toBeNull()
   })
 })
 

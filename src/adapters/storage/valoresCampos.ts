@@ -1,8 +1,14 @@
 import { db } from './db'
 import { definirEstadoCondicao } from './condicoesJogo'
 import { definirValorPerfilEquipa } from './perfilEquipa'
-import { CAMPOS_REUTILIZAVEIS_POR_EQUIPA } from '@/domain/campo'
+import { CAMPO_ASSISTENCIA, CAMPO_LINEUP, CAMPO_RESULTADO_FINAL } from './jogos'
+import { CAMPOS_REUTILIZAVEIS_POR_EQUIPA, valorTemConteudo } from '@/domain/campo'
 import type { EstadoConfirmacaoAcao, EstadoValorCampo, ValorCampo } from '@/domain/campo'
+import {
+  cancelarAvisoAssistenciaPendente,
+  cancelarAvisoLineupPendente,
+  cancelarAvisoResultado,
+} from '@/adapters/nativo/notificacoesJogo'
 
 /**
  * Um valor "diz sim/não" de duas formas: booleano puro (`sim-nao`, `presenca`), ou objeto composto
@@ -69,6 +75,28 @@ async function sincronizarEstadioJogo(jogoId: string, campoId: string, valor: Va
   await db.jogos.update(jogoId, { estadio: valor, atualizadoEm: new Date().toISOString() })
 }
 
+/**
+ * Responder a um dos três procedimentos com aviso agendado à frente (lineups antes do jogo,
+ * assistência ao minuto 60, resultado final 10 min depois de terminar) cancela esse aviso — sem
+ * isto, o delegado que já enviou a mensagem continuava a receber o lembrete de "não esquecer" na
+ * mesma. "Resultado ao intervalo" fica de fora de propósito: o aviso desse é sempre imediato (ao
+ * entrar na 2.ª parte, `avisarSeResultadoIntervaloPendente`, `adapters/storage/jogos.ts`), nunca
+ * fica agendado para o futuro — nada para cancelar.
+ */
+async function sincronizarAvisosProcedimento(jogoId: string, campoId: string, valor: ValorCampo['valor']): Promise<void> {
+  if (campoId !== CAMPO_LINEUP && campoId !== CAMPO_ASSISTENCIA && campoId !== CAMPO_RESULTADO_FINAL) return
+  const campo = await db.campos.get(campoId)
+  if (!campo || !valorTemConteudo(campo, { valor, estado: 'preenchido' })) return
+
+  if (campoId === CAMPO_LINEUP) {
+    await cancelarAvisoLineupPendente(jogoId).catch((e) => console.error('Falha ao cancelar aviso de lineups pendente', e))
+  } else if (campoId === CAMPO_ASSISTENCIA) {
+    await cancelarAvisoAssistenciaPendente(jogoId).catch((e) => console.error('Falha ao cancelar aviso de assistência pendente', e))
+  } else {
+    await cancelarAvisoResultado(jogoId, 'final').catch((e) => console.error('Falha ao cancelar aviso de resultado final', e))
+  }
+}
+
 export async function definirValorCampo(
   jogoId: string,
   campoId: string,
@@ -96,6 +124,7 @@ export async function definirValorCampo(
   if (estado === 'preenchido') {
     await sincronizarPerfilEquipa(jogoId, campoId, valor, equipa, nome)
     await sincronizarEstadioJogo(jogoId, campoId, valor)
+    await sincronizarAvisosProcedimento(jogoId, campoId, valor)
   }
 }
 

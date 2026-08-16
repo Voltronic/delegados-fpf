@@ -162,6 +162,38 @@ export function instanteTempoLimite(
   return new Date(new Date(inicio).getTime() + segmento.duracaoMin * 60_000 + pausaMs).toISOString()
 }
 
+/**
+ * Instante (ISO) em que o relógio acumulado do jogo (excluindo intervalos —
+ * `segundosAnterioresRelevantes`, mesma regra de `segundosDerivados`) atinge exatamente
+ * `minutoAlvoSegundos` — só quando esse alvo cai dentro do período ATUAL; `null` se o período
+ * atual ainda não tiver começado, não tiver `duracaoMin`, for ele próprio um intervalo (não faz
+ * parte da contagem acumulada), ou o alvo já tiver passado ou ainda estiver numa parte posterior.
+ * Mesma ideia de `instanteTempoLimite`, mas para um alvo absoluto do jogo (ex.: minuto 60), não o
+ * fim nominal do próprio período — usado para agendar o aviso "números da assistência" a um
+ * instante absoluto, background-safe, reavaliado a cada mudança de período (o alvo só passa a
+ * cair "dentro" do período certo quando esse período começa).
+ */
+export function instanteMinutoAcumulado(
+  minutoAlvoSegundos: number,
+  periodoAtualId: string | undefined,
+  periodosIniciadosEm: Record<string, string> | undefined,
+  segmentos: SegmentoJogo[],
+  pausasAcumuladasMs?: Record<string, number>,
+): string | null {
+  if (!periodoAtualId) return null
+  const inicio = periodosIniciadosEm?.[periodoAtualId]
+  if (!inicio) return null
+  const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
+  if (indiceAtual === -1) return null
+  const segmento = segmentos[indiceAtual]!
+  if (segmento.duracaoMin === undefined || segmento.intervalo) return null
+  const segundosAnteriores = segundosAnterioresRelevantes(segmentos, indiceAtual)
+  const decorridoAlvo = minutoAlvoSegundos - segundosAnteriores
+  if (decorridoAlvo < 0 || decorridoAlvo > segmento.duracaoMin * 60) return null
+  const pausaMs = pausasAcumuladasMs?.[periodoAtualId] ?? 0
+  return new Date(new Date(inicio).getTime() + decorridoAlvo * 1000 + pausaMs).toISOString()
+}
+
 /** Igual a `segundosDerivados`, arredondado a minutos — usado onde só o minuto interessa (notificação do foreground service). */
 export function minutoDerivado(
   periodoAtualId: string | undefined,

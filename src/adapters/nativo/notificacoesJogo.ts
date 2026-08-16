@@ -17,13 +17,17 @@ export async function garantirPermissaoNotificacoesJogo(): Promise<boolean> {
   return pedido.display === 'granted'
 }
 
-/** Um `id` de notificação Android é um int32 — deriva-se um valor estável a partir do `jogoId` (UUID) para poder agendar/cancelar sempre a mesma notificação sem guardar o id à parte. */
-function idAlertaReuniao(jogoId: string): number {
+/** Um `id` de notificação Android é um int32 — deriva-se um valor estável a partir de uma chave (jogoId, opcionalmente com sufixo) para poder agendar/cancelar sempre a mesma notificação sem guardar o id à parte. */
+function idEstavel(chave: string): number {
   let hash = 0
-  for (let i = 0; i < jogoId.length; i++) {
-    hash = (hash * 31 + jogoId.charCodeAt(i)) | 0
+  for (let i = 0; i < chave.length; i++) {
+    hash = (hash * 31 + chave.charCodeAt(i)) | 0
   }
   return Math.abs(hash) || 1
+}
+
+function idAlertaReuniao(jogoId: string): number {
+  return idEstavel(jogoId)
 }
 
 /**
@@ -67,14 +71,8 @@ const ID_CANAL_RESULTADO = 'resultado-matchcenter'
 
 export type MomentoAvisoResultado = 'intervalo' | 'final'
 
-/** Mesma técnica de `idAlertaReuniao`, com um sufixo para distinguir os dois avisos (intervalo/final) do mesmo jogo. */
 function idAvisoResultado(jogoId: string, momento: MomentoAvisoResultado): number {
-  const chave = `${jogoId}:${momento}`
-  let hash = 0
-  for (let i = 0; i < chave.length; i++) {
-    hash = (hash * 31 + chave.charCodeAt(i)) | 0
-  }
-  return Math.abs(hash) || 1
+  return idEstavel(`${jogoId}:${momento}`)
 }
 
 const TEXTOS_AVISO_RESULTADO: Record<MomentoAvisoResultado, { titulo: string; corpo: (numero: string) => string }> = {
@@ -139,14 +137,8 @@ export async function cancelarAvisoResultado(jogoId: string, momento: MomentoAvi
 
 const ID_CANAL_INTERVALO = 'intervalo-excedido'
 
-/** Mesma técnica de `idAlertaReuniao`, com sufixo próprio — nunca colide com os outros avisos do mesmo jogo. */
 function idAvisoIntervaloExcedido(jogoId: string): number {
-  const chave = `${jogoId}:intervalo-excedido`
-  let hash = 0
-  for (let i = 0; i < chave.length; i++) {
-    hash = (hash * 31 + chave.charCodeAt(i)) | 0
-  }
-  return Math.abs(hash) || 1
+  return idEstavel(`${jogoId}:intervalo-excedido`)
 }
 
 /**
@@ -191,4 +183,92 @@ export async function agendarAvisoIntervaloExcedido(
 export async function cancelarAvisoIntervaloExcedido(jogoId: string): Promise<void> {
   if (!notificacoesJogoDisponiveis()) return
   await LocalNotifications.cancel({ notifications: [{ id: idAvisoIntervaloExcedido(jogoId) }] })
+}
+
+const ID_CANAL_LINEUP = 'lineup-pendente'
+
+function idAvisoLineupPendente(jogoId: string): number {
+  return idEstavel(`${jogoId}:lineup-pendente`)
+}
+
+/**
+ * Agenda o aviso de "pedir e enviar lineups" ainda por fazer, 1h10 antes da hora do jogo — pedido
+ * do utilizador. Mesmo padrão de `agendarAvisoResultado`: instante absoluto, nunca se já tiver
+ * passado; reagendável em segurança. Chamado uma vez, ao criar o jogo (`criarJogo`) — cancelado
+ * assim que o procedimento for respondido (`sincronizarAvisosProcedimento`,
+ * `adapters/storage/valoresCampos.ts`), para nunca lembrar algo já feito.
+ */
+export async function agendarAvisoLineupPendente(jogoId: string, numero: string, instanteIso: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  if (new Date(instanteIso).getTime() <= Date.now()) return
+
+  const estado = await LocalNotifications.checkPermissions()
+  if (estado.display !== 'granted') return
+
+  await LocalNotifications.createChannel({
+    id: ID_CANAL_LINEUP,
+    name: 'Lineups pendentes',
+    description: 'Aviso quando faltar pouco para o jogo e os lineups ainda não tiverem sido pedidos/enviados.',
+    importance: 4,
+  })
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: idAvisoLineupPendente(jogoId),
+        channelId: ID_CANAL_LINEUP,
+        title: 'Lineups por pedir/enviar',
+        body: `Jogo Nº ${numero} — faltam 70 minutos e ainda não pediste/enviaste os lineups.`,
+        schedule: { at: new Date(instanteIso), allowWhileIdle: true },
+      },
+    ],
+  })
+}
+
+export async function cancelarAvisoLineupPendente(jogoId: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  await LocalNotifications.cancel({ notifications: [{ id: idAvisoLineupPendente(jogoId) }] })
+}
+
+const ID_CANAL_ASSISTENCIA = 'assistencia-pendente'
+
+function idAvisoAssistenciaPendente(jogoId: string): number {
+  return idEstavel(`${jogoId}:assistencia-pendente`)
+}
+
+/**
+ * Agenda o aviso de "números da assistência" ainda por pedir, ao minuto 60 acumulado do jogo
+ * (`instanteMinutoAcumulado`, `domain/relogio.ts`) — pedido do utilizador. Mesmo padrão dos
+ * outros avisos do relógio: instante absoluto, reagendado a cada mudança de período/relógio
+ * (`reagendarAvisosRelogio`, `adapters/storage/jogos.ts`), cancelado assim que respondido
+ * (`sincronizarAvisosProcedimento`, `adapters/storage/valoresCampos.ts`).
+ */
+export async function agendarAvisoAssistenciaPendente(jogoId: string, numero: string, instanteIso: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  if (new Date(instanteIso).getTime() <= Date.now()) return
+
+  const estado = await LocalNotifications.checkPermissions()
+  if (estado.display !== 'granted') return
+
+  await LocalNotifications.createChannel({
+    id: ID_CANAL_ASSISTENCIA,
+    name: 'Assistência pendente',
+    description: 'Aviso ao minuto 60 do jogo se os números da assistência ainda não tiverem sido pedidos.',
+    importance: 4,
+  })
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: idAvisoAssistenciaPendente(jogoId),
+        channelId: ID_CANAL_ASSISTENCIA,
+        title: 'Números da assistência por pedir',
+        body: `Jogo Nº ${numero} — ainda não pediste os números da assistência.`,
+        schedule: { at: new Date(instanteIso), allowWhileIdle: true },
+      },
+    ],
+  })
+}
+
+export async function cancelarAvisoAssistenciaPendente(jogoId: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  await LocalNotifications.cancel({ notifications: [{ id: idAvisoAssistenciaPendente(jogoId) }] })
 }

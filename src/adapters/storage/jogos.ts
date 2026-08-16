@@ -2,39 +2,67 @@ import { db } from './db'
 import { obterPerfilEquipa } from './perfilEquipa'
 import { definirEstadoCondicao } from './condicoesJogo'
 import { VERSAO_ESQUEMA_ATUAL } from '@/domain/versaoEsquema'
-import { valoresIniciaisDoJogo, valoresSugeridosParaJogo } from '@/domain/campo'
+import { valorTemConteudo, valoresIniciaisDoJogo, valoresSugeridosParaJogo } from '@/domain/campo'
 import { faseInicialAoAbrir, segmentosJogo } from '@/domain/jogo'
-import type { Fase, Jogo } from '@/domain/jogo'
-import { inicioAjustado, instanteTempoLimite } from '@/domain/relogio'
+import type { Fase, Jogo, SegmentoJogo } from '@/domain/jogo'
+import { inicioAjustado, instanteMinutoAcumulado, instanteTempoLimite } from '@/domain/relogio'
 import {
   agendarAlertaReuniao,
+  agendarAvisoAssistenciaPendente,
   agendarAvisoIntervaloExcedido,
+  agendarAvisoLineupPendente,
   agendarAvisoResultado,
   cancelarAlertaReuniao,
+  cancelarAvisoAssistenciaPendente,
   cancelarAvisoIntervaloExcedido,
+  cancelarAvisoLineupPendente,
   cancelarAvisoResultado,
 } from '@/adapters/nativo/notificacoesJogo'
 
+// Exportados: `valoresCampos.ts` precisa dos mesmos quatro ids para cancelar o aviso agendado
+// assim que o delegado responder ao procedimento (`sincronizarAvisosProcedimento`) — nunca
+// duplicados como literais soltos noutro ficheiro.
+export const CAMPO_LINEUP = 'pedir-enviar-lineups'
+export const CAMPO_RESULTADO_INTERVALO = 'enviar-mensagem-matchcenter-intervalo'
+export const CAMPO_ASSISTENCIA = 'pedir-numeros-assistencia'
+export const CAMPO_RESULTADO_FINAL = 'enviar-mensagem-matchcenter-final'
+/** Minuto acumulado do jogo (excluindo intervalos) a partir do qual se lembra os números da assistência, se ainda pendente. */
+const MINUTO_AVISO_ASSISTENCIA = 60
+/** Quanto tempo depois de "Terminar jogo" se lembra o resultado final, se ainda pendente — dá tempo ao delegado de o enviar sozinho primeiro. */
+const MINUTOS_AVISO_RESULTADO_FINAL = 10
+
+/** Nenhum dos quatro campos-procedimento é `ambito: 'por-equipa'` nem `herdaDeVerificacao` — só `ValorCampo.estado`/`.valor` interessam, sem precisar de `Verificacao[]` (`campoPreenchido`, `domain/pendentes.ts`, pede sempre esse array). */
+async function procedimentoPendente(jogoId: string, campoId: string): Promise<boolean> {
+  const [campo, valores] = await Promise.all([
+    db.campos.get(campoId),
+    db.valoresCampos.where('[jogoId+campoId]').equals([jogoId, campoId]).toArray(),
+  ])
+  if (!campo) return false
+  return !valorTemConteudo(campo, valores.find((v) => v.equipa === undefined))
+}
+
+/** O 2.º e o último dos períodos de JOGO (excluindo intervalos — `SegmentoJogo.intervalo`) — nunca por id fixo (regra 4 do `CLAUDE.md`), sejam quais forem os ids do desporto. */
+function periodosDeJogo(segmentos: SegmentoJogo[]): SegmentoJogo[] {
+  return segmentos.filter((s) => s.duracaoMin !== undefined && !s.intervalo)
+}
+
 /**
- * Reagenda os avisos ligados à temporização do relógio — os dois de "enviar mensagem de resultado
- * no Matchcenter" (ao intervalo/final) e o de "intervalo excedido" (quando o período atual é um
- * intervalo, `SegmentoJogo.intervalo`, e já passou da duração prevista) — a partir do estado atual
- * do relógio. Chamado sempre que algo muda a temporização do período atual (arrancar, mudar de
- * período, retomar, ajustar, reiniciar, pausar, terminar). Cancela sempre os três primeiro
+ * Reagenda os avisos ligados à temporização do relógio — "intervalo excedido" (o período atual é
+ * um intervalo, `SegmentoJogo.intervalo`, e já passou da duração prevista) e "números da
+ * assistência pendentes" (ao minuto 60 acumulado do jogo, `instanteMinutoAcumulado`) — a partir do
+ * estado atual do relógio. Chamado sempre que algo muda a temporização do período atual (arrancar,
+ * mudar de período, retomar, ajustar, reiniciar, pausar, terminar). Cancela sempre os dois primeiro
  * (idempotente, nunca duplica) e só reagenda o que se aplica ao período atual: sem período, ou com
  * o relógio pausado, fica só cancelado — o instante-alvo já teria de ser recalculado ao retomar de
- * qualquer forma (regra 3, nunca acumulado). Nunca lê `desporto` diretamente para decidir "1.ª
- * parte"/"2.ª parte" (regra 4 do `CLAUDE.md`) — o primeiro e o último período COM duração fixa em
- * `segmentosJogo` (prolongamento/grandes penalidades nunca têm `duracaoMin`) são os únicos
- * candidatos a "intervalo"/"final" do Matchcenter, sejam quais forem os seus ids; o aviso de
- * "intervalo excedido" olha só à flag `intervalo`, nunca a um id fixo.
+ * qualquer forma (regra 3, nunca acumulado). Os avisos de "resultado ao intervalo"/"resultado
+ * final" no Matchcenter NÃO vivem aqui — são despoletados por ações específicas do delegado
+ * (`avisarSeResultadoIntervaloPendente`, `avisarSeResultadoFinalPendente`, abaixo), não pelo
+ * relógio a correr.
  */
-async function reagendarAvisosMatchcenter(jogoId: string): Promise<void> {
-  await Promise.all([
-    cancelarAvisoResultado(jogoId, 'intervalo'),
-    cancelarAvisoResultado(jogoId, 'final'),
-    cancelarAvisoIntervaloExcedido(jogoId),
-  ]).catch((e) => console.error('Falha ao cancelar avisos do relógio', e))
+async function reagendarAvisosRelogio(jogoId: string): Promise<void> {
+  await Promise.all([cancelarAvisoIntervaloExcedido(jogoId), cancelarAvisoAssistenciaPendente(jogoId)]).catch((e) =>
+    console.error('Falha ao cancelar avisos do relógio', e),
+  )
 
   const jogo = await db.jogos.get(jogoId)
   if (!jogo?.periodoAtualId || jogo.relogioParadoEm) return
@@ -48,24 +76,6 @@ async function reagendarAvisosMatchcenter(jogoId: string): Promise<void> {
   const pausasAcumuladasMs = jogo.pausasAcumuladasMs
   const numero = jogo.numero
 
-  const comDuracao = segmentos.filter((s) => s.duracaoMin !== undefined)
-  if (comDuracao.length > 0) {
-    const primeiro = comDuracao[0]!
-    const ultimo = comDuracao[comDuracao.length - 1]!
-
-    async function agendarSe(periodo: { id: string }, momento: 'intervalo' | 'final') {
-      if (periodoAtualId !== periodo.id) return
-      const instante = instanteTempoLimite(periodo.id, periodosIniciadosEm, segmentos, pausasAcumuladasMs)
-      if (!instante) return
-      await agendarAvisoResultado(jogoId, numero, momento, instante).catch((e) =>
-        console.error('Falha ao agendar aviso de resultado no Matchcenter', e),
-      )
-    }
-
-    if (comDuracao.length > 1) await agendarSe(primeiro, 'intervalo')
-    await agendarSe(ultimo, 'final')
-  }
-
   const segmentoAtual = segmentos.find((s) => s.id === periodoAtualId)
   if (segmentoAtual?.intervalo) {
     const instante = instanteTempoLimite(segmentoAtual.id, periodosIniciadosEm, segmentos, pausasAcumuladasMs)
@@ -75,6 +85,58 @@ async function reagendarAvisosMatchcenter(jogoId: string): Promise<void> {
       )
     }
   }
+
+  if (await procedimentoPendente(jogoId, CAMPO_ASSISTENCIA)) {
+    const instante = instanteMinutoAcumulado(MINUTO_AVISO_ASSISTENCIA * 60, periodoAtualId, periodosIniciadosEm, segmentos, pausasAcumuladasMs)
+    if (instante) {
+      await agendarAvisoAssistenciaPendente(jogoId, numero, instante).catch((e) =>
+        console.error('Falha ao agendar aviso de assistência pendente', e),
+      )
+    }
+  }
+}
+
+/**
+ * Ao entrar no 2.º período de jogo (tipicamente "2.ª parte"), avisa de imediato se "resultado ao
+ * intervalo" ainda estiver pendente — pedido do utilizador: "quando o utilizador der início à
+ * contagem da 2 parte se o procedimento... ainda estiver pendente, a app deve enviar uma
+ * notificação". Ao contrário dos avisos do relógio (agendados para um instante futuro), este é
+ * despoletado pela própria ação de mudar de período — agenda só ~1s à frente (nunca `now` exato,
+ * `agendarAvisoResultado` recusa instantes já passados).
+ */
+async function avisarSeResultadoIntervaloPendente(jogoId: string, periodoId: string): Promise<void> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
+  const competicao = await db.competicoes.get(jogo.competicaoId)
+  const desporto = competicao && (await db.desportos.get(competicao.desportoId))
+  if (!competicao || !desporto) return
+
+  const segundoPeriodo = periodosDeJogo(segmentosJogo(desporto, competicao))[1]
+  if (!segundoPeriodo || segundoPeriodo.id !== periodoId) return
+  if (!(await procedimentoPendente(jogoId, CAMPO_RESULTADO_INTERVALO))) return
+
+  const instante = new Date(Date.now() + 1000).toISOString()
+  await agendarAvisoResultado(jogoId, jogo.numero, 'intervalo', instante).catch((e) =>
+    console.error('Falha ao avisar de resultado ao intervalo pendente', e),
+  )
+}
+
+/**
+ * `MINUTOS_AVISO_RESULTADO_FINAL` depois de "Terminar jogo", avisa se "resultado final" ainda
+ * estiver pendente — pedido do utilizador. Ao contrário do antigo aviso (agendado para o fim
+ * nominal da 2.ª parte, ex.: minuto 90), este segue a ação real do delegado, nunca o relógio —
+ * jogos com desconto/prolongamento terminam sempre depois do tempo nominal, e o momento certo de
+ * lembrar é depois de "Terminar", não a meio do jogo ainda a decorrer.
+ */
+async function avisarSeResultadoFinalPendente(jogoId: string): Promise<void> {
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
+  if (!(await procedimentoPendente(jogoId, CAMPO_RESULTADO_FINAL))) return
+
+  const instante = new Date(Date.now() + MINUTOS_AVISO_RESULTADO_FINAL * 60_000).toISOString()
+  await agendarAvisoResultado(jogoId, jogo.numero, 'final', instante).catch((e) =>
+    console.error('Falha ao agendar aviso de resultado final pendente', e),
+  )
 }
 
 /** Exportada para reutilização em `dfpf.ts` — importar um jogo de outro dispositivo reconcilia equipas pelo nome, nunca pelo id de origem (o mesmo clube pode ter sido criado com ids diferentes em cada dispositivo, cada um por sua conta). */
@@ -201,6 +263,13 @@ export async function criarJogo(dados: DadosNovoJogo): Promise<string> {
   agendarAlertaReuniao(jogo.id, jogo.numero, jogo.dataHora).catch((e) =>
     console.error('Falha ao agendar o aviso de reunião', e),
   )
+  // Lineups ainda por pedir/enviar, 1h10 antes do jogo — pedido do utilizador. Agendado uma única
+  // vez aqui (nunca muda depois de criado o jogo, ao contrário dos avisos do relógio); cancelado
+  // assim que o procedimento for respondido (`sincronizarAvisosProcedimento`, `valoresCampos.ts`).
+  const horaAlertaLineup = new Date(new Date(jogo.dataHora).getTime() - 70 * 60_000).toISOString()
+  agendarAvisoLineupPendente(jogo.id, jogo.numero, horaAlertaLineup).catch((e) =>
+    console.error('Falha ao agendar o aviso de lineups pendente', e),
+  )
 
   return jogo.id
 }
@@ -261,7 +330,7 @@ export async function iniciarJogo(jogoId: string): Promise<void> {
     periodosIniciadosEm: primeiroSegmento ? { ...jogo.periodosIniciadosEm, [primeiroSegmento.id]: agora } : jogo.periodosIniciadosEm,
     atualizadoEm: agora,
   })
-  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+  reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
 }
 
 /**
@@ -280,7 +349,8 @@ export async function terminarJogo(jogoId: string): Promise<void> {
     relogioParadoEm: jogo.relogioParadoEm ?? agora,
     atualizadoEm: agora,
   })
-  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+  reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
+  avisarSeResultadoFinalPendente(jogoId).catch((e) => console.error('Falha ao agendar aviso de resultado final pendente', e))
 }
 
 /**
@@ -314,7 +384,7 @@ export async function reabrirPosJogo(jogoId: string): Promise<void> {
  */
 export async function pausarRelogioJogo(jogoId: string): Promise<void> {
   await db.jogos.update(jogoId, { relogioParadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
-  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+  reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
 }
 
 /**
@@ -349,7 +419,7 @@ export async function retomarRelogioJogo(jogoId: string): Promise<void> {
       relogioParadoEm: undefined,
       atualizadoEm: agora.toISOString(),
     })
-    reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+    reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
     return
   }
 
@@ -363,7 +433,7 @@ export async function retomarRelogioJogo(jogoId: string): Promise<void> {
     },
     atualizadoEm: agora.toISOString(),
   })
-  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+  reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
 }
 
 /**
@@ -387,7 +457,7 @@ export async function ajustarRelogioJogo(jogoId: string, novoTotalSegundos: numb
     pausasAcumuladasMs: { ...jogo.pausasAcumuladasMs, [periodoId]: 0 },
     atualizadoEm: new Date().toISOString(),
   })
-  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+  reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
 }
 
 /**
@@ -413,7 +483,7 @@ export async function reiniciarRelogioJogo(jogoId: string): Promise<void> {
     relogioParadoEm: undefined,
     atualizadoEm: agora,
   })
-  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+  reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
 }
 
 /**
@@ -431,7 +501,10 @@ export async function definirPeriodoAtualJogo(jogoId: string, periodoId: string)
     periodosIniciadosEm: jaIniciado ? jogo.periodosIniciadosEm : { ...jogo.periodosIniciadosEm, [periodoId]: agora },
     atualizadoEm: agora,
   })
-  reagendarAvisosMatchcenter(jogoId).catch((e) => console.error('Falha ao reagendar avisos de resultado no Matchcenter', e))
+  reagendarAvisosRelogio(jogoId).catch((e) => console.error('Falha ao reagendar avisos do relógio', e))
+  avisarSeResultadoIntervaloPendente(jogoId, periodoId).catch((e) =>
+    console.error('Falha ao avisar de resultado ao intervalo pendente', e),
+  )
 }
 
 export async function eliminarJogo(jogoId: string): Promise<void> {
@@ -469,6 +542,9 @@ export async function eliminarJogo(jogoId: string): Promise<void> {
   cancelarAlertaReuniao(jogoId).catch((e) => console.error('Falha ao cancelar o aviso de reunião', e))
   cancelarAvisoResultado(jogoId, 'intervalo').catch((e) => console.error('Falha ao cancelar aviso de resultado no Matchcenter', e))
   cancelarAvisoResultado(jogoId, 'final').catch((e) => console.error('Falha ao cancelar aviso de resultado no Matchcenter', e))
+  cancelarAvisoIntervaloExcedido(jogoId).catch((e) => console.error('Falha ao cancelar aviso de intervalo excedido', e))
+  cancelarAvisoLineupPendente(jogoId).catch((e) => console.error('Falha ao cancelar aviso de lineups pendente', e))
+  cancelarAvisoAssistenciaPendente(jogoId).catch((e) => console.error('Falha ao cancelar aviso de assistência pendente', e))
 }
 
 /**

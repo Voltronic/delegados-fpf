@@ -4,6 +4,8 @@ import {
   nomesCapturados,
   podeMarcarNaoAplicavel,
   resumoValorCampo,
+  textosEditaveisApresentacao,
+  textosEntradasLista,
   valoresIniciaisDoJogo,
   valoresSugeridosParaJogo,
   rotuloNaoAplicavel,
@@ -236,6 +238,14 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { estado: 'preenchido' })).toBe(false)
   })
 
+  it('lista-repetivel-com-momento: conta com pelo menos um texto não vazio, momento nunca exigido', () => {
+    const campo: Campo = { id: 'acoes-clube', etiqueta: 'Ações do clube', tipo: 'lista-repetivel-com-momento' }
+    expect(valorTemConteudo(campo, { valor: [], estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: [{ texto: '', momento: null }], estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: [{ texto: 'Sorteio de camisola', momento: null }], estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: [{ texto: 'Sorteio de camisola', momento: 'antes' }], estado: 'preenchido' })).toBe(true)
+  })
+
   it('combinado-nao-combinado: qualquer uma das duas respostas conta como respondido (sem detalhe a exigir)', () => {
     const campo: Campo = { id: 'combinar-flash', etiqueta: 'Combinar Flash', tipo: 'combinado-nao-combinado' }
     expect(valorTemConteudo(campo, { valor: true, estado: 'preenchido' })).toBe(true)
@@ -247,6 +257,14 @@ describe('valorTemConteudo', () => {
     expect(valorTemConteudo(campo, { valor: { estado: 'sim', texto: null }, estado: 'preenchido' })).toBe(false)
     expect(valorTemConteudo(campo, { valor: { estado: 'sim', texto: 'Internet' }, estado: 'preenchido' })).toBe(true)
     expect(valorTemConteudo(campo, { valor: { estado: 'nao', texto: null }, estado: 'preenchido' })).toBe(true)
+  })
+
+  it('sim-nao-com-numeros-por-parte: sim exige os dois números, não não exige nada', () => {
+    const campo: Campo = { id: 'pausas-hidratacao', etiqueta: 'Pausas para hidratação', tipo: 'sim-nao-com-numeros-por-parte' }
+    expect(valorTemConteudo(campo, { valor: { estado: 'sim', numero1: null, numero2: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'sim', numero1: 30, numero2: null }, estado: 'preenchido' })).toBe(false)
+    expect(valorTemConteudo(campo, { valor: { estado: 'sim', numero1: 30, numero2: 75 }, estado: 'preenchido' })).toBe(true)
+    expect(valorTemConteudo(campo, { valor: { estado: 'nao', numero1: null, numero2: null }, estado: 'preenchido' })).toBe(true)
   })
 
   it('entregue-com-texto: não entregue exige motivo, entregue não exige nada', () => {
@@ -394,9 +412,38 @@ describe('podeMarcarNaoAplicavel', () => {
     const campo: Campo = { id: 'x', etiqueta: 'Sim/Não', tipo: 'sim-nao' }
     expect(podeMarcarNaoAplicavel(campo, undefined)).toBe(false)
   })
+
+  it('sim-reuniao-com-numero: mostra enquanto vazio, deixa de mostrar depois de respondido', () => {
+    const campo: Campo = { id: 'countdown-identificacao', etiqueta: 'Minutos para identificação', tipo: 'sim-reuniao-com-numero' }
+    expect(podeMarcarNaoAplicavel(campo, undefined)).toBe(true)
+    expect(podeMarcarNaoAplicavel(campo, { estado: 'reuniao', numero: null })).toBe(false)
+  })
 })
 
 describe('resumoValorCampo', () => {
+  it('bug real corrigido: tipos compostos (com `.estado`) nunca respondidos (`valor` undefined) mostram "—" em vez de rebentar — ecrã branco ao entrar em modo de apresentação com um destes campos ainda por responder', () => {
+    const tipos: Campo['tipo'][] = [
+      'sim-nao-mal-usado',
+      'sim-nao-com-texto',
+      'sim-nao-com-numero',
+      'sim-nao-com-numeros-por-parte',
+      'policiamento',
+      'media-local',
+      'sim-nao-com-jogadores',
+      'entregue-com-texto',
+      'sim-nao-com-texto-se-nao',
+      'enviado-com-texto',
+      'ocorreu-com-texto',
+      'correu-com-texto',
+      'obtido-com-jogador-treinador',
+    ]
+    for (const tipo of tipos) {
+      const campo: Campo = { id: 'x', etiqueta: 'X', tipo }
+      expect(() => resumoValorCampo(campo, undefined)).not.toThrow()
+      expect(resumoValorCampo(campo, undefined)).toBe('—')
+    }
+  })
+
   it('sim-nao: "Sim" ou "Não"', () => {
     const campo: Campo = { id: 'x', etiqueta: 'Sim/Não', tipo: 'sim-nao' }
     expect(resumoValorCampo(campo, true)).toBe('Sim')
@@ -425,6 +472,30 @@ describe('resumoValorCampo', () => {
     const campo: Campo = { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao-com-texto' }
     expect(resumoValorCampo(campo, { estado: 'sim', texto: 'Internet' })).toBe('Sim — Internet')
     expect(resumoValorCampo(campo, { estado: 'nao', texto: null })).toBe('Não')
+  })
+
+  it('sim-reuniao-com-numero: "Sim — <número>" ou "Reunião", "N/A" quando nulo (nao-aplicavel)', () => {
+    const campo: Campo = { id: 'countdown-identificacao', etiqueta: 'Minutos para identificação', tipo: 'sim-reuniao-com-numero' }
+    expect(resumoValorCampo(campo, { estado: 'sim', numero: 5 })).toBe('Sim — 5')
+    expect(resumoValorCampo(campo, { estado: 'reuniao', numero: null })).toBe('Reunião')
+    // `null` só acontece com `estado: 'nao-aplicavel'` — bug real corrigido, este era o único tipo
+    // de `TIPOS_COM_BOTOES` também em `TIPOS_COM_NAO_APLICAVEL`, sem guard rebentava aqui.
+    expect(resumoValorCampo(campo, null)).toBe('N/A')
+  })
+
+  it('bug real corrigido: "N/A" (parâmetro `estado`) vence sempre, mesmo com um `valor` antigo não nulo já respondido antes de marcar N/A', () => {
+    const campo: Campo = { id: 'countdown-identificacao', etiqueta: 'Minutos para identificação', tipo: 'sim-reuniao-com-numero' }
+    // `definirValorCampo` nunca limpa o `valor` ao marcar N/A, só muda o `estado` — sem o parâmetro
+    // `estado`, o resumo continuava a mostrar "Sim — 5"/"Reunião" em vez de "N/A" (reportado: "o
+    // texto aparece no bullet, deveria desaparecer quando seleciono N/A").
+    expect(resumoValorCampo(campo, { estado: 'sim', numero: 5 }, undefined, 'nao-aplicavel')).toBe('N/A')
+    expect(resumoValorCampo(campo, { estado: 'reuniao', numero: null }, undefined, 'nao-aplicavel')).toBe('N/A')
+  })
+
+  it('sim-nao-com-numeros-por-parte: "Sim — <1.ª parte>/<2.ª parte>" ou "Não"', () => {
+    const campo: Campo = { id: 'pausas-hidratacao', etiqueta: 'Pausas para hidratação', tipo: 'sim-nao-com-numeros-por-parte' }
+    expect(resumoValorCampo(campo, { estado: 'sim', numero1: 30, numero2: 75 })).toBe('Sim — 30/75')
+    expect(resumoValorCampo(campo, { estado: 'nao', numero1: null, numero2: null })).toBe('Não')
   })
 
   it('policiamento: "Sim — <força>, <n> efetivos" ou "Não"', () => {
@@ -524,6 +595,10 @@ describe('rotuloNaoAplicavel', () => {
   it('lista-repetivel (e qualquer outro tipo): "Não"', () => {
     expect(rotuloNaoAplicavel({ id: 'acoes', etiqueta: 'Ações do clube', tipo: 'lista-repetivel' })).toBe('Não')
   })
+
+  it('sim-reuniao-com-numero: "N/A"', () => {
+    expect(rotuloNaoAplicavel({ id: 'countdown-identificacao', etiqueta: 'Minutos para identificação', tipo: 'sim-reuniao-com-numero' })).toBe('N/A')
+  })
 })
 
 describe('valorComEstado', () => {
@@ -562,6 +637,12 @@ describe('valorComEstado', () => {
       media: 'Super Flash',
       local: 'Sala de imprensa',
     })
+  })
+
+  it('sim-nao-com-numeros-por-parte: preserva os dois números já escritos — sem valor prévio, sem os 30/75 por omissão (só o widget de InputValorCampo os aplica)', () => {
+    const campo: Campo = { id: 'pausas-hidratacao', etiqueta: 'Pausas para hidratação', tipo: 'sim-nao-com-numeros-por-parte' }
+    expect(valorComEstado(campo, undefined, 'sim')).toEqual({ estado: 'sim', numero1: null, numero2: null })
+    expect(valorComEstado(campo, { estado: 'sim', numero1: 30, numero2: 75 }, 'nao')).toEqual({ estado: 'nao', numero1: 30, numero2: 75 })
   })
 })
 
@@ -607,5 +688,145 @@ describe('valoresSugeridosParaJogo', () => {
 
   it('sem perfil nenhum gravado: sem sugestões', () => {
     expect(valoresSugeridosParaJogo([], [], biblioteca)).toEqual([])
+  })
+})
+
+describe('textosEntradasLista', () => {
+  it('lista-repetivel: devolve o texto de cada entrada não vazia', () => {
+    const campo: Campo = { id: 'notas', etiqueta: 'Notas adicionais', tipo: 'lista-repetivel' }
+    expect(textosEntradasLista(campo, ['Nota A', '', 'Nota B'])).toEqual(['Nota A', 'Nota B'])
+  })
+
+  it('lista-repetivel-com-momento: devolve só o texto de cada entrada, ignora o momento', () => {
+    const campo: Campo = { id: 'acoes-clube', etiqueta: 'Ações do clube', tipo: 'lista-repetivel-com-momento' }
+    const valor = [
+      { texto: 'Sorteio de camisola', momento: 'antes' as const },
+      { texto: '', momento: null },
+      { texto: 'Homenagem', momento: null },
+    ]
+    expect(textosEntradasLista(campo, valor)).toEqual(['Sorteio de camisola', 'Homenagem'])
+  })
+
+  it('sem valor ou tipo não lista: devolve sempre []', () => {
+    const campo: Campo = { id: 'x', etiqueta: 'Sim/Não', tipo: 'sim-nao' }
+    expect(textosEntradasLista(campo, undefined)).toEqual([])
+    expect(textosEntradasLista(campo, true)).toEqual([])
+  })
+})
+
+describe('textosEditaveisApresentacao', () => {
+  it('sim-nao puro (sem parte de texto nenhuma): devolve [] — nada editável em modo de apresentação', () => {
+    const campo: Campo = { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao' }
+    expect(textosEditaveisApresentacao(campo, true)).toEqual([])
+    expect(textosEditaveisApresentacao(campo, undefined)).toEqual([])
+  })
+
+  it('texto: o valor inteiro é a parte editável, sem etiqueta própria', () => {
+    const campo: Campo = { id: 'local-aquecimento', etiqueta: 'Local de aquecimento', tipo: 'texto' }
+    const [item] = textosEditaveisApresentacao(campo, 'Bancada norte')
+    expect(item).toMatchObject({ id: 'valor', valor: 'Bancada norte' })
+    expect(item!.etiqueta).toBeUndefined()
+    expect(item!.aplicar('Bancada sul')).toBe('Bancada sul')
+  })
+
+  it('sim-nao-com-texto: só tem parte de texto quando estado é "sim", "aplicar" mantém o estado', () => {
+    const campo: Campo = { id: 'transmissao', etiqueta: 'Transmissão', tipo: 'sim-nao-com-texto' }
+    expect(textosEditaveisApresentacao(campo, { estado: 'nao', texto: null })).toEqual([])
+    const [item] = textosEditaveisApresentacao(campo, { estado: 'sim', texto: 'Canal 11' })
+    expect(item!.valor).toBe('Canal 11')
+    expect(item!.aplicar('Canal 5')).toEqual({ estado: 'sim', texto: 'Canal 5' })
+  })
+
+  it('policiamento: "forcaPolicial" (escolha de Campo.opcoes) fica de fora, só "N.º de efetivos" é editável', () => {
+    const campo: Campo = { id: 'policiamento', etiqueta: 'Policiamento', tipo: 'policiamento', opcoes: ['PSP', 'GNR'] }
+    const itens = textosEditaveisApresentacao(campo, { estado: 'sim', forcaPolicial: 'PSP', numEfetivos: 12 })
+    expect(itens.map((i) => i.id)).toEqual(['numEfetivos'])
+    expect(itens[0]!.numerico).toBe(true)
+    expect(itens[0]!.aplicar('20')).toEqual({ estado: 'sim', forcaPolicial: 'PSP', numEfetivos: 20 })
+    expect(itens[0]!.aplicar('')).toEqual({ estado: 'sim', forcaPolicial: 'PSP', numEfetivos: null })
+  })
+
+  it('sim-nao-com-numeros-por-parte: só quando "sim", os dois números com etiqueta própria', () => {
+    const campo: Campo = { id: 'pausas-hidratacao', etiqueta: 'Pausas para hidratação', tipo: 'sim-nao-com-numeros-por-parte' }
+    expect(textosEditaveisApresentacao(campo, { estado: 'nao', numero1: null, numero2: null })).toEqual([])
+    const itens = textosEditaveisApresentacao(campo, { estado: 'sim', numero1: 30, numero2: 75 })
+    expect(itens.map((i) => ({ id: i.id, etiqueta: i.etiqueta, valor: i.valor, numerico: i.numerico }))).toEqual([
+      { id: 'numero1', etiqueta: 'Minutos da 1.ª parte', valor: '30', numerico: true },
+      { id: 'numero2', etiqueta: 'Minutos da 2.ª parte', valor: '75', numerico: true },
+    ])
+    expect(itens[1]!.aplicar('80')).toEqual({ estado: 'sim', numero1: 30, numero2: 80 })
+  })
+
+  it('media-local: "media" e "local", os dois com etiqueta própria (mais do que uma parte)', () => {
+    const campo: Campo = { id: 'flash-local', etiqueta: 'Media', tipo: 'media-local' }
+    const itens = textosEditaveisApresentacao(campo, { estado: 'sim', media: 'Flash Interview', local: 'Zona mista' })
+    expect(itens.map((i) => ({ id: i.id, etiqueta: i.etiqueta, valor: i.valor }))).toEqual([
+      { id: 'media', etiqueta: 'Media', valor: 'Flash Interview' },
+      { id: 'local', etiqueta: 'Local', valor: 'Zona mista' },
+    ])
+    expect(itens[1]!.aplicar('Túnel')).toEqual({ estado: 'sim', media: 'Flash Interview', local: 'Túnel' })
+  })
+
+  it('lista-repetivel-com-momento: pedido do utilizador ("caixas de texto separadas, ação a ação") — uma caixa por entrada, mais uma vazia no fim para acrescentar; editar uma existente mantém o momento, a vazia cria sempre sem momento', () => {
+    const campo: Campo = { id: 'acoes-clube', etiqueta: 'Ações do clube', tipo: 'lista-repetivel-com-momento' }
+    const valor = [
+      { texto: 'Sorteio de camisola', momento: 'antes' as const },
+      { texto: 'Homenagem', momento: 'intervalo' as const },
+    ]
+    const itens = textosEditaveisApresentacao(campo, valor)
+    expect(itens.map((i) => ({ id: i.id, valor: i.valor }))).toEqual([
+      { id: 'entrada:0', valor: 'Sorteio de camisola' },
+      { id: 'entrada:1', valor: 'Homenagem' },
+      { id: 'entrada:2', valor: '' }, // caixa extra vazia, para acrescentar
+    ])
+
+    // Editar uma entrada já existente: mantém o momento.
+    expect(itens[0]!.aplicar('Sorteio de camisola (2 equipas)')).toEqual([
+      { texto: 'Sorteio de camisola (2 equipas)', momento: 'antes' },
+      { texto: 'Homenagem', momento: 'intervalo' },
+    ])
+
+    // Limpar uma entrada já existente: remove-a.
+    expect(itens[1]!.aplicar('')).toEqual([{ texto: 'Sorteio de camisola', momento: 'antes' }])
+
+    // Escrever na caixa extra vazia: acrescenta uma entrada nova, sempre sem momento.
+    expect(itens[2]!.aplicar('Nova ação')).toEqual([
+      { texto: 'Sorteio de camisola', momento: 'antes' },
+      { texto: 'Homenagem', momento: 'intervalo' },
+      { texto: 'Nova ação', momento: null },
+    ])
+  })
+
+  it('lista-repetivel: mesma ideia de lista-repetivel-com-momento (uma caixa por entrada, mais uma vazia), sem momento nenhum a preservar', () => {
+    const campo: Campo = { id: 'notas', etiqueta: 'Notas adicionais', tipo: 'lista-repetivel' }
+    const itens = textosEditaveisApresentacao(campo, ['Nota A', 'Nota B'])
+    expect(itens.map((i) => i.valor)).toEqual(['Nota A', 'Nota B', ''])
+    expect(itens[0]!.aplicar('Nota A editada')).toEqual(['Nota A editada', 'Nota B'])
+    expect(itens[1]!.aplicar('')).toEqual(['Nota A'])
+    expect(itens[2]!.aplicar('Nota C')).toEqual(['Nota A', 'Nota B', 'Nota C'])
+  })
+
+  it('lista-numerica-com-soma: mesma ideia, mas cada caixa é numérica', () => {
+    const campo: Campo = { id: 'ranking', etiqueta: 'Ranking Puro Futebol', tipo: 'lista-numerica-com-soma' }
+    const itens = textosEditaveisApresentacao(campo, ['10', '20'])
+    expect(itens.every((i) => i.numerico)).toBe(true)
+    expect(itens.map((i) => i.valor)).toEqual(['10', '20', ''])
+  })
+
+  it('mvp: sempre as 4 partes de texto (nunca dependem de estado/escolha nenhuma), sem tocar em equipaJogador/cerimoniaConforme', () => {
+    const campo: Campo = { id: 'mvp', etiqueta: 'MVP', tipo: 'mvp' }
+    const valor: ValorMvp = {
+      smsRecebido: true,
+      numeroJogador: '10',
+      nomeJogador: 'João',
+      equipaJogador: 'visitada',
+      minutoSms: '75',
+      entregueA: 'Capitão',
+      cerimoniaConforme: true,
+    }
+    const itens = textosEditaveisApresentacao(campo, valor)
+    expect(itens.map((i) => i.id)).toEqual(['nomeJogador', 'numeroJogador', 'entregueA', 'minutoSms'])
+    const nome = itens.find((i) => i.id === 'nomeJogador')!
+    expect(nome.aplicar('Pedro')).toEqual({ ...valor, nomeJogador: 'Pedro' })
   })
 })

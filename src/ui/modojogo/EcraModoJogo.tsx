@@ -11,7 +11,7 @@ import {
   definirPeriodoAtualJogo,
   ajustarRelogioJogo,
 } from '@/adapters/storage/jogos'
-import { segmentosJogo } from '@/domain/jogo'
+import { placarDosEventos, segmentosJogo } from '@/domain/jogo'
 import { formatarDataHora } from '@/domain/formatacao'
 import { formatarMinuto, formatarMinutoJogo, formatarRelogioJogo, segundosDerivados, tempoLimiteAtingido } from '@/domain/relogio'
 import { iniciarServicoPrimeiroPlano, servicoPrimeiroPlanoDisponivel } from '@/adapters/nativo/servicoPrimeiroPlano'
@@ -45,6 +45,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const desporto = useLiveQuery(() => (competicao ? db.desportos.get(competicao.desportoId) : undefined), [competicao])
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
+  const eventos = useLiveQuery(() => db.eventos.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const [agora, setAgora] = useState(() => Date.now())
   // Trocar de período com o relógio a correr, ou parar antes do tempo limite da parte, não são
   // ações do dia a dia — pedem confirmação (regra 5 do CLAUDE.md, lista fechada de confirmações).
@@ -62,10 +63,22 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   const servicoAtivo = !!jogo?.iniciadoEm
   const cronometroAutomatico = desporto?.cronometro === 'app'
 
+  // Respeita sempre a configuração da competição (prolongamento/grandes penalidades só entram
+  // se `competicao.permiteProlongamento`/`permitePenaltis` — `segmentosJogo`, nunca hardcoded).
+  const segmentos = desporto && competicao ? segmentosJogo(desporto, competicao) : []
+  const segmentoAtual = segmentos.find((s) => s.id === jogo?.periodoAtualId)
+  // O relógio conta automaticamente sempre que o desporto o faz nativamente (`cronometro ===
+  // 'app'`), e também em qualquer intervalo, mesmo em desportos de relógio manual (`cronometro
+  // === 'marcador'`, futsal/futebol de praia) — pedido do utilizador: para estes dois desportos,
+  // só o tempo de intervalo interessa contar (perceber se há atrasos das equipas a voltar para a
+  // 2.ª parte); os restantes períodos continuam manuais, lidos do marcador do recinto, como
+  // sempre foram.
+  const relogioAtivo = cronometroAutomatico || segmentoAtual?.intervalo === true
+
   // Relógio derivado, nunca acumulado (regra 3) — recalculado a cada tick a partir dos
   // timestamps guardados em `periodosIniciadosEm`, nunca um contador próprio.
   useEffect(() => {
-    if (!emJogo || !cronometroAutomatico) return
+    if (!emJogo || !relogioAtivo) return
     // Enquanto pausado, este efeito nem chega a correr — `agora` fica parado no último tick de
     // antes da pausa. Sem este `setAgora` imediato, ao retomar o relógio mostrava esse valor
     // antigo (parecia não continuar do minuto:segundo certo) até ao primeiro tick do intervalo,
@@ -73,16 +86,13 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     setAgora(Date.now())
     const intervalo = window.setInterval(() => setAgora(Date.now()), 1000)
     return () => window.clearInterval(intervalo)
-  }, [emJogo, cronometroAutomatico])
+  }, [emJogo, relogioAtivo])
 
-  // Respeita sempre a configuração da competição (prolongamento/grandes penalidades só entram
-  // se `competicao.permiteProlongamento`/`permitePenaltis` — `segmentosJogo`, nunca hardcoded).
-  const segmentos = desporto && competicao ? segmentosJogo(desporto, competicao) : []
   // Pausado (inclui terminado, que pausa sempre): o relógio fica parado exatamente nesse momento
   // (não no último tick, que podia ficar até 1s desatualizado) — nunca a recalcular a partir de
   // `agora` enquanto parado.
   const agoraEfetivo = jogo?.relogioParadoEm ? new Date(jogo.relogioParadoEm).getTime() : agora
-  const segundos = cronometroAutomatico
+  const segundos = relogioAtivo
     ? segundosDerivados(jogo?.periodoAtualId, jogo?.periodosIniciadosEm, segmentos, agoraEfetivo, jogo?.pausasAcumuladasMs)
     : null
   // Minuto a registar (notificação, registo de eventos) — nunca "M:SS", sempre a convenção do
@@ -170,7 +180,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
   // `relogioParadoEm`, mas um desporto de relógio manual (marcador do recinto) não tem noção de
   // "pausa" nenhuma para mostrar (nunca chega a ter um botão "Parar relógio" para a acionar).
   const pausado = cronometroAutomatico && !terminado && !!jogo.relogioParadoEm
-  const tempoAtual = cronometroAutomatico && segundos !== null ? formatarRelogioJogo(segundos, segmentos, jogo.periodoAtualId) : ''
+  const tempoAtual = relogioAtivo && segundos !== null ? formatarRelogioJogo(segundos, segmentos, jogo.periodoAtualId) : ''
 
   function tentarMudarPeriodo(periodoId: string) {
     if (periodoId === jogo!.periodoAtualId) return
@@ -203,7 +213,7 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
     setAAjustarRelogio(false)
   }
 
-  const segmentoAtual = segmentos.find((s) => s.id === jogo.periodoAtualId)
+  const placar = desporto.registaEventos ? placarDosEventos(eventos ?? []) : null
 
   return (
     <div className="flex flex-col gap-3">
@@ -215,7 +225,16 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
             Iniciado às {formatarDataHora(jogo.iniciadoEm)}
             {terminado && jogo.terminadoEm && <> · terminado às {formatarDataHora(jogo.terminadoEm)}</>}
           </CardDescription>
-          {cronometroAutomatico && tempoAtual && (
+          {placar && (
+            <div className="col-span-2 flex items-center justify-center gap-3 pt-1">
+              <span className="min-w-0 flex-1 truncate text-right text-sm font-medium">{nomeEquipa(jogo.equipaVisitadaId)}</span>
+              <span className="shrink-0 text-2xl font-bold tabular-nums">
+                {placar.visitada} - {placar.visitante}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{nomeEquipa(jogo.equipaVisitanteId)}</span>
+            </div>
+          )}
+          {relogioAtivo && tempoAtual && (
             <CardAction>
               {pausado ? (
                 <button
@@ -310,6 +329,9 @@ export function EcraModoJogo({ jogoId }: EcraModoJogoProps) {
           tiposEvento={desporto.tiposEvento}
           tempoAtual={minutoAtual}
           periodoAtualId={jogo.periodoAtualId}
+          segmentos={segmentos}
+          periodosIniciadosEm={jogo.periodosIniciadosEm}
+          substituicaoExtraLesaoCabeca={!!jogo.substituicaoExtraLesaoCabeca}
           nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
           nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
         />

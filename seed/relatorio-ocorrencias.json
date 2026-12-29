@@ -136,6 +136,7 @@
     "O fecho padrão é acrescentado automaticamente no fim do bloco."
   ],
   "fechoPadrao": "Nada mais digno de registo foi presenciado pelo Delegado da FPF, nem ao mesmo foi comunicada qualquer ocorrência, quer por parte dos Delegados ao Jogo de ambos os clubes ou por qualquer outro agente inerente à organização de jogo.\n----- FIM -----",
+  "fechoSemOcorrencias": "Nada digno de registo foi presenciado pelo Delegado da FPF, nem ao mesmo foi comunicada qualquer ocorrência, quer por parte dos Delegados ao Jogo de ambos os clubes ou por qualquer outro agente inerente à organização de jogo.\n----- FIM -----",
   "frasesModelo": [
     {
       "id": "canticos",

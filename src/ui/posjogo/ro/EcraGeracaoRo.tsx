@@ -9,7 +9,7 @@ import {
   obterRoAtualizado,
   candidatosParaInserirRo,
 } from '@/adapters/storage/relatorios'
-import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from '@/domain/boletim'
+import { ROTULOS_ESCALA_QUALITATIVA, numerarBloco, type EscalaQualitativa } from '@/domain/boletim'
 import { ROTULOS_ESCALA_SIM_NAO, type EstadoSimNaoRo } from '@/domain/relatorioOcorrencias'
 import type { SeccaoTextoRelatorio, ValorCabecalhoRelatorio } from '@/domain/jogo'
 import { preencherFraseModeloOcorrencia, type CandidatoInsercaoRo, type ContextoGeracaoRo } from '@/domain/geracaoRo'
@@ -74,6 +74,27 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
   const [candidatoArrastado, setCandidatoArrastado] = useState<CandidatoInsercaoRo | null>(null)
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  // O `<textarea>` da secção remonta sempre que o texto muda (`key` em `PassoSeccao`, necessário
+  // para um `defaultValue` não controlado refletir alterações externas — regenerar, colar de outra
+  // secção). Um elemento recém-montado tem `selectionStart`/`selectionEnd` a 0, indistinguível de
+  // "o utilizador pousou mesmo o cursor no início" — sem isto, a segunda inserção em diante ia
+  // sempre parar ao início do bloco (reportado ao vivo: "tudo o que adiciono fica no início do
+  // bloco"). `interagiuRef` só fica `true` quando há mesmo uma posição real a confiar: o próprio
+  // utilizador tocou no campo, ou acabámos de repor o cursor a seguir a uma inserção nossa.
+  const interagiuRef = useRef(false)
+  const posicaoPendenteRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const posicao = posicaoPendenteRef.current
+    posicaoPendenteRef.current = null
+    const el = textareaRef.current
+    if (posicao !== null && el) {
+      el.setSelectionRange(posicao, posicao)
+      interagiuRef.current = true
+    } else {
+      interagiuRef.current = false
+    }
+  }, [relatorio])
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
@@ -123,8 +144,8 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
         <p className="text-muted-foreground max-w-sm">
           Gera o rascunho do Relatório de Ocorrências a partir do que já está registado neste jogo — depois é só ajustar.
         </p>
-        <Button size="lg" onClick={gerar} disabled={aGerar} className="gap-1">
-          {aGerar ? 'A gerar…' : 'Gerar RO'}
+        <Button size="lg" onClick={gerar} loading={aGerar} className="gap-1">
+          Gerar RO
         </Button>
         <Button variant="ghost" onClick={onFechar}>
           Fechar
@@ -143,6 +164,7 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
   const candidatosPorInserir = (candidatos ?? []).filter((c) => !relatorio.registosUsadosIds?.includes(c.id))
 
   function irPara(novo: number) {
+    interagiuRef.current = false
     setIndice(Math.max(0, Math.min(totalPassos - 1, novo)))
   }
 
@@ -156,15 +178,16 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
   /** Posição atual do cursor/seleção no `<textarea>` da secção — `null` se nunca foi tocado (cai para "acrescentar no fim", ver `inserirNoCursor`). */
   function posicaoCursor(): { inicio: number; fim: number } | null {
     const el = textareaRef.current
-    if (!el || el.selectionStart === null || el.selectionEnd === null) return null
+    if (!el || !interagiuRef.current || el.selectionStart === null || el.selectionEnd === null) return null
     return { inicio: el.selectionStart, fim: el.selectionEnd }
   }
 
   async function inserirCandidato(candidato: CandidatoInsercaoRo, texto: string) {
     if (!seccaoAtual) return
     const textoBase = textareaRef.current?.value ?? seccaoAtual.texto
-    const novoTexto = inserirNoCursor(textoBase, texto, posicaoCursor())
-    await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: novoTexto })
+    const resultado = inserirNoCursor(textoBase, texto, posicaoCursor())
+    posicaoPendenteRef.current = resultado.posicaoCursor
+    await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: resultado.texto })
     await marcarCandidatoInserido(relatorioId, seccaoAtual.id, candidato.id, candidato.fotos)
   }
 
@@ -173,8 +196,9 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
     const origem = seccoes.find((s) => s.id === idOrigem)
     if (!origem?.texto) return
     const textoBase = textareaRef.current?.value ?? seccaoAtual.texto
-    const novoTexto = inserirNoCursor(textoBase, origem.texto, posicaoCursor())
-    await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: novoTexto })
+    const resultado = inserirNoCursor(textoBase, origem.texto, posicaoCursor())
+    posicaoPendenteRef.current = resultado.posicaoCursor
+    await atualizarSeccaoRelatorio(relatorioId, seccaoAtual.id, { texto: resultado.texto })
   }
 
   async function copiar(texto: string, chave: string) {
@@ -261,6 +285,7 @@ export function EcraGeracaoRo({ jogoId, onFechar }: EcraGeracaoRoProps) {
                 outrasSeccoes={seccoes.filter((s) => s.id !== seccaoAtual!.id && s.texto)}
                 textareaRef={textareaRef}
                 aRegenerar={aRegenerar}
+                onFocarTexto={() => (interagiuRef.current = true)}
                 onAlterarTexto={(texto) => atualizarSeccaoRelatorio(relatorioId, seccaoAtual!.id, { texto })}
                 onAlterarEscala={(escala) => atualizarSeccaoRelatorio(relatorioId, seccaoAtual!.id, { escala })}
                 onRegenerar={regenerarAtual}
@@ -475,11 +500,35 @@ function MiniaturaFotoCandidato({ blob, numero }: { blob: Blob; numero: number }
   )
 }
 
+function GaleriaFotosAnexadas({ fotosAnexadas }: { fotosAnexadas: string[] }) {
+  const fotos = useLiveQuery(
+    () => db.fotos.where('id').anyOf(fotosAnexadas.length > 0 ? fotosAnexadas : ['__nenhuma__']).toArray(),
+    [fotosAnexadas.join(',')],
+  )
+
+  if (!fotos || fotos.length === 0) return null
+
+  return (
+    <div className="bg-muted/30 rounded-lg border p-3">
+      <div className="mb-2 flex items-center gap-2">
+        <span className="text-sm font-medium">Fotos anexadas ao relatório</span>
+        <Badge variant="secondary">{fotos.length}</Badge>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {fotos.map((foto) => (
+          <MiniaturaFotoCandidato key={foto.id} blob={foto.blob} numero={foto.numero} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 interface PassoSeccaoProps {
   seccao: SeccaoTextoRelatorio
   outrasSeccoes: SeccaoTextoRelatorio[]
   textareaRef: RefObject<HTMLTextAreaElement | null>
   aRegenerar: boolean
+  onFocarTexto: () => void
   onAlterarTexto: (texto: string) => void
   onAlterarEscala: (escala: string) => void
   onRegenerar: () => void
@@ -493,6 +542,7 @@ function PassoSeccao({
   outrasSeccoes,
   textareaRef,
   aRegenerar,
+  onFocarTexto,
   onAlterarTexto,
   onAlterarEscala,
   onRegenerar,
@@ -538,6 +588,7 @@ function PassoSeccao({
           key={`${seccao.id}:${seccao.texto}`}
           ref={textareaRef}
           defaultValue={seccao.texto}
+          onFocus={onFocarTexto}
           onBlur={(e) => e.target.value !== seccao.texto && onAlterarTexto(e.target.value)}
           placeholder="Texto desta secção…"
           className="min-h-40"
@@ -595,6 +646,7 @@ function RevisaoFinal({
           </Button>
         </div>
       </div>
+      <GaleriaFotosAnexadas fotosAnexadas={fotosAnexadas} />
       <div className="flex flex-col gap-4">
         {seccoes.map((s) => (
           <div key={s.id} className="rounded-lg border p-3">
@@ -612,7 +664,9 @@ function RevisaoFinal({
                 <Copy className={cn('size-3.5', copiado === s.id && 'text-primary')} />
               </Button>
             </div>
-            <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">{s.texto || '—'}</p>
+            <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">
+              {(s.id === 'outros-comentarios' ? s.texto : numerarBloco(s.texto)) || '—'}
+            </p>
           </div>
         ))}
       </div>
@@ -644,9 +698,9 @@ function BotaoEnviarRoEmail({ assunto, corpo, fotosAnexadas }: { assunto: string
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={enviar} disabled={aEnviar} className="shrink-0 gap-1">
+    <Button type="button" variant="outline" size="sm" onClick={enviar} loading={aEnviar} className="shrink-0 gap-1">
       <Mail className="size-4" />
-      {aEnviar ? 'A abrir…' : 'Enviar por email'}
+      Enviar por email
     </Button>
   )
 }

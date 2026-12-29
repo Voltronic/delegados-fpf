@@ -46,9 +46,9 @@ export function BotaoEnviarEmail({ destinatario, assunto, anexoIds }: BotaoEnvia
 
   return (
     <div className="flex flex-col gap-1">
-      <Button type="button" variant="outline" size="sm" className="gap-1 self-start" onClick={enviar} disabled={aEnviar}>
+      <Button type="button" variant="outline" size="sm" className="gap-1 self-start" onClick={enviar} loading={aEnviar}>
         <Mail className="size-4" />
-        {aEnviar ? 'A abrir…' : 'Enviar por email'}
+        Enviar por email
       </Button>
       {erro && <p className="text-destructive text-sm">{erro}</p>}
     </div>

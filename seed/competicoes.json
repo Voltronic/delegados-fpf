@@ -1,6 +1,6 @@
 {
   "notas": {
-    "ambito": "Sete competições configuradas. Todas as restantes ficam sem campos específicos — fluxo normal de verificações, anomalias, informações e ocorrências.",
+    "ambito": "Dez competições configuradas. Todas as restantes ficam sem campos específicos — fluxo normal de verificações, anomalias, informações e ocorrências.",
     "origem": "Slides de Particularidades da 4.ª Ação de Formação de Delegados.",
     "momentos": "pre = antes do jogo | jogo = durante (ex.: contagem de adeptos, fornecida ao intervalo) | pos = após o jogo.",
     "confirmacaoPos": "Itens declarados no pré-jogo (quais são, origem, se vão ocorrer) e confirmados no pós-jogo (se ocorreram e como correram).",
@@ -37,16 +37,33 @@
           "tipo": "presenca"
         },
         {
-          "ref": "acoes-responsabilidade-social",
-          "momento": "pre",
-          "confirmacaoPos": true,
-          "descricao": "2 ações por volta da fase da competição, mais participação nas atividades da Fundação FPF"
+          "ref": "num-ards",
+          "momento": "pre"
         },
         {
-          "ref": "acao-promocao-jogo",
+          "ref": "speaker",
           "momento": "pre",
-          "confirmacaoPos": true,
-          "descricao": "Uma ação de promoção por volta, envolvendo entidades locais e/ou patrocinadores"
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "sistema-som",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "mascote",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "acoes-clube",
+          "momento": "pre",
+          "confirmacaoPos": true
+        },
+        {
+          "ref": "acoes-fpf",
+          "momento": "pre",
+          "confirmacaoPos": true
         },
         {
           "ref": "mvp",
@@ -91,10 +108,41 @@
           "momento": "jogo"
         },
         {
-          "ref": "acao-promocao-jogo",
+          "ref": "acoes-clube",
           "momento": "pre",
-          "confirmacaoPos": true,
-          "descricao": "Três ações de promoção de jogo, mediante condições obrigatórias"
+          "confirmacaoPos": true
+        },
+        {
+          "ref": "acoes-fpf",
+          "momento": "pre",
+          "confirmacaoPos": true
+        },
+        {
+          "ref": "speaker",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "sistema-som",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "mascote",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "apanha-bolas",
+          "momento": "pre"
+        },
+        {
+          "ref": "comportamento-apanha-bolas",
+          "momento": "pos"
+        },
+        {
+          "ref": "var-problemas-operacao",
+          "momento": "pos"
         },
         {
           "ref": "mvp",
@@ -115,6 +163,18 @@
           "ref": "relvado-nivel-1",
           "momento": "pre",
           "herdaDeVerificacao": "relvado"
+        },
+        {
+          "ref": "num-ards",
+          "momento": "pre"
+        },
+        {
+          "ref": "apanha-bolas",
+          "momento": "pre"
+        },
+        {
+          "ref": "comportamento-apanha-bolas",
+          "momento": "pos"
         }
       ]
     },
@@ -129,8 +189,7 @@
         {
           "ref": "zona-reservada-bilhetes",
           "momento": "pre",
-          "herdaDeVerificacao": "bancadas",
-          "descricao": "Zona reservada na bancada para bilhetes distribuídos"
+          "descricao": "Qual a instituição?"
         },
         {
           "ref": "speaker",
@@ -176,7 +235,98 @@
           "momento": "jogo"
         },
         {
-          "ref": "acoes-promocionais",
+          "ref": "acoes-clube",
+          "momento": "pre",
+          "confirmacaoPos": true
+        },
+        {
+          "ref": "acoes-fpf",
+          "momento": "pre",
+          "confirmacaoPos": true
+        },
+        {
+          "ref": "flash-como-correu",
+          "momento": "pos",
+          "condicao": {
+            "id": "flash",
+            "quando": "sim"
+          }
+        },
+        {
+          "ref": "flash-elementos",
+          "momento": "pos",
+          "tipo": "lista-repetivel",
+          "condicao": {
+            "id": "flash",
+            "quando": "sim"
+          },
+          "descricao": "Elementos que foram à flash interview — nome e função"
+        }
+      ]
+    },
+    {
+      "id": "cn-futsal-2-divisao",
+      "nome": "CN Futsal 2ª Divisão",
+      "desporto": "futsal",
+      "permiteEmpate": true,
+      "permiteProlongamento": false,
+      "permitePenaltis": false,
+      "campos": [
+        {
+          "ref": "zona-reservada-bilhetes",
+          "momento": "pre",
+          "descricao": "Qual a instituição?"
+        },
+        {
+          "ref": "speaker",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "sistema-som",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "mascote",
+          "momento": "pre",
+          "tipo": "sim-nao"
+        },
+        {
+          "ref": "limpeza-piso",
+          "momento": "pre",
+          "herdaDeVerificacao": "piso",
+          "descricao": "Verificação da limpeza do piso antes do jogo — responsabilidade do clube visitado"
+        },
+        {
+          "ref": "estado-piso-fpf",
+          "momento": "pre",
+          "condicao": {
+            "id": "piso-fpf",
+            "quando": "sim"
+          },
+          "descricao": "Estado do Piso FPF e da Linha LED"
+        },
+        {
+          "ref": "backdrop-flash",
+          "momento": "pre",
+          "condicao": {
+            "id": "flash",
+            "quando": "sim"
+          },
+          "descricao": "Conformidade do backdrop da flash interview — registo em BOJ"
+        },
+        {
+          "ref": "assistencia",
+          "momento": "jogo"
+        },
+        {
+          "ref": "acoes-clube",
+          "momento": "pre",
+          "confirmacaoPos": true
+        },
+        {
+          "ref": "acoes-fpf",
           "momento": "pre",
           "confirmacaoPos": true
         },
@@ -245,6 +395,24 @@
     {
       "id": "campeonato-portugal",
       "nome": "Campeonato de Portugal",
+      "desporto": "futebol",
+      "permiteEmpate": true,
+      "permiteProlongamento": false,
+      "permitePenaltis": false,
+      "campos": []
+    },
+    {
+      "id": "taca-portugal-gt",
+      "nome": "TAÇA DE PORTUGAL GT",
+      "desporto": "futebol",
+      "permiteEmpate": false,
+      "permiteProlongamento": true,
+      "permitePenaltis": true,
+      "campos": []
+    },
+    {
+      "id": "cn-sub-17-i-divisao",
+      "nome": "CN SUB-17 I DIVISÃO",
       "desporto": "futebol",
       "permiteEmpate": true,
       "permiteProlongamento": false,

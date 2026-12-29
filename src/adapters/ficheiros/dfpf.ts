@@ -3,8 +3,9 @@ import { Share } from '@capacitor/share'
 import { App } from '@capacitor/app'
 import type { PluginListenerHandle } from '@capacitor/core'
 import { db } from '@/adapters/storage/db'
-import { encontrarOuCriarClube, encontrarOuCriarEquipa } from '@/adapters/storage/jogos'
+import { CAMPO_LOCAL, encontrarOuCriarClube, encontrarOuCriarEquipa } from '@/adapters/storage/jogos'
 import { sincronizarPerfilEquipa } from '@/adapters/storage/valoresCampos'
+import { definirValorPerfilEquipa } from '@/adapters/storage/perfilEquipa'
 import { VERSAO_ESQUEMA_ATUAL, compararVersaoEsquema } from '@/domain/versaoEsquema'
 import type {
   Anexo,
@@ -240,5 +241,16 @@ export async function importarPacoteJogo(pacote: PacoteJogo): Promise<void> {
   // `db.valoresPerfilEquipa`) que não fazem parte dela.
   for (const v of pacote.valoresCampos) {
     if (v.estado === 'preenchido') await sincronizarPerfilEquipa(jogoId, v.campoId, v.valor, v.equipa, v.nome)
+  }
+
+  // "Local" (Estádio) fica de fora de `CAMPOS_REUTILIZAVEIS_POR_EQUIPA` de propósito (ver
+  // `criarJogo`, `jogos.ts`) — `sincronizarPerfilEquipa` acima nunca o cobre, por isso precisa
+  // desta mesma sincronização direta aqui. Bug real corrigido, pedido do utilizador: "criei um jogo
+  // da liga bpi [noutro dispositivo], depois copiei o jogo para este dispositivo, criei outro
+  // também do mesmo clube a jogar em casa e não apareceu o estádio pré-preenchido" — sem isto, um
+  // jogo recebido de outro dispositivo nunca alimentava a ficha da equipa com o Estádio, ao
+  // contrário de um jogo criado diretamente neste dispositivo.
+  if (jogo.estadio.trim()) {
+    await definirValorPerfilEquipa(equipaVisitadaId, CAMPO_LOCAL, jogo.estadio)
   }
 }

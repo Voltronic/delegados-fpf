@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { criarJogo } from '@/adapters/storage/jogos'
+import { criarJogo, CAMPO_LOCAL } from '@/adapters/storage/jogos'
+import { obterPerfilEquipa } from '@/adapters/storage/perfilEquipa'
 import { formatarNumeroJogoInput } from '@/domain/formatacao'
 import { ComboboxClube } from '@/ui/comum/ComboboxClube'
 import { Button } from '@/components/ui/button'
@@ -51,8 +52,10 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
     setErro(null)
   }
 
-  // Sugestão de estádio a partir do último jogo desta equipa (clube+competição) como visitada —
-  // só enquanto o campo ainda estiver vazio, nunca substitui o que o delegado já escreveu.
+  // Sugestão de estádio a partir da ficha desta equipa (clube+competição) como visitada — só
+  // enquanto o campo ainda estiver vazio, nunca substitui o que o delegado já escreveu. Lê a ficha
+  // (`valoresPerfilEquipa`), nunca jogos passados diretamente — sobrevive a `eliminarJogo` (bug
+  // real corrigido: a sugestão desaparecia depois de apagar todos os jogos dessa equipa).
   useEffect(() => {
     if (!competicaoId || !equipaVisitada.trim() || estadio.trim() !== '') return
     let cancelado = false
@@ -62,14 +65,10 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
       if (!clube) return
       const equipa = await db.equipas.where({ clubeId: clube.id, competicaoId }).first()
       if (!equipa) return
-      const jogosDaEquipa = await db.jogos
-        .where('competicaoId')
-        .equals(competicaoId)
-        .filter((j) => j.equipaVisitadaId === equipa.id)
-        .toArray()
-      if (cancelado || jogosDaEquipa.length === 0) return
-      const maisRecente = jogosDaEquipa.sort((a, b) => b.dataHora.localeCompare(a.dataHora))[0]
-      if (maisRecente?.estadio) setEstadio(maisRecente.estadio)
+      const perfil = await obterPerfilEquipa(equipa.id)
+      if (cancelado) return
+      const local = perfil.find((v) => v.campoId === CAMPO_LOCAL)
+      if (typeof local?.valor === 'string' && local.valor.trim()) setEstadio(local.valor)
     })()
     return () => {
       cancelado = true
@@ -118,7 +117,12 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
       <DialogTrigger asChild>
         <Button
           size="lg"
-          className="shadow-elevation-3 fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] h-14 gap-2 rounded-full pr-6 pl-5 text-base"
+          // `z-10`: bug real corrigido, reportado ao vivo ("o botão de novo jogo fica por baixo dos
+          // ícones dos cartões de jogos"). `Button` já é sempre `relative` (ripple, ver o próprio
+          // componente) — sem um `z-index` próprio aqui, o FAB (`fixed`, mas com `z-index: auto`
+          // como qualquer outro botão) perde o desempate de empilhamento para os botões dos cartões
+          // da lista (Partilhar/Regulamento/Eliminar), que vêm depois no DOM e por isso ganham.
+          className="shadow-elevation-3 fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10 h-14 gap-2 rounded-full pr-6 pl-5 text-base"
         >
           <Plus className="size-5" />
           Novo jogo
@@ -199,8 +203,8 @@ export function NovoJogoDialog({ onCriado }: NovoJogoDialogProps) {
           <Button variant="outline" onClick={() => setAberto(false)}>
             Cancelar
           </Button>
-          <Button onClick={guardar} disabled={!valido || aGuardar}>
-            {aGuardar ? 'A criar…' : 'Criar jogo'}
+          <Button onClick={guardar} disabled={!valido} loading={aGuardar}>
+            Criar jogo
           </Button>
         </DialogFooter>
       </DialogContent>

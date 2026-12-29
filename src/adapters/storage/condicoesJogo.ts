@@ -31,3 +31,14 @@ export async function definirNomesCondicao(jogoId: string, condicaoId: string, n
   }
   await db.condicoesJogo.add({ id: crypto.randomUUID(), jogoId, condicaoId, estado: 'sim', nomes })
 }
+
+/** Como `definirNomesCondicao`, mas para `Condicao.capturaTexto` (texto livre em vez de lista de nomes). */
+export async function definirTextoCondicao(jogoId: string, condicaoId: string, texto: string): Promise<void> {
+  const candidatos = await db.condicoesJogo.where('[jogoId+condicaoId]').equals([jogoId, condicaoId]).toArray()
+  const existente = candidatos.find((c) => c.equipa === undefined)
+  if (existente) {
+    await db.condicoesJogo.update(existente.id, { texto })
+    return
+  }
+  await db.condicoesJogo.add({ id: crypto.randomUUID(), jogoId, condicaoId, estado: 'sim', texto })
+}

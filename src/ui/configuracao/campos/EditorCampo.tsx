@@ -249,8 +249,8 @@ export function EditorCampo({ campoId, onVoltar }: EditorCampoProps) {
         <Button variant="outline" onClick={onVoltar}>
           Cancelar
         </Button>
-        <Button onClick={guardar} disabled={!valido || aGuardar}>
-          {aGuardar ? 'A guardar…' : 'Guardar'}
+        <Button onClick={guardar} disabled={!valido} loading={aGuardar}>
+          Guardar
         </Button>
       </div>
     </div>

@@ -272,3 +272,48 @@ export async function cancelarAvisoAssistenciaPendente(jogoId: string): Promise<
   if (!notificacoesJogoDisponiveis()) return
   await LocalNotifications.cancel({ notifications: [{ id: idAvisoAssistenciaPendente(jogoId) }] })
 }
+
+const ID_CANAL_LINEUP_FINAL = 'lineup-final-matchcenter-pendente'
+
+function idAvisoLineupFinalPendente(jogoId: string): number {
+  return idEstavel(`${jogoId}:lineup-final-matchcenter-pendente`)
+}
+
+/**
+ * Agenda o aviso de "enviar mensagem no Matchcenter de envio de lineup final" ainda por fazer,
+ * `MINUTOS_AVISO_LINEUP_FINAL` depois de responder a "Fazer e enviar lineup final" — pedido do
+ * utilizador. Mesmo padrão de `agendarAvisoResultado`/`agendarAvisoAssistenciaPendente`: instante
+ * absoluto já calculado, nunca se já tiver passado; reagendável em segurança (mesmo id substitui,
+ * nunca duplica); cancelado assim que respondido (`sincronizarAvisosProcedimento`,
+ * `adapters/storage/valoresCampos.ts`).
+ */
+export async function agendarAvisoLineupFinalPendente(jogoId: string, numero: string, instanteIso: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  if (new Date(instanteIso).getTime() <= Date.now()) return
+
+  const estado = await LocalNotifications.checkPermissions()
+  if (estado.display !== 'granted') return
+
+  await LocalNotifications.createChannel({
+    id: ID_CANAL_LINEUP_FINAL,
+    name: 'Lineup final por enviar no Matchcenter',
+    description: 'Aviso depois de "Fazer e enviar lineup final" se a mensagem no Matchcenter ainda não tiver sido enviada.',
+    importance: 4,
+  })
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: idAvisoLineupFinalPendente(jogoId),
+        channelId: ID_CANAL_LINEUP_FINAL,
+        title: 'Lineup final por enviar no Matchcenter',
+        body: `Jogo Nº ${numero} — ainda não enviaste a mensagem de envio do lineup final no Matchcenter.`,
+        schedule: { at: new Date(instanteIso), allowWhileIdle: true },
+      },
+    ],
+  })
+}
+
+export async function cancelarAvisoLineupFinalPendente(jogoId: string): Promise<void> {
+  if (!notificacoesJogoDisponiveis()) return
+  await LocalNotifications.cancel({ notifications: [{ id: idAvisoLineupFinalPendente(jogoId) }] })
+}

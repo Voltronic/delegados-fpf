@@ -2,20 +2,11 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { atualizarDadosFicheiro } from '@/adapters/storage/configuracoesRelatorio'
-import {
-  seccoesFolha,
-  type ConfiguracaoBoj,
-  type SeccaoBoj,
-  type SeccaoAgregada,
-  type SeccaoTextoLivre,
-  type BlocoOutrosComentarios,
-  type InformacaoAdicionalBoj,
-} from '@/domain/boletim'
+import { seccoesFolha, type ConfiguracaoBoj, type SeccaoBoj, type SeccaoAgregada, type SeccaoTextoLivre } from '@/domain/boletim'
 import type { Campo } from '@/domain/campo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -55,26 +46,6 @@ export function EditorConfiguracaoBoj({ onVoltar }: EditorConfiguracaoBojProps) 
         }
         return seccao.id === seccaoId ? ({ ...seccao, ...patch } as SeccaoBoj) : seccao
       }),
-    })
-  }
-
-  function alterarBloco(blocoId: string, patch: Partial<BlocoOutrosComentarios>) {
-    setConfig({
-      ...config!,
-      outrosComentarios: {
-        ...config!.outrosComentarios,
-        blocos: config!.outrosComentarios.blocos.map((b) => (b.id === blocoId ? { ...b, ...patch } : b)),
-      },
-    })
-  }
-
-  function alterarInformacaoAdicional(itemId: string, patch: Partial<InformacaoAdicionalBoj>) {
-    setConfig({
-      ...config!,
-      outrosComentarios: {
-        ...config!.outrosComentarios,
-        informacoesAdicionais: config!.outrosComentarios.informacoesAdicionais.map((i) => (i.id === itemId ? { ...i, ...patch } : i)),
-      },
     })
   }
 
@@ -122,46 +93,14 @@ export function EditorConfiguracaoBoj({ onVoltar }: EditorConfiguracaoBojProps) 
         </Accordion>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Blocos de "Outros comentários"</h2>
-        <Accordion type="single" collapsible className="rounded-lg border px-3">
-          {config.outrosComentarios.blocos.map((bloco) => (
-            <AccordionItem key={bloco.id} value={bloco.id}>
-              <AccordionTrigger className="min-w-0">
-                <span className="block min-w-0 truncate">{bloco.id}</span>
-              </AccordionTrigger>
-              <AccordionContent>
-                <EditorModeloTexto modelo={bloco.modelo} subFrase={bloco.subFrase} onAlterar={(patch) => alterarBloco(bloco.id, patch)} />
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Informações adicionais</h2>
-        <Accordion type="single" collapsible className="rounded-lg border px-3">
-          {config.outrosComentarios.informacoesAdicionais.map((item) => (
-            <AccordionItem key={item.id} value={item.id}>
-              <AccordionTrigger className="min-w-0">
-                <span className="block min-w-0 truncate">{item.titulo}</span>
-              </AccordionTrigger>
-              <AccordionContent>
-                <EditorModeloTexto modelo={item.modelo} subFrase={item.subFrase} onAlterar={(patch) => alterarInformacaoAdicional(item.id, patch)} />
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
-
       {erro && <p className="text-destructive text-sm">{erro}</p>}
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onVoltar}>
           Cancelar
         </Button>
-        <Button onClick={guardar} disabled={aGuardar}>
-          {aGuardar ? 'A guardar…' : 'Guardar'}
+        <Button onClick={guardar} loading={aGuardar}>
+          Guardar
         </Button>
       </div>
     </div>
@@ -190,9 +129,15 @@ function EditorSeccaoBoj({ seccao, bibliotecaCampos, onAlterar }: EditorSeccaoBo
           </p>
           <EditorListaCampos
             etiqueta="Campos que alimentam o texto sugerido"
-            ids={seccao.camposReferenciados ?? []}
+            ids={(seccao.camposReferenciados ?? []).filter((r): r is string => typeof r === 'string')}
             bibliotecaCampos={bibliotecaCampos}
-            onAlterar={(ids) => onAlterar({ camposReferenciados: ids })}
+            onAlterar={(ids) => {
+              // Referências compostas (sub-campo + etiqueta própria, ex.: Assistência total vs. de
+              // adeptos visitantes) não são editáveis por esta lista simples de ids — preservadas
+              // tal como estavam, nunca apagadas em silêncio ao editar os campos simples ao lado.
+              const compostas = (seccao.camposReferenciados ?? []).filter((r) => typeof r !== 'string')
+              onAlterar({ camposReferenciados: [...ids, ...compostas] })
+            }}
           />
         </>
       )}
@@ -296,31 +241,6 @@ function EditorListaCampos({
           Adicionar
         </Button>
       </div>
-    </div>
-  )
-}
-
-function EditorModeloTexto({
-  modelo,
-  subFrase,
-  onAlterar,
-}: {
-  modelo: string
-  subFrase?: string
-  onAlterar: (patch: { modelo?: string; subFrase?: string }) => void
-}) {
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label>Modelo</Label>
-        <Textarea value={modelo} onChange={(e) => onAlterar({ modelo: e.target.value })} className="min-h-24" placeholder="Ex.: Aos {{tempo}} da {{parte}}, ..." />
-      </div>
-      {subFrase !== undefined && (
-        <div className="flex flex-col gap-2">
-          <Label>Sub-frase (linha repetida)</Label>
-          <Textarea value={subFrase} onChange={(e) => onAlterar({ subFrase: e.target.value })} />
-        </div>
-      )}
     </div>
   )
 }

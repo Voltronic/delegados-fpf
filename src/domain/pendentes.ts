@@ -1,5 +1,5 @@
 import { avaliarCondicao } from './condicaoJogo'
-import { resolverCampo, valorTemConteudo } from './campo'
+import { resolverCampo, textosEntradasLista, valorTemConteudo } from './campo'
 import type { Campo, MomentoCampo, ValorCampo } from './campo'
 import type { Competicao } from './competicao'
 import { aplicavelACompeticao, etiquetaResolvidaVerificacao } from './desporto'
@@ -101,8 +101,8 @@ function pendenteCampo(idPrefixo: string, campo: Campo, etiqueta: string, p: Par
 /**
  * Campos `confirmacaoPos: true` declaram-se num momento (pré-jogo, ou durante o jogo — ex.:
  * Controlo Antidopagem, só se sabe a meio do jogo) mas confirmam-se sempre no pós-jogo, nunca
- * antes. Duas formas: `lista-repetivel` ("Ações do clube", "Ação de promoção de jogo") confirma
- * cada entrada uma a uma (conforme/problema/não ocorreu); qualquer outro tipo composto com
+ * antes. Duas formas: `lista-repetivel`/`lista-repetivel-com-momento` ("Ações do clube", "Ações
+ * da FPF") confirma cada entrada uma a uma (conforme/problema/não ocorreu); qualquer outro tipo composto com
  * `estado: 'sim' | 'nao'` (ex.: `sim-nao-com-jogadores`) confirma uma vez só, como um todo — sem
  * sentido perguntar "como correu" quando a resposta foi "não" (nada aconteceu para confirmar).
  * Só aparece depois de haver algo declarado e desaparece assim que confirmado.
@@ -116,7 +116,7 @@ function pendenteConfirmacaoPos(idPrefixo: string, campo: Campo, etiqueta: strin
   if (!valor || valor.estado !== 'preenchido') return []
 
   if (Array.isArray(valor.valor)) {
-    const entradas = valor.valor.filter((item) => item.trim() !== '')
+    const entradas = textosEntradasLista(campo, valor.valor)
     if (entradas.length === 0) return []
     const confirmacoes = valor.confirmacoesAcoes ?? {}
     if (entradas.every((entrada) => confirmacoes[entrada])) return []

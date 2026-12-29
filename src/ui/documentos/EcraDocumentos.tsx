@@ -200,12 +200,13 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
             <Button
               type="button"
               variant="outline"
-              disabled={!etiqueta.trim() || aImportar}
+              disabled={!etiqueta.trim()}
+              loading={aImportar}
               onClick={() => inputPdfRef.current?.click()}
               className="gap-1"
             >
               <Paperclip className="size-4" />
-              {aImportar ? 'A importar…' : 'Escolher PDF'}
+              Escolher PDF
             </Button>
           </div>
           {erro && <p className="text-destructive text-sm">{erro}</p>}
@@ -325,8 +326,8 @@ export function EcraDocumentos({ onVoltar }: EcraDocumentosProps) {
             <Button variant="outline" onClick={() => setNovaPastaAberta(false)} disabled={aCriarPasta}>
               Cancelar
             </Button>
-            <Button onClick={criar} disabled={!nomeNovaPasta.trim() || aCriarPasta}>
-              {aCriarPasta ? 'A criar…' : 'Criar'}
+            <Button onClick={criar} disabled={!nomeNovaPasta.trim()} loading={aCriarPasta}>
+              Criar
             </Button>
           </DialogFooter>
         </DialogContent>

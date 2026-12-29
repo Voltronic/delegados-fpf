@@ -6,7 +6,7 @@ import type { FraseModelo } from './fraseModelo'
 import { formatarData, formatarHora, formatarMomentoOcorrencia } from './formatacao'
 import { preencherModelo } from './preencherModelo'
 import { seccoesFolhaRo, ROTULOS_ESCALA_SIM_NAO, type ConfiguracaoRo, type EstadoSimNaoRo } from './relatorioOcorrencias'
-import { ROTULOS_ESCALA_QUALITATIVA, type EscalaQualitativa } from './boletim'
+import { ROTULOS_ESCALA_QUALITATIVA, numerarBloco, type EscalaQualitativa } from './boletim'
 
 export interface ContextoGeracaoRo {
   jogo: Pick<Jogo, 'numero' | 'dataHora' | 'estadio'>
@@ -122,26 +122,38 @@ export function gerarSeccoesRo(config: ConfiguracaoRo): SeccaoTextoRelatorio[] {
   }))
 }
 
-/** Fecho automático (regra do próprio seed): a secção "Outros comentários" nasce sempre com o fecho padrão, editável/removível como qualquer texto. */
-export function gerarOutrosComentariosRo(config: ConfiguracaoRo): string {
-  return config.fechoPadrao
+/**
+ * Fecho automático (regra do próprio seed): a secção "Outros comentários" nasce sempre com um dos
+ * dois fechos padrão, editável/removível como qualquer texto — `fechoPadrao` ("Nada mais digno...")
+ * quando há pelo menos uma `Ocorrencia` registada no jogo, `fechoSemOcorrencias` ("Nada digno...",
+ * sem "mais") quando o RO está mesmo "limpo" (pedido do utilizador — texto tem de refletir se algo
+ * foi ou não presenciado/comunicado, nunca o mesmo fecho nos dois casos).
+ */
+export function gerarOutrosComentariosRo(config: ConfiguracaoRo, temOcorrencias: boolean): string {
+  return temOcorrencias ? config.fechoPadrao : config.fechoSemOcorrencias
 }
 
-/** Gera todas as secções do RO, mais "Outros comentários" como última secção (sempre presente, já com o fecho padrão). */
-export function gerarRo(config: ConfiguracaoRo): SeccaoTextoRelatorio[] {
-  return [...gerarSeccoesRo(config), { id: 'outros-comentarios', titulo: 'Outros comentários', texto: gerarOutrosComentariosRo(config) }]
+/** Gera todas as secções do RO, mais "Outros comentários" como última secção (sempre presente, já com o fecho certo — ver `gerarOutrosComentariosRo`). */
+export function gerarRo(config: ConfiguracaoRo, temOcorrencias: boolean): SeccaoTextoRelatorio[] {
+  return [...gerarSeccoesRo(config), { id: 'outros-comentarios', titulo: 'Outros comentários', texto: gerarOutrosComentariosRo(config, temOcorrencias) }]
 }
 
 function rotuloEscalaRo(escala: string): string {
   return ROTULOS_ESCALA_QUALITATIVA[escala as EscalaQualitativa] ?? ROTULOS_ESCALA_SIM_NAO[escala as EstadoSimNaoRo] ?? escala
 }
 
-/** Concatena as secções num único texto — "copiar tudo"/email (mesma forma de `textoCompletoBoj`). */
+/**
+ * Concatena as secções num único texto — "copiar tudo"/email (mesma forma de `textoCompletoBoj`).
+ * Todos os blocos entram numerados (`numerarBloco`), exceto "Outros comentários": aí o texto é
+ * sempre o fecho fixo (uma frase + "----- FIM -----"), nunca uma lista de factos — numerar
+ * produziria "1. Nada mais digno...\n2. ----- FIM -----", que não faz sentido nenhum.
+ */
 export function textoCompletoRo(cabecalho: ValorCabecalhoRelatorio[], seccoes: SeccaoTextoRelatorio[]): string {
   const linhasCabecalho = cabecalho.map((c) => `${c.etiqueta}: ${c.valor || '—'}`).join('\n')
   const blocosSeccoes = seccoes.map((s) => {
     const titulo = s.escala ? `${s.titulo} — ${rotuloEscalaRo(s.escala)}` : s.titulo
-    return `${titulo}\n${s.texto}`.trim()
+    const texto = s.id === 'outros-comentarios' ? s.texto : numerarBloco(s.texto)
+    return `${titulo}\n${texto}`.trim()
   })
   return [linhasCabecalho, ...blocosSeccoes].join('\n\n')
 }
@@ -161,22 +173,19 @@ export interface CandidatoInsercaoRo {
 }
 
 /**
- * "1. ", "2. "... — cada ocorrência inserida no RO fica numerada sequencialmente a partir de 1
- * (pedido do utilizador), usando o número atribuído na criação (`Ocorrencia.numero`, nunca
- * recalculado aqui). `''` para ocorrências de dispositivos anteriores a este campo (`numero` só
- * chega como `undefined` em runtime, apesar do tipo — nunca escrever "undefined." no relatório).
+ * Sem prefixo de número — a numeração de cada bloco do RO passa a calcular-se sempre na hora, a
+ * partir da posição de cada linha dentro do bloco onde acaba por ser inserida (`numerarBloco`,
+ * `domain/boletim.ts`), nunca do número fixo da ocorrência (`Ocorrencia.numero`, que é só a
+ * identidade estável no Registo de Ocorrências, ver `RegistoOcorrencias.tsx`). Baking um número
+ * fixo aqui duplicava a numeração ("1. 3. Aos 23:10...") assim que o bloco passou a numerar-se
+ * sozinho.
  */
-function prefixoNumero(numero: number | undefined): string {
-  return numero ? `${numero}. ` : ''
-}
-
 function textoCruOcorrencia(o: Ocorrencia, contexto: ContextoGeracaoRo): string {
   const partes: string[] = []
   if (o.momento || o.tempo) partes.push(formatarMomentoOcorrencia(o.momento, o.tempo))
   if (o.equipa) partes.push(o.equipa === 'visitada' ? contexto.nomeEquipaVisitada : contexto.nomeEquipaVisitante)
   const cabecalho = partes.join(' — ')
-  const corpo = cabecalho && o.descricao ? `${cabecalho}: ${o.descricao}` : o.descricao || cabecalho || '(sem descrição)'
-  return `${prefixoNumero(o.numero)}${corpo}`
+  return cabecalho && o.descricao ? `${cabecalho}: ${o.descricao}` : o.descricao || cabecalho || '(sem descrição)'
 }
 
 export function candidatosInsercaoRo(contexto: ContextoGeracaoRo): CandidatoInsercaoRo[] {
@@ -187,8 +196,8 @@ export function candidatosInsercaoRo(contexto: ContextoGeracaoRo): CandidatoInse
  * Compõe o texto de uma `FraseModelo` a partir do que já se sabe da ocorrência — só as chaves
  * previsíveis (`equipa`, `tempo`, `parte`); qualquer outro `{{placeholder}}` do modelo (ex.:
  * `{{localizacao}}`, `{{objeto}}`) fica literal no texto, o delegado escreve por cima (mesmo
- * comportamento de `preencherModelo` em qualquer outro sítio da app). Também ganha o prefixo
- * numerado, tal como o texto cru — nunca ficar dependente de escolher (ou não) um modelo.
+ * comportamento de `preencherModelo` em qualquer outro sítio da app). Sem prefixo de número — ver
+ * `textoCruOcorrencia`.
  */
 export function preencherFraseModeloOcorrencia(modelo: FraseModelo, ocorrencia: Ocorrencia, contexto: ContextoGeracaoRo): string {
   const valores: Record<string, string> = {}
@@ -196,5 +205,5 @@ export function preencherFraseModeloOcorrencia(modelo: FraseModelo, ocorrencia: 
   if (ocorrencia.tempo) valores.tempo = ocorrencia.tempo
   const parte = etiquetaPeriodo(ocorrencia.periodo, contexto)
   if (parte) valores.parte = parte
-  return `${prefixoNumero(ocorrencia.numero)}${preencherModelo(modelo.texto, valores)}`
+  return preencherModelo(modelo.texto, valores)
 }

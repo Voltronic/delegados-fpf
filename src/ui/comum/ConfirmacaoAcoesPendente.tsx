@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { definirConfirmacaoAcao, definirConfirmacaoComposta } from '@/adapters/storage/valoresCampos'
+import { textosEntradasLista } from '@/domain/campo'
 import type { Campo, ConfirmacaoAcao, EstadoConfirmacaoAcao, ValorCampo } from '@/domain/campo'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -76,7 +77,7 @@ function LinhaConfirmacaoAcao({ jogoId, campoId, entrada, confirmacaoPersistida 
 /** Confirmação pós-jogo, uma linha por entrada já declarada — nunca aparece antes de haver algo para confirmar. */
 export function ConfirmacaoAcoesPendente({ campo, jogoId, valoresCampos }: ConfirmacaoAcoesPendenteProps) {
   const registo = valoresCampos.find((v) => v.campoId === campo.id && v.equipa === undefined)
-  const entradas = (Array.isArray(registo?.valor) ? registo.valor : []).filter((item) => item.trim() !== '')
+  const entradas = textosEntradasLista(campo, registo?.valor)
   const confirmacoes = registo?.confirmacoesAcoes ?? {}
 
   return (

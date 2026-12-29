@@ -7,6 +7,7 @@ import { ListaCompeticoes } from './competicoes/ListaCompeticoes'
 import { ListaEquipas } from './equipas/ListaEquipas'
 import { ListaGuioes } from './guioes/ListaGuioes'
 import { ListaConfiguracoesRelatorio } from './frases/ListaConfiguracoesRelatorio'
+import { PainelLimpar } from './limpar/PainelLimpar'
 import { exportarConfiguracao } from '@/adapters/ficheiros/dfpfconf'
 import { EcraImportarConfiguracao } from '@/ui/importar/EcraImportarConfiguracao'
 import { Button } from '@/components/ui/button'
@@ -107,6 +108,7 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
           <TabsTrigger value="equipas">Equipas</TabsTrigger>
           <TabsTrigger value="guioes">Guiões</TabsTrigger>
           <TabsTrigger value="frases">Frases</TabsTrigger>
+          <TabsTrigger value="limpar">Limpar</TabsTrigger>
         </TabsList>
         <TabsContent value="desportos">
           <ListaDesportos />
@@ -128,6 +130,9 @@ export function EcraConfiguracao({ onVoltar }: EcraConfiguracaoProps) {
         </TabsContent>
         <TabsContent value="frases">
           <ListaConfiguracoesRelatorio />
+        </TabsContent>
+        <TabsContent value="limpar">
+          <PainelLimpar />
         </TabsContent>
       </Tabs>
     </div>

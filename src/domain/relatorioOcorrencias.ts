@@ -37,7 +37,10 @@ export interface ConfiguracaoRo {
   cabecalho: CabecalhoBoj[]
   seccoes: SeccaoRo[]
   temas: TemaOcorrencia[]
+  /** Fecho de "Outros comentários" quando há pelo menos uma `Ocorrencia` registada no jogo. */
   fechoPadrao: string
+  /** Fecho de "Outros comentários" quando não há nenhuma `Ocorrencia` registada — o RO está "limpo" (pedido do utilizador: texto distinto, "Nada digno" em vez de "Nada mais digno"). */
+  fechoSemOcorrencias: string
   /**
    * Biblioteca de frases-modelo — já editável hoje em Configuração > Relatórios (adicionar, editar,
    * remover, duplicar), montada pelo adaptador de armazenamento a partir do campo `frasesModelo` da

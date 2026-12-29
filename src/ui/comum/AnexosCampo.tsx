@@ -31,6 +31,7 @@ export function AnexosCampo({ jogoId, campoId, etiquetaBase, anexoIds, max, onAl
   )
   const inputPdfRef = useRef<HTMLInputElement>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [aImportar, setAImportar] = useState(false)
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>(
     async (anexoId) => {
       await eliminarAnexo(anexoId)
@@ -43,21 +44,26 @@ export function AnexosCampo({ jogoId, campoId, etiquetaBase, anexoIds, max, onAl
 
   async function adicionar(ficheiro: Blob) {
     setErro(null)
+    setAImportar(true)
     try {
       const etiqueta = anexoIds.length > 0 ? `${etiquetaBase} ${anexoIds.length + 1}` : etiquetaBase
       const id = await adicionarAnexo(jogoId, etiqueta, ficheiro, campoId)
       onAlterar([...anexoIds, id])
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível adicionar o anexo')
+    } finally {
+      setAImportar(false)
     }
   }
 
   async function adicionarFoto(origem: 'camara' | 'galeria') {
+    setAImportar(true)
     try {
       const blob = origem === 'camara' ? await capturarFotoComCamara() : await escolherFotoDaGaleria()
       await adicionar(blob)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível obter a foto')
+      setAImportar(false)
     }
   }
 
@@ -77,15 +83,15 @@ export function AnexosCampo({ jogoId, campoId, etiquetaBase, anexoIds, max, onAl
             }}
           />
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => adicionarFoto('camara')} className="gap-1">
+            <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionarFoto('camara')} className="gap-1">
               <Camera className="size-4" />
               Câmara
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => adicionarFoto('galeria')} className="gap-1">
+            <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionarFoto('galeria')} className="gap-1">
               <ImagePlus className="size-4" />
               Galeria
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => inputPdfRef.current?.click()} className="gap-1">
+            <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => inputPdfRef.current?.click()} className="gap-1">
               <FileText className="size-4" />
               PDF
             </Button>

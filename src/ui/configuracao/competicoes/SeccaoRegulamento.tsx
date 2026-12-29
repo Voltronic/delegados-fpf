@@ -100,12 +100,12 @@ export function SeccaoRegulamento({ competicaoId }: SeccaoRegulamentoProps) {
           <Button
             type="button"
             variant="outline"
-            disabled={aImportar}
+            loading={aImportar}
             onClick={() => inputRef.current?.click()}
             className="gap-1"
           >
             <Upload className="size-4" />
-            {aImportar ? 'A importar…' : regulamento ? 'Substituir' : 'Importar'}
+            {regulamento ? 'Substituir' : 'Importar'}
           </Button>
           {regulamento && (
             <Button type="button" onClick={() => setAVer(true)}>

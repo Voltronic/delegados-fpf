@@ -121,8 +121,8 @@ export function EditorPerfilEquipa({ equipaId, nomeClube, nomeCompeticao, onVolt
         <Button variant="outline" onClick={onVoltar}>
           Cancelar
         </Button>
-        <Button onClick={guardar} disabled={aGuardar}>
-          {aGuardar ? 'A guardar…' : 'Guardar'}
+        <Button onClick={guardar} loading={aGuardar}>
+          Guardar
         </Button>
       </div>
     </div>

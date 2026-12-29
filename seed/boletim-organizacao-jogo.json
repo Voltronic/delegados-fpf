@@ -23,23 +23,42 @@
       "tipo": "texto-livre",
       "id": "informacoes-gerais",
       "titulo": "Informações Gerais",
-      "camposReferenciados": ["assistencia", "receita-bruta", "lotacao-esgotada", "ecra-gigante", "transmissao", "internet"]
+      "camposReferenciados": [
+        { "campoId": "assistencia", "subCampo": "total", "etiqueta": "Assistência" },
+        { "campoId": "assistencia", "subCampo": "visitantes", "etiqueta": "Assistência de Adeptos Visitantes" },
+        "receita-bruta",
+        "lotacao-esgotada",
+        { "campoId": "transmissao", "apenasSeSim": true },
+        "ecra-gigante",
+        "internet"
+      ]
     },
     {
       "tipo": "agregada",
       "id": "condicoes-relvado",
       "titulo": "Condições do Relvado/Piso",
       "alimentadoPor": [
-        { "tipo": "verificacaoPorPapel", "papel": "superficie-jogo" },
-        { "tipo": "pontosValidar" },
-        { "tipo": "registosBoj" }
-      ]
+        {
+          "tipo": "verificacaoPorPapel",
+          "papel": "superficie-jogo",
+          "sempreMostrar": true,
+          "verEm": { "competicoes": ["liga-next-gen"], "bloco": "Outros comentários" }
+        },
+        { "tipo": "verificacoesPorItens", "itens": ["zona-aquecimento"], "sempreMostrar": true },
+        { "tipo": "camposReferenciados" },
+        { "tipo": "verificacoesPorItens", "itens": ["redes-balizas"] }
+      ],
+      "camposReferenciados": ["relvado-nivel-1", "limpeza-piso", "estado-piso-fpf", "rega", "rega-sim-nao"]
     },
     {
       "tipo": "agregada",
       "id": "condicoes-estadio",
       "titulo": "Condições do Estádio/Pavilhão",
-      "alimentadoPor": [{ "tipo": "verificacoesRestantes" }, { "tipo": "pontosValidar" }, { "tipo": "registosBoj" }]
+      "alimentadoPor": [
+        { "tipo": "verificacoesRestantes" },
+        { "tipo": "camposReferenciados" }
+      ],
+      "camposReferenciados": [{ "campoId": "iluminacao", "apenasSeSim": true }]
     },
     {
       "tipo": "texto-livre",
@@ -58,23 +77,37 @@
           "id": "preparacao-jogo",
           "titulo": "Preparação do jogo — Equipa Visitada",
           "comEscala": true,
+          "condicoesReferenciadas": [
+            {
+              "condicaoId": "protocolo-multibolas",
+              "etiqueta": "Protocolo multibolas",
+              "verEm": { "competicoes": ["liga-bpi", "liga-next-gen"], "bloco": "Outros comentários" }
+            }
+          ],
           "camposReferenciados": [
-            "apanha-bolas",
+            { "campoId": "apanha-bolas", "verEm": { "competicoes": ["liga-bpi", "liga-next-gen"], "bloco": "Outros comentários" } },
             "apanha-bolas-min",
-            "coletes-apanha-bolas",
             "comportamento-apanha-bolas",
-            "rega",
-            "rega-sim-nao",
             "cor-coletes",
-            "local-aquecimento"
-          ]
+            { "campoId": "pedir-trofeu", "apenasSeNao": true, "competicoes": ["liga-3-placard", "liga-bpi"] }
+          ],
+          "verificacoesReferenciadas": ["peanha", "bandeirolas-competicao", "porta-redes"]
         },
         {
           "tipo": "texto-livre",
           "id": "organizacao-imprensa",
           "titulo": "Organização da imprensa — Equipa Visitada",
           "comEscala": true,
-          "camposReferenciados": ["diretor-imprensa", "elementos-comunicacao-social"]
+          "condicoesReferenciadas": [{ "condicaoId": "acoes-promocionais", "etiqueta": "Existência de ações promocionais" }],
+          "camposReferenciados": [
+            { "campoId": "diretor-imprensa", "verEm": { "bloco": "Outros comentários" } },
+            "elementos-comunicacao-social",
+            { "campoId": "acoes-clube", "verEm": { "competicoes": ["liga-3-placard", "liga-bpi"], "bloco": "Outros comentários" } },
+            { "campoId": "acoes-clube-antes", "verEm": { "competicoes": ["liga-placard-futsal", "cn-futsal-2-divisao"], "bloco": "Outros comentários" } },
+            { "campoId": "acoes-clube-final", "verEm": { "competicoes": ["liga-placard-futsal", "cn-futsal-2-divisao"], "bloco": "Outros comentários" } },
+            "acoes-fpf"
+          ],
+          "verificacoesReferenciadas": ["backdrop-flash", "fotografos-reporteres-tv"]
         }
       ]
     },
@@ -90,7 +123,9 @@
           "alimentadoPor": [
             {
               "tipo": "verificacoesPorItens",
-              "itens": ["marcas-tunel", "marcas-bancos-suplentes", "marcas-1a-linha-bancadas", "marcas-2a-linha-bancadas"]
+              "itens": ["marcas-tunel", "marcas-bancos-suplentes", "marcas-1a-linha-bancadas", "marcas-2a-linha-bancadas"],
+              "sempreMostrar": true,
+              "rotuloOk": "Não"
             }
           ]
         },
@@ -101,7 +136,9 @@
           "alimentadoPor": [
             {
               "tipo": "verificacoesPorItens",
-              "itens": ["publicidade-1a-linha", "publicidade-flash", "publicidade-conferencia-imprensa", "publicidade-zona-mista"]
+              "itens": ["publicidade-1a-linha", "publicidade-flash", "publicidade-conferencia-imprensa", "publicidade-zona-mista"],
+              "sempreMostrar": true,
+              "rotuloOk": "Sim"
             }
           ]
         }
@@ -111,255 +148,280 @@
       "tipo": "texto-livre",
       "id": "organizacao-seguranca",
       "titulo": "Organização de Segurança",
-      "camposReferenciados": ["gestor-seguranca"]
+      "camposReferenciados": [
+        "gestor-seguranca",
+        { "campoId": "num-ards", "etiqueta": "N.º de ARDs", "apenasSeSim": true },
+        { "campoId": "policiamento-obrigatorio", "subCampo": "numEfetivos", "etiqueta": "N.º de elementos da polícia" }
+      ]
     }
   ],
   "outrosComentarios": {
-    "blocos": [
+    "templateNumerado": [
       {
-        "id": "diretores-indicados",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": {
-            "diretor_campo": { "campoId": "diretor-campo", "subCampo": "nome" },
-            "diretor_comunicacao": { "campoId": "diretor-imprensa", "subCampo": "nome" }
+        "competicoes": ["liga-3-placard"],
+        "itens": [
+          {
+            "id": "presencas",
+            "titulo": "Presenças",
+            "campos": [
+              { "campoId": "diretor-imprensa", "etiqueta": "Diretor de Comunicação Visitado", "equipa": "visitada" },
+              { "campoId": "diretor-imprensa", "etiqueta": "Diretor de Comunicação Visitante", "equipa": "visitante" }
+            ]
+          },
+          {
+            "id": "mvp",
+            "titulo": "MVP",
+            "campos": [
+              { "campoId": "mvp", "subCampo": "jogadorClube", "etiqueta": "Jogador (Clube)" },
+              { "campoId": "mvp", "subCampo": "entregueA", "etiqueta": "Prémio entregue a" },
+              { "campoId": "mvp", "subCampo": "minutoSms", "etiqueta": "Timing de receção da mensagem" },
+              { "campoId": "mvp", "subCampo": "cerimoniaConforme", "etiqueta": "Cerimónia decorreu de acordo com o estabelecido" }
+            ]
+          },
+          {
+            "id": "ranking-puro-futebol",
+            "titulo": "Ranking Puro Futebol"
+          },
+          {
+            "id": "seguranca",
+            "titulo": "Segurança",
+            "campos": [{ "campoId": "num-ards", "etiqueta": "ARDs presentes", "apenasSeSim": true }]
+          },
+          {
+            "id": "acoes",
+            "titulo": "Ações",
+            "condicoesReferenciadas": [{ "condicaoId": "flash", "etiqueta": "Jogo com Flash?" }],
+            "campos": [
+              { "campoId": "acoes-clube", "subCampo": "antes", "etiqueta": "Ação/ativação pré-jogo" },
+              { "campoId": "acoes-clube", "subCampo": "intervalo", "etiqueta": "Ação/ativação intervalo" },
+              { "campoId": "saber-quem-vai-flash-interview", "subCampo": "jogadores", "etiqueta": "Jogadores participantes" },
+              { "campoId": "saber-quem-vai-flash-interview", "subCampo": "treinadores", "etiqueta": "Treinadores participantes" }
+            ]
+          },
+          {
+            "id": "match-day-experience",
+            "titulo": "Match Day Experience",
+            "campos": [
+              { "campoId": "speaker", "etiqueta": "O clube teve speaker no jogo" },
+              { "campoId": "mascote", "etiqueta": "O clube teve mascote no jogo" },
+              { "campoId": "sistema-som", "etiqueta": "O sistema de som esteve em funcionamento durante o jogo" }
+            ]
+          },
+          {
+            "id": "danos",
+            "titulo": "Danos",
+            "aceitaExtras": true
+          },
+          {
+            "id": "outros-comentarios",
+            "titulo": "Outros comentários",
+            "aceitaExtras": true
           }
-        },
-        "modelo": "A equipa visitada indicou o Sr. {{diretor_campo}} como diretor de campo e o Sr. {{diretor_comunicacao}} como diretor de comunicação;"
-      },
-      {
-        "id": "vistoria",
-        "origem": { "tipo": "manual" },
-        "modelo": "{{descricao_vistoria}}"
-      },
-      {
-        "id": "apanha-bolas",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "numero": { "campoId": "apanha-bolas", "subCampo": "numero" } }
-        },
-        "modelo": "N.º de apanha-bolas: {{numero}};"
-      },
-      {
-        "id": "rega",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "descricao": { "campoId": "rega", "subCampo": "texto" } }
-        },
-        "modelo": "Rega: {{descricao}};"
-      },
-      {
-        "id": "num-ambulancias",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "numero": { "campoId": "num-ambulancias" } }
-        },
-        "modelo": "N.º de ambulâncias: {{numero}};"
-      },
-      {
-        "id": "localizacao-ambulancia",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "descricao": { "campoId": "localizacao-ambulancia" } }
-        },
-        "modelo": "Localização da ambulância: {{descricao}};"
-      },
-      {
-        "id": "em-localizacao",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "descricao": { "campoId": "em-localizacao" } }
-        },
-        "modelo": "Localização da equipa médica: {{descricao}};"
-      },
-      {
-        "id": "em-num-macas",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "numero": { "campoId": "em-num-macas" } }
-        },
-        "modelo": "N.º de macas: {{numero}};"
-      },
-      {
-        "id": "dae-localizacao",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "descricao": { "campoId": "dae-localizacao" } }
-        },
-        "modelo": "Localização do DAE: {{descricao}};"
-      },
-      {
-        "id": "dae-manuseia",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "descricao": { "campoId": "dae-manuseia" } }
-        },
-        "modelo": "Quem manuseia o DAE: {{descricao}};"
-      },
-      {
-        "id": "responsavel-emergencia-medica",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "nome": { "campoId": "responsavel-emergencia-medica", "subCampo": "nome" } }
-        },
-        "modelo": "Responsável da Emergência Médica: {{nome}};"
-      },
-      {
-        "id": "comandante-forca-policial",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "nome": { "campoId": "comandante-forca-policial", "subCampo": "nome" } }
-        },
-        "modelo": "Comandante da Força Policial: {{nome}};"
-      },
-      {
-        "id": "num-pcss",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "numero": { "campoId": "num-pcss", "subCampo": "numero" } }
-        },
-        "modelo": "N.º de PCSs: {{numero}};"
-      },
-      {
-        "id": "ativacoes",
-        "origem": { "tipo": "manual" },
-        "modelo": "Ativações autorizadas do clube visitado: {{desfecho}};"
-      },
-      {
-        "id": "presencas-comunicacao",
-        "origem": { "tipo": "manual" },
-        "modelo": "Estiveram presentes nas seguintes atividades:\n{{lista_atividades}}",
-        "subFrase": "- {{atividade}}:\nVisitado: {{presentes_visitado}}\nVisitante: {{presentes_visitante}}"
-      },
-      {
-        "id": "zona-mista",
-        "origem": { "tipo": "manual" },
-        "modelo": "- Zona mista: {{descricao}};"
-      }
-    ],
-    "informacoesAdicionais": [
-      {
-        "id": "equipa-arbitragem",
-        "titulo": "Equipa de Arbitragem",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": {
-            "arbitro": { "campoId": "arbitro-nome-associacao" },
-            "segundo_arbitro": { "campoId": "segundo-arbitro" },
-            "terceiro_arbitro": { "campoId": "terceiro-arbitro" },
-            "quarto_arbitro": { "campoId": "quarto-arbitro" },
-            "aa1": { "campoId": "aa1" },
-            "aa2": { "campoId": "aa2" },
-            "var": { "campoId": "var" },
-            "avar": { "campoId": "avar" },
-            "observador": { "campoId": "observador" },
-            "cronometrista": { "campoId": "cronometrista" },
-            "tecnico_limpeza": { "campoId": "tecnico-limpeza" }
-          }
-        },
-        "modelo": "- Equipa de Arbitragem:\n{{lista_elementos}}",
-        "subFrase": "   - {{funcao}}: {{valor}}",
-        "funcoes": [
-          "Árbitro",
-          "2.º Árbitro",
-          "3.º Árbitro",
-          "4.º Árbitro",
-          "1.º Assistente",
-          "2.º Assistente",
-          "VAR",
-          "AVAR",
-          "Observador",
-          "Cronometrista",
-          "Técnico de limpeza"
         ]
       },
       {
-        "id": "elementos-organizacao",
-        "titulo": "Elementos de organização de jogo",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": {
-            "diretor_campo": { "campoId": "diretor-campo" },
-            "diretor_comunicacao": { "campoId": "diretor-imprensa" },
-            "delegado": { "campoId": "delegado" },
-            "gestor_seguranca": { "campoId": "gestor-seguranca" }
+        "competicoes": ["liga-bpi"],
+        "itens": [
+          {
+            "id": "presencas",
+            "titulo": "Presenças",
+            "campos": [
+              { "campoId": "diretor-imprensa", "etiqueta": "Diretor de Comunicação Visitado", "equipa": "visitada" },
+              { "campoId": "diretor-imprensa", "etiqueta": "Diretor de Comunicação Visitante", "equipa": "visitante" }
+            ]
+          },
+          {
+            "id": "mvp",
+            "titulo": "MVP",
+            "campos": [
+              { "campoId": "mvp", "subCampo": "jogadorClube", "etiqueta": "Jogador (Clube)" },
+              { "campoId": "mvp", "subCampo": "entregueA", "etiqueta": "Prémio entregue a" },
+              { "campoId": "mvp", "subCampo": "minutoSms", "etiqueta": "Timing de receção da mensagem" },
+              { "campoId": "mvp", "subCampo": "cerimoniaConforme", "etiqueta": "Cerimónia decorreu de acordo com o estabelecido" }
+            ]
+          },
+          {
+            "id": "acoes",
+            "titulo": "Ações",
+            "condicoesReferenciadas": [{ "condicaoId": "flash", "etiqueta": "Jogo com Flash?" }],
+            "campos": [
+              { "campoId": "acoes-clube", "subCampo": "antes", "etiqueta": "Ação/ativação pré-jogo" },
+              { "campoId": "acoes-clube", "subCampo": "intervalo", "etiqueta": "Ação/ativação intervalo" },
+              { "campoId": "saber-quem-vai-flash-interview", "subCampo": "jogadores", "etiqueta": "Jogadores participantes" },
+              { "campoId": "saber-quem-vai-flash-interview", "subCampo": "treinadores", "etiqueta": "Treinadores participantes" }
+            ]
+          },
+          {
+            "id": "match-day-experience",
+            "titulo": "Match Day Experience",
+            "campos": [
+              { "campoId": "speaker", "etiqueta": "O clube teve speaker no jogo" },
+              { "campoId": "mascote", "etiqueta": "O clube teve mascote no jogo" },
+              { "campoId": "sistema-som", "etiqueta": "O sistema de som esteve em funcionamento durante o jogo" }
+            ]
+          },
+          {
+            "id": "var",
+            "titulo": "VAR",
+            "campos": [{ "campoId": "var-problemas-operacao", "etiqueta": "Houve problemas de operação" }]
+          },
+          {
+            "id": "multibolas",
+            "titulo": "Multibolas",
+            "condicoesReferenciadas": [{ "condicaoId": "protocolo-multibolas", "etiqueta": "O clube implementou o protocolo multibolas" }],
+            "campos": [{ "campoId": "apanha-bolas", "etiqueta": "Quantos apanha bolas estiveram presentes" }]
+          },
+          {
+            "id": "danos",
+            "titulo": "Danos",
+            "aceitaExtras": true
+          },
+          {
+            "id": "outros-comentarios",
+            "titulo": "Outros comentários",
+            "aceitaExtras": true
           }
-        },
-        "ambito": "por-equipa",
-        "modelo": "- {{equipa}}:\n{{lista_elementos}}",
-        "subFrase": "   - {{funcao}} - {{nome}}{{presente}}",
-        "funcoes": ["Diretor de Campo", "Diretor de Comunicação", "Delegado", "Gestor de Segurança"]
+        ]
       },
       {
-        "id": "transmissao",
-        "titulo": "Transmissão",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "canal": { "campoId": "transmissao", "subCampo": "texto" } }
-        },
-        "condicao": { "id": "transmissao", "quando": "sim" },
-        "modelo": "- O jogo teve transmissão em direto no {{canal}};"
-      },
-      {
-        "id": "mvp",
-        "titulo": "MVP",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": {
-            "nome": { "campoId": "mvp", "subCampo": "nomeJogador" },
-            "numero": { "campoId": "mvp", "subCampo": "numeroJogador" },
-            "equipa": { "campoId": "mvp", "subCampo": "equipaJogador" },
-            "entregue_a": { "campoId": "mvp", "subCampo": "entregueA" },
-            "sms": { "campoId": "mvp", "subCampo": "minutoSms" },
-            "cerimonia": { "campoId": "mvp", "subCampo": "cerimoniaConforme" }
+        "competicoes": ["liga-next-gen"],
+        "itens": [
+          {
+            "id": "relvado",
+            "titulo": "Relvado",
+            "verificacaoPorPapel": { "papel": "superficie-jogo" }
+          },
+          {
+            "id": "seguranca",
+            "titulo": "Segurança",
+            "campos": [{ "campoId": "num-ards", "etiqueta": "ARD presentes", "apenasSeSim": true }]
+          },
+          {
+            "id": "multibolas",
+            "titulo": "Multibolas",
+            "condicoesReferenciadas": [{ "condicaoId": "protocolo-multibolas", "etiqueta": "O clube implementou o protocolo multibolas" }],
+            "campos": [{ "campoId": "apanha-bolas", "etiqueta": "Quantos apanha bolas estiveram presentes" }]
+          },
+          {
+            "id": "danos",
+            "titulo": "Danos",
+            "aceitaExtras": true
+          },
+          {
+            "id": "outros-comentarios",
+            "titulo": "Outros comentários",
+            "aceitaExtras": true
           }
-        },
-        "condicao": { "id": "mvp", "quando": "sim" },
-        "modelo": "- MVP: {{nome}} (n.º {{numero}}, equipa {{equipa}}), prémio entregue a {{entregue_a}}, SMS recebido ao minuto {{sms}}. Cerimónia decorreu conforme o estabelecido: {{cerimonia}};"
+        ]
       },
       {
-        "id": "ranking-puro-futebol",
-        "titulo": "Ranking Puro Futebol",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": { "ranking": { "campoId": "ranking-puro-futebol" } }
-        },
-        "competicoes": ["liga-3-placard"],
-        "ambito": "por-equipa",
-        "modelo": "- {{equipa}}: {{parcelas}} = {{total}}"
-      },
-      {
-        "id": "forca-policial-ards",
-        "titulo": "Força Policial e ARDs",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": {
-            "forca": { "campoId": "policiamento-obrigatorio", "subCampo": "forcaPolicial" },
-            "num_efetivos": { "campoId": "policiamento-obrigatorio", "subCampo": "numEfetivos" },
-            "num_ards": { "campoId": "num-ards", "subCampo": "numero" }
+        "competicoes": ["liga-placard-futsal", "cn-futsal-2-divisao"],
+        "itens": [
+          {
+            "id": "acoes",
+            "titulo": "Ações",
+            "condicoesReferenciadas": [{ "condicaoId": "flash", "etiqueta": "Jogo com Flash?" }],
+            "campos": [
+              { "campoId": "acoes-clube-antes", "etiqueta": "Ação/ativação pré-jogo" },
+              { "campoId": "acoes-clube-final", "etiqueta": "Ação/ativação intervalo" },
+              { "campoId": "saber-quem-vai-flash-interview", "subCampo": "jogadores", "etiqueta": "Jogadores participantes" },
+              { "campoId": "saber-quem-vai-flash-interview", "subCampo": "treinadores", "etiqueta": "Treinadores participantes" }
+            ]
+          },
+          {
+            "id": "convites",
+            "titulo": "Convites",
+            "campos": [{ "campoId": "zona-reservada-bilhetes", "etiqueta": "Zona reservada a convites" }]
+          },
+          {
+            "id": "match-day-experience",
+            "titulo": "Match Day Experience",
+            "campos": [
+              { "campoId": "speaker", "etiqueta": "O clube teve speaker no jogo" },
+              { "campoId": "mascote", "etiqueta": "O clube teve mascote no jogo" },
+              { "campoId": "sistema-som", "etiqueta": "O sistema de som esteve em funcionamento durante o jogo" }
+            ]
+          },
+          {
+            "id": "danos",
+            "titulo": "Danos",
+            "aceitaExtras": true
+          },
+          {
+            "id": "outros-comentarios",
+            "titulo": "Outros comentários",
+            "aceitaExtras": true
           }
-        },
-        "modelo": "- Estiveram presentes {{num_efetivos}} efetivos da {{forca}} e {{num_ards}} ARDs;"
+        ]
       },
       {
-        "id": "emergencia-medica",
-        "titulo": "Equipa de Emergência Médica",
-        "origem": {
-          "tipo": "camposNomeados",
-          "campos": {
-            "num_elementos": { "campoId": "em-num-elementos" },
-            "entidade": { "campoId": "em-entidade" }
+        "competicoes": ["liga-feminina-placard"],
+        "itens": [
+          {
+            "id": "ambulancia",
+            "titulo": "Ambulância",
+            "campos": [{ "campoId": "presenca-ambulancia", "etiqueta": "Presença de ambulância" }]
+          },
+          {
+            "id": "danos",
+            "titulo": "Danos",
+            "aceitaExtras": true
+          },
+          {
+            "id": "outros-comentarios",
+            "titulo": "Outros comentários",
+            "aceitaExtras": true
           }
-        },
-        "modelo": "- A equipa médica foi constituída por {{num_elementos}} elementos {{entidade}} e respetiva ambulância;"
-      },
-      {
-        "id": "debriefing",
-        "titulo": "Debriefing",
-        "origem": { "tipo": "manual" },
-        "modelo": "- Foi realizada a reunião final com a presença de {{presentes}} onde foram referidos os temas:\n{{lista_temas}}",
-        "subFrase": "   - {{tema}};"
+        ]
       }
-    ]
+    ],
+    "camposFixos": {
+      "campos": [
+        { "campoId": "controlo-antidopagem", "apenasSeSim": true },
+        { "campoId": "como-correu-controlo-antidopagem", "etiqueta": "Como correu o controlo antidopagem" },
+        {
+          "campoId": "saber-quem-vai-flash-interview",
+          "subCampo": "jogadores",
+          "etiqueta": "Jogadores na Flash interview",
+          "excluirCompeticoes": ["liga-3-placard", "liga-bpi", "liga-placard-futsal", "cn-futsal-2-divisao"]
+        },
+        {
+          "campoId": "saber-quem-vai-flash-interview",
+          "subCampo": "treinadores",
+          "etiqueta": "Treinadores na Flash interview",
+          "excluirCompeticoes": ["liga-3-placard", "liga-bpi", "liga-placard-futsal", "cn-futsal-2-divisao"]
+        },
+        { "campoId": "como-correu-media", "etiqueta": "Como correu media" },
+        { "campoId": "diretor-campo", "etiqueta": "Diretor de Campo" },
+        {
+          "campoId": "diretor-imprensa",
+          "etiqueta": "Diretor de Comunicação Visitado",
+          "equipa": "visitada",
+          "excluirCompeticoes": ["liga-3-placard", "liga-bpi"]
+        },
+        {
+          "campoId": "diretor-imprensa",
+          "etiqueta": "Diretor de Comunicação Visitante",
+          "equipa": "visitante",
+          "excluirCompeticoes": ["liga-3-placard", "liga-bpi"]
+        },
+        { "campoId": "delegado", "etiqueta": "Delegado da Equipa Visitada", "equipa": "visitada" },
+        { "campoId": "delegado", "etiqueta": "Delegado da Equipa Visitante", "equipa": "visitante" },
+        { "campoId": "comandante-forca-policial", "etiqueta": "Comandante da Força Policial" },
+        { "campoId": "policiamento-obrigatorio", "subCampo": "numEfetivos", "etiqueta": "N.º de elementos da polícia" },
+        { "campoId": "responsavel-emergencia-medica", "etiqueta": "Responsável da Emergência Médica" },
+        { "campoId": "num-ards", "etiqueta": "N.º de ARDs", "apenasSeSim": true, "excluirCompeticoes": ["liga-3-placard", "liga-next-gen"] },
+        { "campoId": "num-pcss", "etiqueta": "N.º de PCSs", "apenasSeSim": true },
+        { "campoId": "transmissao", "apenasSeSim": true },
+        { "campoId": "acompanhar-media", "apenasSeNao": true },
+        { "campoId": "acompanhar-controlo-antidopagem", "apenasSeNao": true },
+        { "campoId": "controlo-disciplina-arbitragem", "apenasSeNao": true },
+        { "campoId": "fazer-enviar-lineup-final", "apenasSeNao": true },
+        { "campoId": "var-problemas-operacao", "apenasSeSim": true, "excluirCompeticoes": ["liga-bpi"] },
+        { "campoId": "alteracao-maquete", "apenasSeSim": true }
+      ],
+      "condicoesReferenciadas": [{ "condicaoId": "presenca-relevante", "etiqueta": "Presenças relevantes", "comNomes": true }],
+      "verificacoesReferenciadas": ["verificacao-var", "verificacao-vr", "procedimentos-seguranca", "venda-bebidas-alcoolicas"]
+    }
   }
 }

@@ -11,10 +11,11 @@ import { ControloDisciplina } from './ControloDisciplina'
 import { CampoPosJogo } from './CampoPosJogo'
 import { EcraGeracaoBoj } from './boj/EcraGeracaoBoj'
 import { EcraGeracaoRo } from './ro/EcraGeracaoRo'
+import { EcraDebriefing } from './debriefing/EcraDebriefing'
 import { DicaEcra } from '@/ui/comum/DicaEcra'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FileText, ListChecks, Lock, Play, ShieldCheck, Square } from 'lucide-react'
+import { FileText, ListChecks, Lock, MessagesSquare, Play, ShieldCheck, Square } from 'lucide-react'
 
 interface EcraPosJogoProps {
   jogoId: string
@@ -23,6 +24,7 @@ interface EcraPosJogoProps {
 export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
   const [bojAberto, setBojAberto] = useState(false)
   const [roAberto, setRoAberto] = useState(false)
+  const [debriefingAberto, setDebriefingAberto] = useState(false)
   const jogo = useLiveQuery(() => db.jogos.get(jogoId), [jogoId])
   const competicao = useLiveQuery(() => (jogo ? db.competicoes.get(jogo.competicaoId) : undefined), [jogo])
   const desporto = useLiveQuery(() => (competicao ? db.desportos.get(competicao.desportoId) : undefined), [competicao])
@@ -75,6 +77,11 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
           { Icone: ShieldCheck, titulo: 'Controlo de Disciplina', descricao: 'Revê e corrige os eventos disciplinares registados durante o jogo, por equipa.' },
           { Icone: ListChecks, titulo: 'Campos finais', descricao: 'MVP, antidopagem, flash/media e outros — só aparecem quando a condição do jogo se aplica.' },
           { Icone: FileText, titulo: 'BOJ e RO', descricao: 'Rascunhos gerados automaticamente a partir do que já registaste — revê, ajusta e envia.' },
+          {
+            Icone: MessagesSquare,
+            titulo: 'Debriefing final',
+            descricao: 'Ocorrências a reportar e problemas a mencionar na reunião com forças de segurança e clubes.',
+          },
           { Icone: Lock, titulo: 'Fechar jogo', descricao: 'Encerra o processo; confirma o BOJ e o RO antes de fechares.' },
         ]}
       />
@@ -179,6 +186,29 @@ export function EcraPosJogo({ jogoId }: EcraPosJogoProps) {
         </CardContent>
       </Card>
       {roAberto && <EcraGeracaoRo jogoId={jogoId} onFechar={() => setRoAberto(false)} />}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Debriefing final</CardTitle>
+          <CardDescription>
+            Reunião com as forças de segurança, gestor de segurança e delegados dos clubes — ocorrências a reportar e sugestões de melhoria.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button type="button" variant="outline" className="gap-1" onClick={() => setDebriefingAberto(true)}>
+            <MessagesSquare className="size-4" />
+            Abrir debriefing
+          </Button>
+        </CardContent>
+      </Card>
+      {debriefingAberto && (
+        <EcraDebriefing
+          jogoId={jogoId}
+          nomeEquipaVisitada={nomeEquipaVisitada}
+          nomeEquipaVisitante={nomeEquipaVisitante}
+          onFechar={() => setDebriefingAberto(false)}
+        />
+      )}
 
       <Card>
         <CardHeader>

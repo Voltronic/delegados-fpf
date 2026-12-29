@@ -12,7 +12,7 @@ import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Trash2, Camera, ImagePlus, FileText, Download, Mail } from 'lucide-react'
+import { Trash2, Camera, ImagePlus, FileText, Download, Mail, LoaderCircle } from 'lucide-react'
 import type { Anexo } from '@/domain/jogo'
 
 interface AnexosJogoProps {
@@ -109,7 +109,8 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
               type="button"
               variant="outline"
               size="sm"
-              disabled={!etiqueta.trim() || aImportar}
+              disabled={!etiqueta.trim()}
+              loading={aImportar}
               onClick={() => adicionarFoto('camara')}
               className="gap-1"
             >
@@ -120,7 +121,8 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
               type="button"
               variant="outline"
               size="sm"
-              disabled={!etiqueta.trim() || aImportar}
+              disabled={!etiqueta.trim()}
+              loading={aImportar}
               onClick={() => adicionarFoto('galeria')}
               className="gap-1"
             >
@@ -131,7 +133,8 @@ export function AnexosJogo({ jogoId }: AnexosJogoProps) {
               type="button"
               variant="outline"
               size="sm"
-              disabled={!etiqueta.trim() || aImportar}
+              disabled={!etiqueta.trim()}
+              loading={aImportar}
               onClick={() => inputPdfRef.current?.click()}
               className="gap-1"
             >
@@ -225,7 +228,7 @@ export function MiniaturaAnexo({ anexo, onEliminar, email }: MiniaturaAnexoProps
           aria-label={`Enviar ${anexo.etiqueta} por email`}
           className="bg-background/80 text-foreground absolute right-0 bottom-0 flex size-5 items-center justify-center rounded-tl-md disabled:opacity-50"
         >
-          <Mail className="size-3" />
+          {aEnviar ? <LoaderCircle className="size-3 animate-spin" /> : <Mail className="size-3" />}
         </button>
       )}
       {aVerGrande && url && ePdf && <PreviewPdf url={url} etiqueta={anexo.etiqueta} onFechar={() => setAVerGrande(false)} />}

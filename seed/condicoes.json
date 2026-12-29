@@ -18,6 +18,8 @@
     { "id": "vr", "nome": "Jogo com VR" },
     { "id": "protocolo-multibolas", "nome": "Protocolo multibolas (apanha-bolas)" },
     { "id": "transmissao-televisiva", "nome": "Jogo com transmissão televisiva" },
-    { "id": "controlo-antidopagem", "nome": "Controlo Antidopagem", "campoOrigem": "controlo-antidopagem" }
+    { "id": "controlo-antidopagem", "nome": "Controlo Antidopagem", "campoOrigem": "controlo-antidopagem" },
+    { "id": "pausas-hidratacao", "nome": "Pausas para hidratação", "campoOrigem": "pausas-hidratacao" },
+    { "id": "nota-introdutoria", "nome": "Nota introdutória", "capturaTexto": true }
   ]
 }

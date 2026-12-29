@@ -7,6 +7,7 @@ import {
   type DocumentoPdf,
   type OcorrenciaTexto,
 } from '@/adapters/pdf/documentoPdf'
+import { usePinchZoom } from '@/ui/comum/usePinchZoom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -24,6 +25,7 @@ export function VisualizadorRegulamento({ origem, placeholderPesquisa = 'Pesquis
   const [termo, setTermo] = useState('')
   const [ocorrencias, setOcorrencias] = useState<OcorrenciaTexto[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const { containerRef: zoomRef, transformacao, ampliada, handlers, repor: reporZoom } = usePinchZoom<HTMLCanvasElement>()
 
   useEffect(() => {
     let cancelado = false
@@ -43,6 +45,7 @@ export function VisualizadorRegulamento({ origem, placeholderPesquisa = 'Pesquis
     if (!documento || !canvasRef.current) return
     const canvas = canvasRef.current
     let cancelado = false
+    reporZoom()
 
     // Encadeado a pedido anterior: o pdf.js não aceita dois render() concorrentes
     // no mesmo canvas, e getPage() é assíncrono, por isso um `.cancel()` isolado
@@ -84,7 +87,7 @@ export function VisualizadorRegulamento({ origem, placeholderPesquisa = 'Pesquis
   if (!documento) return <p>A abrir regulamento…</p>
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex h-full flex-col gap-3 p-4">
       <div className="flex gap-2">
         <Input
           value={termo}
@@ -129,9 +132,24 @@ export function VisualizadorRegulamento({ origem, placeholderPesquisa = 'Pesquis
         >
           Seguinte
         </Button>
+        {ampliada && (
+          <Button variant="ghost" size="sm" onClick={reporZoom} className="ml-auto">
+            Repor zoom
+          </Button>
+        )}
       </div>
 
-      <canvas ref={canvasRef} className="border" />
+      <div ref={zoomRef} className="bg-muted/30 relative flex min-h-[60vh] flex-1 items-center justify-center overflow-hidden rounded-md border">
+        <canvas
+          ref={canvasRef}
+          className="max-h-full max-w-full touch-none select-none"
+          style={{
+            transform: `translate(${transformacao.x}px, ${transformacao.y}px) scale(${transformacao.escala})`,
+            cursor: ampliada ? 'grab' : undefined,
+          }}
+          {...handlers}
+        />
+      </div>
     </div>
   )
 }

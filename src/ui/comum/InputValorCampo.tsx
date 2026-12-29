@@ -1,7 +1,10 @@
 import {
+  ROTULOS_MOMENTO_ACAO,
   valorTemConteudo,
   type Campo,
+  type EntradaAcaoComMomento,
   type EstadoSimNaoMalUsado,
+  type MomentoAcao,
   type ValorAssistencia,
   type ValorCampo,
   type ValorCorreuComTexto,
@@ -14,6 +17,7 @@ import {
   type ValorPoliciamento,
   type ValorSimNaoComJogadores,
   type ValorSimNaoComNumero,
+  type ValorSimNaoComNumerosPorParte,
   type ValorSimNaoComTexto,
   type ValorSimNaoComTextoSeNao,
   type ValorSimNaoMalUsado,
@@ -36,8 +40,6 @@ interface InputValorCampoProps {
   onAlterar: (valor: ValorCampo['valor']) => void
   /** Necessário só em `tipo: 'entregue-com-texto'` com `campo.maxAnexos` definido (`AnexosCampo`, novos anexos ficam ligados a este jogo). */
   jogoId: string
-  /** Só usado quando `campo.opcoesDeCampo` está definido — valores atuais desse outro campo. */
-  opcoesDeCampo?: string[]
   /** Só usado em `tipo: 'entregue-com-texto'` com `campo.emailDestino` — compõe o assunto do email junto com `campo.assuntoEmail`. */
   nomeCompeticao?: string
   /** Só usado em `tipo: 'mvp'`, para identificar a equipa do jogador pelo nome do clube. */
@@ -95,59 +97,75 @@ export function ListaDeValores({ valores, tipo, onAlterar }: ListaDeValoresProps
   )
 }
 
-interface ListaDeOpcoesDeCampoProps {
-  valoresSelecionados: string[]
-  opcoesDisponiveis: string[]
-  onAlterar: (valores: string[]) => void
+const MOMENTOS_ACAO: MomentoAcao[] = ['antes', 'intervalo', 'decorrer', 'apos']
+
+interface ListaDeAcoesComMomentoProps {
+  entradas: EntradaAcaoComMomento[]
+  onAlterar: (entradas: EntradaAcaoComMomento[]) => void
 }
 
-/** Como `ListaDeValores`, mas em vez de texto livre escolhe-se de entre os valores já escritos noutro campo (ex.: "Ações do clube"). */
-function ListaDeOpcoesDeCampo({ valoresSelecionados, opcoesDisponiveis, onAlterar }: ListaDeOpcoesDeCampoProps) {
-  const porEscolher = opcoesDisponiveis.filter((o) => !valoresSelecionados.includes(o))
-  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>(
-    (valor) => onAlterar(valoresSelecionados.filter((v) => v !== valor)),
-    { titulo: 'Remover?' },
+/** Como `ListaDeValores`, mas cada entrada leva também o momento em que aconteceu (ex.: "Ações do clube"/"Ações da FPF") — quatro botões por linha, `momento` fica por escolher até o delegado tocar num deles. */
+function ListaDeAcoesComMomento({ entradas, onAlterar }: ListaDeAcoesComMomentoProps) {
+  const { pedirConfirmacao, dialogo } = useConfirmarEliminar<number>(
+    (index) => onAlterar(entradas.filter((_, i) => i !== index)),
+    { titulo: 'Remover linha?' },
   )
 
+  function alterarLinha(index: number, alteracao: Partial<EntradaAcaoComMomento>) {
+    onAlterar(entradas.map((e, i) => (i === index ? { ...e, ...alteracao } : e)))
+  }
+
   return (
-    <div className="flex flex-col gap-2">
-      {valoresSelecionados.map((valor) => (
-        <div key={valor} className="flex items-center gap-2">
-          <span className="flex-1 text-sm">{valor}</span>
-          <Button type="button" variant="ghost" size="icon" aria-label="Remover" onClick={() => pedirConfirmacao(valor)}>
-            <Trash2 className="size-4" />
-          </Button>
+    <div className="flex flex-col gap-3">
+      {entradas.map((entrada, index) => (
+        <div key={index} className="flex flex-col gap-2 rounded-md border p-2">
+          <div className="flex items-center gap-2">
+            <Input
+              value={entrada.texto}
+              onChange={(e) => alterarLinha(index, { texto: e.target.value })}
+              placeholder="Descreve a ação…"
+              className="flex-1"
+            />
+            <Button type="button" variant="ghost" size="icon" aria-label="Remover linha" onClick={() => pedirConfirmacao(index)}>
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {MOMENTOS_ACAO.map((momento) => (
+              <Button
+                key={momento}
+                type="button"
+                size="sm"
+                variant={entrada.momento === momento ? 'default' : 'outline'}
+                onClick={() => alterarLinha(index, { momento })}
+              >
+                {ROTULOS_MOMENTO_ACAO[momento]}
+              </Button>
+            ))}
+          </div>
         </div>
       ))}
-      {porEscolher.length > 0 ? (
-        <Select value="" onValueChange={(v) => onAlterar([...valoresSelecionados, v])}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Adicionar…" />
-          </SelectTrigger>
-          <SelectContent>
-            {porEscolher.map((opcao) => (
-              <SelectItem key={opcao} value={opcao}>
-                {opcao}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      ) : (
-        <p className="text-muted-foreground text-xs">
-          {opcoesDisponiveis.length === 0 ? 'Ainda sem ações registadas em "Ações do clube".' : 'Todas as ações já foram associadas.'}
-        </p>
-      )}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="gap-1 self-start"
+        onClick={() => onAlterar([...entradas, { texto: '', momento: null }])}
+      >
+        <Plus className="size-4" />
+        Adicionar
+      </Button>
       {dialogo}
     </div>
   )
 }
+
 
 export function InputValorCampo({
   campo,
   valor,
   onAlterar,
   jogoId,
-  opcoesDeCampo,
   nomeCompeticao,
   nomeEquipaVisitada = 'Visitada',
   nomeEquipaVisitante = 'Visitante',
@@ -333,6 +351,58 @@ export function InputValorCampo({
                 value={atual.numero === null ? '' : atual.numero}
                 onChange={(e) => onAlterar({ estado: 'sim', numero: e.target.value === '' ? null : Number(e.target.value) })}
               />
+              {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    case 'sim-nao-com-numeros-por-parte': {
+      const vazio: { estado: 'sim' | 'nao' | null; numero1: number | null; numero2: number | null } = {
+        estado: null,
+        numero1: null,
+        numero2: null,
+      }
+      const atual = (valor as ValorSimNaoComNumerosPorParte | undefined) ?? vazio
+      // Ao passar a "Sim" pela primeira vez (números ainda por preencher), entra já com os valores
+      // por omissão (30/75, pedido do utilizador) — só quando o delegado ainda não tinha escrito
+      // nada, nunca substitui um número já lá posto.
+      function alterarEstado(estado: 'sim' | 'nao') {
+        onAlterar(
+          estado === 'sim'
+            ? { estado, numero1: atual.numero1 ?? 30, numero2: atual.numero2 ?? 75 }
+            : { estado, numero1: null, numero2: null },
+        )
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button type="button" size="sm" variant={atual.estado === 'sim' ? 'default' : 'outline'} onClick={() => alterarEstado('sim')}>
+              Sim
+            </Button>
+            <Button type="button" size="sm" variant={atual.estado === 'nao' ? 'default' : 'outline'} onClick={() => alterarEstado('nao')}>
+              Não
+            </Button>
+          </div>
+          {atual.estado === 'sim' && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">Minutos da 1.ª parte</span>
+                <Input
+                  type="number"
+                  value={atual.numero1 === null ? '' : atual.numero1}
+                  onChange={(e) => onAlterar({ estado: 'sim', numero1: e.target.value === '' ? null : Number(e.target.value), numero2: atual.numero2 })}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">Minutos da 2.ª parte</span>
+                <Input
+                  type="number"
+                  value={atual.numero2 === null ? '' : atual.numero2}
+                  onChange={(e) => onAlterar({ estado: 'sim', numero1: atual.numero1, numero2: e.target.value === '' ? null : Number(e.target.value) })}
+                />
+              </div>
               {!valorTemConteudo(campo, { valor: atual as ValorCampo['valor'], estado: 'preenchido' }) && <AvisoCampoIncompleto />}
             </div>
           )}
@@ -876,16 +946,10 @@ export function InputValorCampo({
       )
 
     case 'lista-repetivel':
-      if (campo.opcoesDeCampo) {
-        return (
-          <ListaDeOpcoesDeCampo
-            valoresSelecionados={(valor as string[]) ?? []}
-            opcoesDisponiveis={opcoesDeCampo ?? []}
-            onAlterar={onAlterar}
-          />
-        )
-      }
       return <ListaDeValores valores={(valor as string[]) ?? []} tipo="texto" onAlterar={onAlterar} />
+
+    case 'lista-repetivel-com-momento':
+      return <ListaDeAcoesComMomento entradas={(valor as EntradaAcaoComMomento[]) ?? []} onAlterar={onAlterar} />
 
     case 'assistencia': {
       const atual = (valor as ValorAssistencia | undefined) ?? { total: null, visitantes: null }

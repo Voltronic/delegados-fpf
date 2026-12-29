@@ -1,4 +1,5 @@
-import { definirEstadoCondicao, definirNomesCondicao } from '@/adapters/storage/condicoesJogo'
+import { useEffect, useState } from 'react'
+import { definirEstadoCondicao, definirNomesCondicao, definirTextoCondicao } from '@/adapters/storage/condicoesJogo'
 import { definirValorCampo } from '@/adapters/storage/valoresCampos'
 import { valorComEstado } from '@/domain/campo'
 import type { Campo, ValorCampo } from '@/domain/campo'
@@ -7,6 +8,7 @@ import type { CondicaoJogo, EstadoCondicaoJogo } from '@/domain/jogo'
 import { ListaDeValores } from './InputValorCampo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
 interface CondicaoPendenteProps {
@@ -61,6 +63,10 @@ export function CondicaoPendente({
 
   function nomesDe(): string[] {
     return condicoesJogo.find((c) => c.condicaoId === condicao.id)?.nomes ?? []
+  }
+
+  function textoDe(): string {
+    return condicoesJogo.find((c) => c.condicaoId === condicao.id)?.texto ?? ''
   }
 
   const estado = estadoDe()
@@ -126,6 +132,21 @@ export function CondicaoPendente({
           <ListaDeValores valores={nomesDe()} tipo="texto" onAlterar={(nomes) => definirNomesCondicao(jogoId, condicao.id, nomes)} />
         </div>
       )}
+      {condicao.capturaTexto && estado === 'sim' && (
+        <CaixaTextoCondicao valor={textoDe()} onCommitar={(texto) => definirTextoCondicao(jogoId, condicao.id, texto)} />
+      )}
     </div>
   )
+}
+
+/** Só grava `onBlur` — mesmo princípio de `CaixaTextoApresentacao`/`LinhaPendente`, rascunho local entretanto. */
+function CaixaTextoCondicao({ valor, onCommitar }: { valor: string; onCommitar: (texto: string) => void }) {
+  const [local, setLocal] = useState(valor)
+  useEffect(() => setLocal(valor), [valor])
+
+  function aoPerderFoco() {
+    if (local !== valor) onCommitar(local)
+  }
+
+  return <Textarea value={local} onChange={(e) => setLocal(e.target.value)} onBlur={aoPerderFoco} placeholder="Escrever…" />
 }

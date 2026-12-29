@@ -610,7 +610,7 @@ describe('calcularPendentes', () => {
       desportoId: 'futebol',
       slides: [{ ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [{ campoRef: 'marcador-eletrico' }] }],
     }
-    const bibliotecaCampos: Campo[] = [{ id: 'marcador-eletrico', etiqueta: 'Marcador elétrico', tipo: 'sim-nao-mal-usado' }]
+    const bibliotecaCampos: Campo[] = [{ id: 'marcador-eletrico', etiqueta: 'Marcador eletrónico', tipo: 'sim-nao-mal-usado' }]
 
     function pendentesCom(valor: ValorCampo['valor']) {
       return calcularPendentes(

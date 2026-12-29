@@ -12,14 +12,20 @@ export async function adicionarRegistoBoj(
   descricao: string,
   fase: Fase,
   anomalia: boolean,
+  seccaoId?: string,
 ): Promise<string> {
   const id = crypto.randomUUID()
-  await db.registosBoj.add({ id, jogoId, descricao, anomalia, momento: paraMomento(fase), fotos: [] })
+  await db.registosBoj.add({ id, jogoId, descricao, anomalia, momento: paraMomento(fase), fotos: [], ...(seccaoId ? { seccaoId } : {}) })
   return id
 }
 
 export async function definirAnomaliaRegistoBoj(id: string, anomalia: boolean): Promise<void> {
   await db.registosBoj.update(id, { anomalia })
+}
+
+/** `undefined` remove a atribuição a um bloco — volta a ficar só disponível para inserir à mão. */
+export async function definirSeccaoRegistoBoj(id: string, seccaoId: string | undefined): Promise<void> {
+  await db.registosBoj.update(id, { seccaoId })
 }
 
 export async function definirFotosRegistoBoj(id: string, fotos: string[]): Promise<void> {

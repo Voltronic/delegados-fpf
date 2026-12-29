@@ -87,22 +87,31 @@
       "campos": []
     },
     {
-      "id": "abertura",
+      "id": "nota-introdutoria",
+      "ordem": 2.5,
+      "tema": "Nota introdutória",
+      "notaCondicao": "nota-introdutoria",
+      "bullets": [],
+      "campos": []
+    },
+    {
+      "id": "apresentacao-e-lema",
       "ordem": 3,
-      "tema": "Apresentações e abertura",
+      "tema": "Apresentação e lema",
       "bullets": [
         {
-          "texto": "Apresentar-me e boas-vindas em nome da FPF"
-        },
-        {
-          "texto": "Relembrar o lema \"Elevamos o Futebol\"",
-          "descricao": "Objetivo: promover respeito e reforçar os valores de ética e integridade. Todos da organização temos um papel fundamental. Apelo: ao compromisso e fairplay no cumprimento das vossas funções para valorizarmos Futebol, Futsal e Futebol Praia"
-        },
-        {
-          "texto": "Identificar jogo e breve curiosidade"
+          "texto": "Apresentar-me, boas-vindas e identificar o jogo (com breve curiosidade)",
+          "camposApos": [
+            { "campoId": "jornada" },
+            { "campoId": "competicao" },
+            { "campoId": "visitado" },
+            { "campoId": "visitante" },
+            { "campoId": "curiosidade", "larga": true }
+          ]
         },
         {
           "texto": "Fazer referência à presença de algum elemento presente na reunião",
+          "notaAntes": "Antes de abrirmos a nossa reunião...",
           "descricao": "Coordenador, avaliador, presidente de um ou dos dois clubes",
           "condicao": {
             "id": "presenca-relevante",
@@ -110,25 +119,17 @@
           }
         },
         {
-          "texto": "Apresentar equipa de arbitragem e mencionar associação",
-          "descricao": "E algum facto de relevância"
-        },
-        {
-          "texto": "Agradecer receção, hospitalidade e agilidade",
-          "descricao": "Podendo fazer referência a aspetos positivos"
-        },
-        {
-          "texto": "Relembrar que existem procedimentos de violência, racismo, xenofobia e discriminação",
-          "descricao": "Não sendo expectável que tal aconteça"
+          "texto": "Relembrar o lema \"Elevamos o Futebol\"",
+          "descricao": "E o que é que o futebol espera de nós?\n- **Respeito**\n- **Ética**\n- **Valores**\n- **Integridade**\nNo cumprimento das nossas funções"
         }
       ],
       "campos": [
         {
-          "campoRef": "competicao",
+          "campoRef": "jornada",
           "obrigatorio": true
         },
         {
-          "campoRef": "jornada",
+          "campoRef": "competicao",
           "obrigatorio": true
         },
         {
@@ -141,7 +142,30 @@
         },
         {
           "campoRef": "curiosidade"
+        }
+      ],
+      "notaFinal": "Vamos então voltar ao nosso jogo..."
+    },
+    {
+      "id": "abertura",
+      "ordem": 4,
+      "tema": "Abertura da reunião",
+      "bullets": [
+        {
+          "texto": "Apresentar equipa de arbitragem e mencionar associação",
+          "descricao": "E algum facto de relevância"
         },
+        {
+          "texto": "Agradecer receção, hospitalidade e agilidade",
+          "descricao": "Podendo fazer referência a aspetos positivos"
+        },
+        {
+          "texto": "Relembrar que existem procedimentos de violência, racismo, xenofobia e discriminação",
+          "notaAntes": "E antes de iniciarmos a nossa checklist operacional...",
+          "descricao": "Não sendo expectável que tal aconteça"
+        }
+      ],
+      "campos": [
         {
           "campoRef": "arbitro-nome-associacao",
           "obrigatorio": true
@@ -162,21 +186,17 @@
     },
     {
       "id": "forca-policial",
-      "ordem": 4,
+      "ordem": 5,
       "tema": "Segurança (Força Policial)",
       "condicao": {
         "id": "policiamento",
         "quando": "sim"
       },
       "pessoa": {
-        "etiqueta": "Nome do comandante",
+        "etiqueta": "Nome do Comandante",
         "campoOrigem": "comandante-forca-policial"
       },
       "bullets": [
-        {
-          "texto": "N.º de efetivos",
-          "descricao": "Confirmar"
-        },
         {
           "texto": "Garantidas as condições?",
           "slideAlternativo": {
@@ -189,8 +209,16 @@
           }
         },
         {
+          "texto": "N.º de efetivos",
+          "descricao": "Confirmar"
+        },
+        {
           "texto": "Alteração de ordem pública, equipa de arbitragem?",
           "descricao": "Centro do terreno ou entrada para balneários?",
+          "textoQuandoPreenchido": {
+            "campoId": "ordem-publica-destino-arbitragem",
+            "texto": "Em caso de alteração de ordem pública, para onde se deve dirigir a equipa de arbitragem?"
+          },
           "slideAlternativo": {
             "condicao": {
               "id": "policiamento",
@@ -201,7 +229,7 @@
           }
         },
         {
-          "texto": "Mais alguma informação relevante?",
+          "texto": "Mais alguma informação relevante a nível de segurança?",
           "slideAlternativo": {
             "condicao": {
               "id": "policiamento",
@@ -226,15 +254,19 @@
         {
           "campoRef": "policiamento-obrigatorio",
           "obrigatorio": true
+        },
+        {
+          "campoRef": "ordem-publica-destino-arbitragem"
         }
       ]
     },
     {
       "id": "emergencia-medica",
-      "ordem": 5,
+      "ordem": 6,
       "tema": "Emergência Médica",
       "pessoa": {
         "etiqueta": "Nome / responsável",
+        "etiquetaComNome": "Nome",
         "descricao": "Não estando presente, mencionar que reunirei à sua chegada",
         "campoOrigem": "responsavel-emergencia-medica",
         "textoQuandoNao": "Garantido pelas equipas médicas dos clubes"
@@ -248,9 +280,6 @@
           }
         },
         {
-          "texto": "Localização do desfibrilhador (DAE) e quem manuseia?"
-        },
-        {
           "texto": "Entidade? N.º de elementos? Localização? N.º de macas?",
           "descricao": "Confirmar",
           "condicao": {
@@ -259,7 +288,10 @@
           }
         },
         {
-          "texto": "Ambulâncias? Sua localização? Relembrar acessos disponíveis em caso de emergência",
+          "texto": "Localização do desfibrilhador (DAE) e quem manuseia?"
+        },
+        {
+          "texto": "Ambulâncias? Sua localização?",
           "descricao": "Confirmar",
           "condicao": {
             "id": "emergencia-externa",
@@ -268,6 +300,7 @@
         },
         {
           "texto": "Referir que só ao sinal convencional do Árbitro a equipa alocada à maca poderá entrar no retângulo de jogo",
+          "notaAntes": "Relembrar acessos disponíveis em caso de emergência",
           "condicao": {
             "id": "emergencia-externa",
             "quando": "sim"
@@ -275,14 +308,6 @@
         }
       ],
       "campos": [
-        {
-          "campoRef": "dae-localizacao",
-          "obrigatorio": true
-        },
-        {
-          "campoRef": "dae-manuseia",
-          "obrigatorio": true
-        },
         {
           "campoRef": "em-entidade",
           "condicao": { "id": "emergencia-externa", "quando": "sim" }
@@ -306,6 +331,14 @@
           }
         },
         {
+          "campoRef": "dae-localizacao",
+          "obrigatorio": true
+        },
+        {
+          "campoRef": "dae-manuseia",
+          "obrigatorio": true
+        },
+        {
           "campoRef": "num-ambulancias",
           "condicao": {
             "id": "emergencia-externa",
@@ -323,7 +356,7 @@
     },
     {
       "id": "gestor-seguranca",
-      "ordem": 6,
+      "ordem": 7,
       "tema": "Gestor de Segurança",
       "condicao": {
         "id": "policiamento",
@@ -334,7 +367,7 @@
           "id": "policiamento",
           "quando": "nao"
         },
-        "ordem": 4
+        "ordem": 5
       },
       "pessoa": {
         "etiqueta": "Nome",
@@ -350,7 +383,7 @@
           "texto": "Aceder à zona técnica, só autorizados e credenciados"
         },
         {
-          "texto": "Jogadores sob castigo disciplinar NÃO podem aceder à zona técnica e elementos técnicos NÃO podem estar no recinto desportivo"
+          "texto": "Elementos sob castigo disciplinar NÃO podem aceder à zona técnica"
         },
         {
           "texto": "Elementos técnicos ao balneário ao intervalo",
@@ -384,12 +417,8 @@
     },
     {
       "id": "diretor-imprensa",
-      "ordem": 7,
+      "ordem": 8,
       "tema": "Diretor de Comunicação",
-      "condicao": {
-        "id": "diretor-imprensa",
-        "quando": "sim"
-      },
       "pessoa": {
         "etiqueta": "Nome",
         "multiplo": true,
@@ -409,7 +438,7 @@
           }
         },
         {
-          "texto": "Não vão existir ações promocionais",
+          "texto": "Não estão previstas ações promocionais",
           "descricao": "Validar com Diretores de Comunicação",
           "condicao": {
             "id": "acoes-promocionais",
@@ -422,6 +451,13 @@
           "condicao": {
             "id": "flash",
             "quando": "sim"
+          }
+        },
+        {
+          "texto": "Não estão previstas atividades media",
+          "condicao": {
+            "id": "flash",
+            "quando": "nao"
           }
         }
       ],
@@ -445,7 +481,7 @@
     },
     {
       "id": "delegados",
-      "ordem": 8,
+      "ordem": 9,
       "tema": "Delegados ao jogo",
       "pessoa": {
         "etiqueta": "Nome",
@@ -486,7 +522,7 @@
     },
     {
       "id": "countdown-arbitragem",
-      "ordem": 9,
+      "ordem": 10,
       "tema": "Countdown e arbitragem",
       "pessoa": {
         "etiqueta": "Nome do árbitro",

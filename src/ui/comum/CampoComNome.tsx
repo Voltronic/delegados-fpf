@@ -92,10 +92,6 @@ export function CampoComNome({
     })
   }
 
-  const opcoesDeCampo = campo.opcoesDeCampo
-    ? ((valoresCampos.find((v) => v.campoId === campo.opcoesDeCampo && v.equipa === undefined)?.valor as string[] | undefined) ?? [])
-    : undefined
-
   function campoUnitario(equipa?: 'visitada' | 'visitante') {
     const valor = valorDe(equipa)
     const nome = nomeDe(equipa)
@@ -120,7 +116,7 @@ export function CampoComNome({
             compacto ? 'text-xs' : 'py-2 text-sm',
           )}
         >
-          {resumoValorCampo(campo, valor, nome)}
+          {resumoValorCampo(campo, valor, nome, estado)}
         </button>
       )
     }
@@ -131,7 +127,6 @@ export function CampoComNome({
           campo={campo}
           valor={valor}
           jogoId={jogoId}
-          opcoesDeCampo={opcoesDeCampo}
           onAlterar={(valor) => definirValorCampo(jogoId, campo.id, valor, equipa, nomeDe(equipa))}
           nomeEquipaVisitada={nomeEquipaVisitada}
           nomeEquipaVisitante={nomeEquipaVisitante}

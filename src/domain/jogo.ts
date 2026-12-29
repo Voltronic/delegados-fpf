@@ -69,6 +69,14 @@ export interface Jogo {
    * Base do minuto derivado (`minutoDerivado`, `relogio.ts`): nunca acumulado (regra 3).
    */
   periodosIniciadosEm?: Record<string, string>
+  /**
+   * Lesão grave na cabeça de um jogador (de qualquer uma das equipas) autorizada pelo regulamento
+   * da competição a dar direito a mais uma substituição — às DUAS equipas, não só à do jogador
+   * lesionado (regra IFAB, confirmada pelo utilizador). Ativado manualmente pelo delegado
+   * (`RegistoEventos.tsx`), nunca inferido de um evento — soma +1 a `maxSubstituicoes`/
+   * `maxParagens` das duas equipas em `contagemSubstituicoes`, mais abaixo.
+   */
+  substituicaoExtraLesaoCabeca?: boolean
   criadoEm: string
   atualizadoEm: string
 }
@@ -102,9 +110,17 @@ export interface SegmentoJogo {
 
 /**
  * Períodos por onde o jogo pode passar: os do desporto (1.ª parte, Intervalo, 2.ª parte, ...)
- * sempre; prolongamento e grandes penalidades só quando a competição os permitir — hoje nenhuma
- * competição do seed os permite (rascunho, por confirmar), por isso não aparecem ainda em
- * jogo nenhum, mas o mecanismo já fica pronto para quando isso mudar.
+ * sempre; prolongamento e grandes penalidades só quando a competição os permitir.
+ *
+ * O prolongamento fica dividido em 4 segmentos reais (intervalo antes dele, 1.ª parte, intervalo
+ * do prolongamento, 2.ª parte) — não um bloco só, como era antes — para o intervalo do
+ * prolongamento (e a pausa antes de ele começar) contarem como `intervalo: true`, tal como o
+ * intervalo normal: substituições feitas nesses momentos não queimam paragens de jogo
+ * (`contagemSubstituicoes`, mais abaixo). As duas partes do prolongamento têm `duracaoMin: 15`
+ * (regra do IFAB) — sem isto, o minuto congelado mostrado no intervalo do prolongamento
+ * (`formatarMinutoJogo`, `domain/relogio.ts`) não conseguia somar os minutos já jogados na 1.ª
+ * parte do prolongamento. As duas pausas (antes do prolongamento, e a meio dele) ficam sem
+ * duração fixa — ao contrário do intervalo normal, não têm uma duração regulamentar certa.
  */
 export function segmentosJogo(desporto: Desporto, competicao: Competicao): SegmentoJogo[] {
   const segmentos: SegmentoJogo[] = desporto.estruturaTempo.periodos.map((p) => ({
@@ -113,9 +129,21 @@ export function segmentosJogo(desporto: Desporto, competicao: Competicao): Segme
     duracaoMin: p.duracaoMin,
     intervalo: p.intervalo,
   }))
-  if (competicao.permiteProlongamento) segmentos.push({ id: 'prolongamento', etiqueta: 'Prolongamento' })
+  if (competicao.permiteProlongamento) {
+    segmentos.push(
+      { id: 'intervalo-fim-jogo', etiqueta: 'Intervalo (antes do prolongamento)', intervalo: true },
+      { id: 'prolongamento-1parte', etiqueta: 'Prolongamento — 1.ª parte', duracaoMin: 15 },
+      { id: 'intervalo-prolongamento', etiqueta: 'Intervalo do prolongamento', intervalo: true },
+      { id: 'prolongamento-2parte', etiqueta: 'Prolongamento — 2.ª parte', duracaoMin: 15 },
+    )
+  }
   if (competicao.permitePenaltis) segmentos.push({ id: 'penaltis', etiqueta: 'Grandes penalidades' })
   return segmentos
+}
+
+/** Se `segmentoId` é um dos 2 segmentos de jogo do prolongamento (não as pausas à volta dele nem os pênaltis) — usado por `contagemSubstituicoes` para saber quando somar a alteração/paragem extra do prolongamento. */
+export function ehSegmentoDeProlongamento(segmentoId: string | undefined): boolean {
+  return segmentoId === 'prolongamento-1parte' || segmentoId === 'prolongamento-2parte'
 }
 
 export type EstadoCondicaoJogo = 'sim' | 'nao' | 'indeterminado'
@@ -127,6 +155,8 @@ export interface CondicaoJogo {
   estado: EstadoCondicaoJogo
   equipa?: 'visitada' | 'visitante'
   nomes?: string[]
+  /** Texto livre capturado quando `Condicao.capturaTexto` — nunca junto com `nomes`, cada condição usa um dos dois. */
+  texto?: string
   /**
    * `false` só quando `estado` nasceu de uma sugestão por-competição (`Competicao.mvpPadrao`),
    * ainda não confirmada pelo delegado neste jogo — `undefined`/`true` cobre todas as respostas
@@ -153,6 +183,14 @@ export interface PontoValidar {
   descricao: string
   origem: OrigemPontoValidar
   desfecho?: DesfechoPontoValidar
+  /**
+   * Bloco do BOJ escolhido pelo delegado ao criar o ponto (mesmo mecanismo de `RegistoBoj.seccaoId`,
+   * ver a documentação lá). Quando definido, o ponto entra sozinho nesse bloco ao gerar o BOJ
+   * (`geracaoBoj.ts`), incluindo os seus anexos (`Anexo.pontoValidarId`) nos anexos do relatório.
+   * Sem escolha (`undefined`), comportamento de sempre: entra automaticamente nas duas secções fixas
+   * de Condições (Relvado/Piso e Estádio/Pavilhão) enquanto não resolvido.
+   */
+  seccaoId?: string
 }
 
 /**
@@ -196,6 +234,15 @@ export interface RegistoBoj {
   anomalia: boolean
   momento: 'pre' | 'jogo' | 'pos'
   fotos: string[]
+  /**
+   * Bloco do BOJ escolhido pelo delegado ao criar o registo (id de uma secção-folha do
+   * `ConfiguracaoBoj`, ou `'outros-comentarios'`) — opcional. Quando definido, o registo entra
+   * sozinho nesse bloco ao gerar o BOJ (`geracaoBoj.ts`), sem precisar de arrastar/inserir à mão no
+   * wizard, e deixa de aparecer na lista de candidatos por inserir. Sem escolha (`undefined`),
+   * comportamento de sempre: só entra automaticamente se for anomalia numa das duas secções fixas de
+   * Condições, e fica disponível para inserir manualmente em qualquer bloco.
+   */
+  seccaoId?: string
 }
 
 export interface Anexo {
@@ -210,6 +257,35 @@ export interface Anexo {
   contextoNuvemId?: string
   /** Só definido quando o anexo nasceu de uma entrada de "Validações" (mesmo padrão de `campoId`/`contextoNuvemId`) — liga o anexo a essa entrada específica em vez de só ao jogo. */
   pontoValidarId?: string
+}
+
+/**
+ * Ficheiro-modelo da linha de publicidade deste jogo — no máximo um por jogo. Quando a equipa
+ * visitada já tem um ficheiro reutilizável (`LinhaPublicidadeEquipa`, mesma equipa = clube+
+ * competição), este nasce já preenchido com `estado: 'sugerido'` (`criarJogo`,
+ * `adapters/storage/jogos.ts`) — o delegado aceita, troca ou remove, nunca fica assumido como
+ * resposta definitiva (mesma regra de `EstadoValorCampo`, `domain/campo.ts`).
+ */
+export interface LinhaPublicidade {
+  id: string
+  jogoId: string
+  ficheiro: Blob
+  estado: 'sugerido' | 'preenchido'
+  criadoEm: string
+}
+
+/**
+ * Ficha reutilizável da Equipa (clube+competição) para a linha de publicidade — mesma ideia de
+ * `ValorPerfilEquipa` (`domain/campo.ts`), mas para um ficheiro em vez de um valor de campo:
+ * atualizada sempre que o delegado aceita ou troca o ficheiro num jogo real (nunca só editável num
+ * ecrã de configuração à parte — mesma regra de sincronização automática), para os próximos jogos
+ * desta equipa como visitada, nesta competição, já nascerem com o ficheiro sugerido.
+ */
+export interface LinhaPublicidadeEquipa {
+  id: string
+  equipaId: string
+  ficheiro: Blob
+  atualizadoEm: string
 }
 
 /**
@@ -240,6 +316,75 @@ export interface Evento {
   numeroAtletaEntra?: number
   detalhe?: string
   criadoEm: string
+}
+
+export interface PlacarJogo {
+  visitada: number
+  visitante: number
+}
+
+/**
+ * Resultado atual do jogo — sempre derivado dos `Evento`s de golo já registados (regra 3 do
+ * `CLAUDE.md`, o mesmo princípio do relógio: nunca um contador à parte, incrementado/decrementado
+ * à mão). Editar ou apagar um evento de golo (sempre permitido, `PLANO.md` secção 6) atualiza o
+ * placar sozinho, na próxima leitura — nunca precisa de sincronização própria.
+ */
+export function placarDosEventos(eventos: readonly Evento[]): PlacarJogo {
+  const golos = eventos.filter((e) => e.tipo === 'golo')
+  return {
+    visitada: golos.filter((e) => e.equipa === 'visitada').length,
+    visitante: golos.filter((e) => e.equipa === 'visitante').length,
+  }
+}
+
+export interface ContagemSubstituicoes {
+  substituicoes: number
+  maxSubstituicoes: number
+  paragens: number
+  maxParagens: number
+}
+
+/**
+ * Substituições e paragens (interrupções de jogo) já usadas por uma equipa, e o máximo a que tem
+ * direito — regras do IFAB: até 5 substituições em até 3 paragens durante o jogo (tempo
+ * regulamentar + prolongamento juntos, nunca reposto entre um e outro — o que sobrar soma-se);
+ * substituições feitas num intervalo (`SegmentoJogo.intervalo`, inclui o intervalo normal, a pausa
+ * antes do prolongamento e o intervalo do próprio prolongamento) não queimam paragem, mas continuam
+ * a contar para o total de substituições; se o jogo chegar ao prolongamento, cada equipa ganha mais
+ * 1 substituição e mais 1 paragem; uma lesão grave na cabeça (`Jogo.substituicaoExtraLesaoCabeca`),
+ * se o regulamento da competição o permitir, dá mais 1 substituição e mais 1 paragem às DUAS
+ * equipas, não só à do jogador lesionado.
+ *
+ * `paragens`: agrupa as substituições da equipa por (`periodo`, `tempo`) — o minuto exato em que
+ * foram registadas — porque um treinador aproveita normalmente a mesma interrupção para fazer mais
+ * do que uma alteração (várias substituições no mesmo minuto = 1 paragem só). Se as duas equipas
+ * substituem no mesmo minuto, cada uma soma a sua própria paragem (pedido explícito: "conta como
+ * uma interrupção para cada"), porque o agrupamento é sempre só dentro da mesma equipa.
+ *
+ * Sempre derivado dos `Evento`s já registados (regra 3 do `CLAUDE.md` — nunca um contador à parte,
+ * incrementado à mão) — editar ou apagar uma substituição atualiza a contagem sozinha, na próxima
+ * leitura, tal como `placarDosEventos`.
+ */
+export function contagemSubstituicoes(
+  eventos: readonly Evento[],
+  equipa: 'visitada' | 'visitante',
+  segmentos: readonly SegmentoJogo[],
+  chegouAoProlongamento: boolean,
+  extraLesaoCabeca: boolean,
+): ContagemSubstituicoes {
+  const substituicoesDaEquipa = eventos.filter((e) => e.tipo === 'substituicao' && e.equipa === equipa)
+  const idsIntervalo = new Set(segmentos.filter((s) => s.intervalo).map((s) => s.id))
+  const chavesParagem = new Set(
+    substituicoesDaEquipa.filter((e) => !idsIntervalo.has(e.periodo)).map((e) => `${e.periodo}#${e.tempo}`),
+  )
+
+  const extra = (chegouAoProlongamento ? 1 : 0) + (extraLesaoCabeca ? 1 : 0)
+  return {
+    substituicoes: substituicoesDaEquipa.length,
+    maxSubstituicoes: 5 + extra,
+    paragens: chavesParagem.size,
+    maxParagens: 3 + extra,
+  }
 }
 
 export interface Ocorrencia {
@@ -289,6 +434,14 @@ export interface SeccaoTextoRelatorio {
    * partir dos dados atuais do jogo, para não ficar presa ao momento em que o BOJ foi gerado.
    */
   editadoManualmente?: boolean
+  /**
+   * `true` só na secção "Outros comentários" quando a competição tem um template numerado fixo
+   * (`TemplateOutrosComentariosBoj`, `domain/boletim.ts` — ex.: Liga 3 Placard) — o `texto` já vem
+   * com a sua própria numeração hierárquica embutida ("1. Presenças", "1.1. ..."), por isso nem
+   * `textoCompletoBoj` nem a pré-visualização do wizard lhe aplicam `numerarBloco` por cima (senão
+   * cada linha ganhava um segundo número à frente do que já lá está).
+   */
+  numeracaoPropria?: boolean
 }
 
 /** Um valor do cabeçalho de um `Relatorio` (Jogo, N.º, Estádio, Delegados, Resultado, ...) — sempre texto simples, sem escala. */
@@ -319,8 +472,10 @@ export interface Relatorio {
   candidatosInseridos?: { candidatoId: string; seccaoId: string; fotos: string[] }[]
   /** @deprecated substituído por `candidatosInseridos` — mantido só para relatórios já gerados antes dessa migração (candidatos "de secção desconhecida", só libertados por "Reiniciar", nunca por uma secção individual). Nunca escrito por código novo. */
   registosUsadosIds?: string[]
-  /** @deprecated substituído por `candidatosInseridos` — ver `registosUsadosIds`. */
+  /** Ids de `db.fotos` (`RegistoBoj.fotos`) colocados automaticamente ao gerar o BOJ, sem passar pelo picker de candidatos — ver `fotosRegistosAutoColocados` em `domain/geracaoBoj.ts`. */
   fotosAnexadas?: string[]
+  /** Ids de `db.anexos` (`Anexo.pontoValidarId`) colocados automaticamente ao gerar o BOJ, mesmo mecanismo de `fotosAnexadas` mas para os anexos (fotos/PDF) de um `PontoValidar` — ver `anexosPontosValidarAutoColocados` em `domain/geracaoBoj.ts`. */
+  anexosAnexados?: string[]
 }
 
 /**

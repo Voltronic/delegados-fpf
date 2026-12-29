@@ -299,7 +299,7 @@ Configuração em `seed/boletim-organizacao-jogo.json`. Montado a partir de quat
 
 **Anomalia e informação são o mesmo registo, distinguido por checkbox.** Muito do que há a reportar não corresponde a item algum do catálogo. Lista livre, adicionável em qualquer modo, com uma caixa "é anomalia" — desmarcada, é informação. Reclassificável a qualquer momento.
 
-**O BOJ monta-se quase sozinho.** O bloco "Informações adicionais" é um recapitulativo de estrutura estável — elementos de organização de cada equipa, transmissão, MVP, Ranking Puro Futebol, força policial e ARDs, emergência médica, debriefing. Quase tudo já foi recolhido no guião e no pré-jogo. O delegado só acrescenta o debriefing e os desvios.
+**O BOJ monta-se quase sozinho.** Cada secção principal (Condições, Preparação do jogo, Organização da imprensa/Comercial/Segurança, ...) já vem alimentada por dados recolhidos no guião e no pré-jogo — regra geral, nunca uma pergunta nova. O bloco "Outros comentários" é diferente por competição: algumas (ex.: Liga 3 Placard, Liga BPI) têm um template numerado fixo, ditado pela FPF (`docs/ESTADO.md`, pontos 277+); as restantes não têm campos próprios de competição — esse bloco fica só com os Registos do BOJ que o delegado escrever à mão, até existirem campos fixos (não específicos de competição) a definir.
 
 Preparação do jogo e Organização da imprensa são avaliadas **apenas para a equipa visitada**.
 

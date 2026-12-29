@@ -231,14 +231,28 @@ describe('formatarMinutoJogo', () => {
     expect(formatarMinutoJogo(45 * 60, segmentosComIntervalo, '2parte')).toBe("46'")
   })
 
-  it('o próprio intervalo mostra o minuto a partir de si mesmo, não a continuar a 1.ª parte', () => {
+  it('durante o intervalo, o minuto fica sempre congelado no fim nominal da parte anterior — nunca conta os minutos do próprio intervalo', () => {
     const segmentosComIntervalo: SegmentoJogo[] = [
       { id: '1parte', etiqueta: '1.ª parte', duracaoMin: 45 },
       { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 15, intervalo: true },
       { id: '2parte', etiqueta: '2.ª parte', duracaoMin: 45 },
     ]
-    expect(formatarMinutoJogo(0, segmentosComIntervalo, 'intervalo')).toBe("1'")
-    expect(formatarMinutoJogo(15 * 60 + 1, segmentosComIntervalo, 'intervalo')).toBe("15+1'")
+    expect(formatarMinutoJogo(0, segmentosComIntervalo, 'intervalo')).toBe("45'")
+    expect(formatarMinutoJogo(10 * 60, segmentosComIntervalo, 'intervalo')).toBe("45'")
+    // Mesmo já em desconto do próprio intervalo (> 15 min) — continua "45'", nunca "15+X'".
+    expect(formatarMinutoJogo(15 * 60 + 1, segmentosComIntervalo, 'intervalo')).toBe("45'")
+  })
+
+  it('futebol de praia, 2.º intervalo: congela na soma dos dois períodos anteriores, não só o 1.º', () => {
+    const segmentosPraia: SegmentoJogo[] = [
+      { id: '1periodo', etiqueta: '1.º período', duracaoMin: 12 },
+      { id: 'intervalo1', etiqueta: '1.º Intervalo', duracaoMin: 3, intervalo: true },
+      { id: '2periodo', etiqueta: '2.º período', duracaoMin: 12 },
+      { id: 'intervalo2', etiqueta: '2.º Intervalo', duracaoMin: 3, intervalo: true },
+      { id: '3periodo', etiqueta: '3.º período', duracaoMin: 12 },
+    ]
+    expect(formatarMinutoJogo(0, segmentosPraia, 'intervalo1')).toBe("12'")
+    expect(formatarMinutoJogo(0, segmentosPraia, 'intervalo2')).toBe("24'")
   })
 })
 

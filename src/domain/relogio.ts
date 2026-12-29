@@ -16,6 +16,20 @@ export function formatarTempo(totalSegundos: number): string {
 }
 
 /**
+ * Soma (em minutos) da duração de todos os períodos de JOGO anteriores ao índice dado — nunca
+ * inclui intervalos, sejam eles o próprio período no índice dado ou algum anterior. Base de
+ * `segundosAnterioresRelevantes` (relógio derivado, zerado quando o período atual é ele próprio um
+ * intervalo) e do minuto "congelado" mostrado/registado durante um intervalo (`formatarMinutoJogo`)
+ * — o mesmo número em ambos os casos, só usado de forma diferente.
+ */
+function minutosDeJogoAnteriores(segmentos: SegmentoJogo[], indiceAtual: number): number {
+  return segmentos
+    .slice(0, indiceAtual)
+    .filter((s) => !s.intervalo)
+    .reduce((soma, s) => soma + (s.duracaoMin ?? 0), 0)
+}
+
+/**
  * Segundos "herdados" de períodos de JOGO anteriores ao índice dado — um `intervalo` (pausa entre
  * partes/períodos, `SegmentoJogo.intervalo`) nunca conta para a base do período seguinte (a 2.ª
  * parte começa sempre a anunciar o minuto 46, nunca "46+15" só porque o intervalo demorou 15
@@ -25,10 +39,7 @@ export function formatarTempo(totalSegundos: number): string {
  */
 function segundosAnterioresRelevantes(segmentos: SegmentoJogo[], indiceAtual: number): number {
   if (segmentos[indiceAtual]?.intervalo) return 0
-  return segmentos
-    .slice(0, indiceAtual)
-    .filter((s) => !s.intervalo)
-    .reduce((soma, s) => soma + (s.duracaoMin ?? 0) * 60, 0)
+  return minutosDeJogoAnteriores(segmentos, indiceAtual) * 60
 }
 
 /**
@@ -88,11 +99,18 @@ export function formatarRelogioJogo(
  * decorrer, não a um "minuto 0" que não existe nesta notação). Mesma notação de desconto que
  * `formatarRelogioJogo` ("45+2'", nunca um total corrido tipo "47'"), incluindo a mesma fronteira
  * exata no fim nominal (45:00 mostra "45'", só 45:01 em diante entra em "45+1'").
+ *
+ * Durante um `intervalo` (pausa entre partes/períodos), o minuto fica sempre congelado no fim
+ * nominal da parte anterior (ex.: "45'" durante o intervalo do futebol) — um evento registado
+ * nesse momento (ex.: substituição decidida ao intervalo) não é "do intervalo", é uma decisão
+ * tomada para a parte que vai começar a seguir, por isso nunca deve contar os minutos do próprio
+ * intervalo (que é um cronómetro à parte, sem correspondência nenhuma no relógio do jogo).
  */
 export function formatarMinutoJogo(totalSegundos: number, segmentos: SegmentoJogo[], periodoAtualId: string | undefined): string {
   const indiceAtual = segmentos.findIndex((s) => s.id === periodoAtualId)
   if (indiceAtual === -1) return formatarMinuto(Math.floor(totalSegundos / 60) + 1)
   const segmento = segmentos[indiceAtual]!
+  if (segmento.intervalo) return formatarMinuto(minutosDeJogoAnteriores(segmentos, indiceAtual))
   if (segmento.duracaoMin === undefined) return formatarMinuto(Math.floor(totalSegundos / 60) + 1)
   const minutosNominaisAteAoFim = segundosAnterioresRelevantes(segmentos, indiceAtual) / 60 + segmento.duracaoMin
   const segundosNominaisAteAoFim = minutosNominaisAteAoFim * 60

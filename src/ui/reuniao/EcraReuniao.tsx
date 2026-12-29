@@ -4,17 +4,15 @@ import { db } from '@/adapters/storage/db'
 import { avaliarCondicao } from '@/domain/condicaoJogo'
 import { resolverSlides } from '@/domain/resolucaoGuiao'
 import { textoPessoa } from '@/domain/guiao'
-import type { Bullet, Slide } from '@/domain/guiao'
-import { definirBulletDestaqueDoCampo } from '@/adapters/storage/valoresCampos'
+import type { Slide } from '@/domain/guiao'
 import { concluirReuniao, iniciarApresentacaoReuniao, pararApresentacaoReuniao } from '@/adapters/storage/jogos'
 import { CampoComNome } from '@/ui/comum/CampoComNome'
 import { ModoApresentacao } from './ModoApresentacao'
 import { DicaEcra } from '@/ui/comum/DicaEcra'
+import { TextoComEnfase } from '@/ui/comum/TextoComEnfase'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { Play, Users } from 'lucide-react'
 
@@ -39,23 +37,8 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   const bibliotecaCampos = useLiveQuery(() => db.campos.toArray())
   const equipas = useLiveQuery(() => db.equipas.toArray())
   const clubes = useLiveQuery(() => db.clubes.toArray())
-  const destaquesBullet = useLiveQuery(
-    () => db.destaquesBulletGuiao.where('guiaoId').equals(jogo?.guiaoCongelado.id ?? '').toArray(),
-    [jogo?.guiaoCongelado.id],
-  )
 
-  if (!jogo || !condicoesJogo || !valoresCampos || !bibliotecaCampos || !destaquesBullet) return null
-
-  // Posição do bullet associado ao campo, DENTRO DESTE JOGO — a associação em si guarda o id do
-  // bullet (`DestaqueBulletCampo.bulletId`), nunca uma posição, precisamente para sobreviver a
-  // reordenações e a bullets condicionais (o mesmo bullet pode estar numa posição diferente, ou
-  // nem aparecer, consoante as condições deste jogo em concreto).
-  function numeroBulletDe(campoId: string, bullets: Bullet[]): number | null {
-    const bulletId = destaquesBullet!.find((d) => d.campoId === campoId)?.bulletId
-    if (!bulletId) return null
-    const indice = bullets.findIndex((b) => b.id === bulletId)
-    return indice === -1 ? null : indice + 1
-  }
+  if (!jogo || !condicoesJogo || !valoresCampos || !bibliotecaCampos) return null
 
   function nomeEquipa(equipaId: string): string {
     const equipa = equipas?.find((e) => e.id === equipaId)
@@ -64,10 +47,14 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
   }
 
   const guiao = jogo.guiaoCongelado
-  const resolvidos = resolverSlides(guiao, condicoesJogo, bibliotecaCampos, jogo.competicaoId)
+  const resolvidos = resolverSlides(guiao, condicoesJogo, bibliotecaCampos, jogo.competicaoId, valoresCampos)
 
   function nomesDe(condicaoId: string): string[] {
     return condicoesJogo?.find((c) => c.condicaoId === condicaoId)?.nomes ?? []
+  }
+
+  function textoCondicaoDe(condicaoId: string): string {
+    return condicoesJogo?.find((c) => c.condicaoId === condicaoId)?.texto ?? ''
   }
 
   return (
@@ -97,7 +84,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
 
       <Button
         size="lg"
-        className="shadow-elevation-3 fixed right-6 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] h-14 gap-2 rounded-full pr-6 pl-5 text-base"
+        className="shadow-elevation-3 fixed right-6 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 h-14 gap-2 rounded-full pr-6 pl-5 text-base"
         onClick={() => {
           setAApresentar(true)
           concluirReuniao(jogoId)
@@ -141,6 +128,11 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                     {slide.avisoDestacado}
                   </p>
                 )}
+                {slide.notaCondicao && (
+                  <p className="rounded-md bg-amber-500/15 p-2 text-sm font-medium text-amber-700 dark:text-amber-400">
+                    {textoCondicaoDe(slide.notaCondicao)}
+                  </p>
+                )}
                 {bullets.length > 0 && (
                   <ol className="flex flex-col gap-1.5 list-decimal pl-5 text-sm marker:text-muted-foreground">
                     {bullets.map((bullet, index) => {
@@ -152,7 +144,12 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                           )}
                           <li>
                             {bullet.texto}
-                            {bullet.descricao && <span className="text-muted-foreground"> — {bullet.descricao}</span>}
+                            {bullet.descricao && (
+                              <span className="text-muted-foreground">
+                                {' — '}
+                                <TextoComEnfase texto={bullet.descricao} />
+                              </span>
+                            )}
                             {nomes.length > 0 && <span className="text-muted-foreground block text-xs">Nomes: {nomes.join(', ')}</span>}
                           </li>
                         </Fragment>
@@ -160,6 +157,7 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
                     })}
                   </ol>
                 )}
+                {slide.notaFinal && <p className="text-muted-foreground pl-0.5 text-xs italic">{slide.notaFinal}</p>}
                 {bullets.length === 0 && campos.length === 0 && (
                   <p className="text-muted-foreground text-sm">Sem perguntas nem campos.</p>
                 )}
@@ -167,38 +165,14 @@ export function EcraReuniao({ jogoId }: EcraReuniaoProps) {
               {campos.length > 0 && (
                 <div className="flex flex-col gap-3 sm:w-[21rem] sm:shrink-0 sm:border-l sm:pl-4">
                   {campos.map((campo) => (
-                    <div key={campo.id} className="flex items-start gap-2">
-                      {bullets.length > 0 && (
-                        <div className="flex shrink-0 flex-col gap-1 pt-7">
-                          <Label htmlFor={`bullet-${campo.id}`} className="sr-only">
-                            Bullet a que "{campo.etiqueta}" pertence, na apresentação
-                          </Label>
-                          <Input
-                            id={`bullet-${campo.id}`}
-                            type="number"
-                            min={1}
-                            max={bullets.length}
-                            placeholder="—"
-                            value={numeroBulletDe(campo.id, bullets) ?? ''}
-                            onChange={(e) => {
-                              const numero = e.target.value === '' ? null : Number(e.target.value)
-                              const bulletId = numero === null ? null : (bullets[numero - 1]?.id ?? null)
-                              definirBulletDestaqueDoCampo(guiao.id, campo.id, bulletId)
-                            }}
-                            className="h-9 w-12 px-1 text-center"
-                          />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <CampoComNome
-                          campo={campo}
-                          jogoId={jogoId}
-                          valoresCampos={valoresCampos}
-                          nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
-                          nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
-                        />
-                      </div>
-                    </div>
+                    <CampoComNome
+                      key={campo.id}
+                      campo={campo}
+                      jogoId={jogoId}
+                      valoresCampos={valoresCampos}
+                      nomeEquipaVisitada={nomeEquipa(jogo.equipaVisitadaId)}
+                      nomeEquipaVisitante={nomeEquipa(jogo.equipaVisitanteId)}
+                    />
                   ))}
                 </div>
               )}

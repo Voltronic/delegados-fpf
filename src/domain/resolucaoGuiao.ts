@@ -1,6 +1,6 @@
 import { avaliarCondicao } from './condicaoJogo'
 import { resolverCampo } from './campo'
-import type { Campo } from './campo'
+import type { Campo, ValorCampo } from './campo'
 import { aplicavelACompeticao } from './desporto'
 import type { ItemVerificacao } from './desporto'
 import { textoResolvidoBullet } from './guiao'
@@ -24,11 +24,13 @@ export function condicoesReferenciadas(guiao: Guiao, catalogoVerificacoes: ItemV
   const ids = new Set<string>()
   for (const slide of guiao.slides) {
     if (slide.condicao) ids.add(slide.condicao.id)
+    if (slide.notaCondicao) ids.add(slide.notaCondicao)
     if (slide.ordemAlternativa) ids.add(slide.ordemAlternativa.condicao.id)
     for (const bullet of slide.bullets) {
       if (bullet.condicao) ids.add(bullet.condicao.id)
       if (bullet.slideAlternativo) ids.add(bullet.slideAlternativo.condicao.id)
       if (bullet.textoAlternativo) ids.add(bullet.textoAlternativo.condicao.id)
+      if (bullet.fraseAdicionalQuandoSim) ids.add(bullet.fraseAdicionalQuandoSim.condicao.id)
     }
     for (const campo of slide.campos) {
       if (campo.condicao) ids.add(campo.condicao.id)
@@ -62,11 +64,13 @@ export function resolverSlides(
   condicoesJogo: CondicaoJogo[],
   bibliotecaCampos: readonly Campo[],
   competicaoId: string,
+  valoresCampos: readonly ValorCampo[] = [],
 ): SlideResolvido[] {
   const porId = new Map(guiao.slides.filter((s): s is Slide & { id: string } => s.id !== undefined).map((s) => [s.id, s]))
 
   const visiveis = guiao.slides.filter((slide) => {
     if (!aplicavelACompeticao(slide, competicaoId)) return false
+    if (slide.notaCondicao && !condicoesJogo.find((c) => c.condicaoId === slide.notaCondicao)?.texto?.trim()) return false
     if (slide.ordemAlternativa) return true
     return avaliarCondicao(slide.condicao, condicoesJogo) !== 'nao'
   })
@@ -109,7 +113,7 @@ export function resolverSlides(
         ...(bulletsAntesPorSlide.get(slide) ?? []),
         ...(bulletsPropiosPorSlide.get(slide) ?? []),
         ...(bulletsDepoisPorSlide.get(slide) ?? []),
-      ].map((bullet) => ({ ...bullet, ...textoResolvidoBullet(bullet, condicoesJogo) })),
+      ].map((bullet) => ({ ...bullet, ...textoResolvidoBullet(bullet, condicoesJogo, valoresCampos) })),
       campos: slide.campos
         .flatMap((ref) => resolverCampo(ref, bibliotecaCampos) ?? [])
         .filter((campo) => avaliarCondicao(campo.condicao, condicoesJogo) !== 'nao'),

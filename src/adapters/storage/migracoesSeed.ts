@@ -1,6 +1,6 @@
 import { db } from './db'
 import type { ItemVerificacao, PeriodoTempo } from '@/domain/desporto'
-import { atribuirIdsBullets } from '@/domain/guiao'
+import { atribuirIdsBullets, type Slide } from '@/domain/guiao'
 import bojSeed from '../../../seed/boletim-organizacao-jogo.json'
 import roSeed from '../../../seed/relatorio-ocorrencias.json'
 
@@ -1316,6 +1316,2548 @@ const MIGRACOES: MigracaoSeed[] = [
       await inserirAntes('futsal', '2parte', { id: 'intervalo', etiqueta: 'Intervalo', duracaoMin: 10, intervalo: true })
       await inserirAntes('futebol-praia', '2periodo', { id: 'intervalo1', etiqueta: '1.º Intervalo', duracaoMin: 3, intervalo: true })
       await inserirAntes('futebol-praia', '3periodo', { id: 'intervalo2', etiqueta: '2.º Intervalo', duracaoMin: 3, intervalo: true })
+    },
+  },
+  {
+    // Atualização dos campos obrigatórios da Liga 3 Placard e Liga BPI, a partir do documento
+    // oficial mais recente — pedido do utilizador. "Ações de responsabilidade social" sai (só
+    // usada aqui, elimina-se da biblioteca); "Ação de promoção de jogo" sai de AMBAS as
+    // competições (duplicada com "Ações do clube", confirmado pelo utilizador — elimina-se da
+    // biblioteca também). Entram na Liga 3 Placard: N.º de ARDs, Speaker, Sistema de som, Mascote
+    // (já existentes na biblioteca, só faltava referenciá-los) e `confirmacaoPos: true` em "Ações
+    // do clube"/"Ações da FPF" (conforme/problema/não ocorreu, pós-jogo — mecanismo já existente,
+    // já usado pela Liga Placard Futsal). Dentro de linhas já existentes de `db.competicoes`
+    // (semeadura por linha nunca atualiza linhas já existentes), por isso precisa desta migração.
+    id: '2026-08-17-liga3-bpi-campos-boj',
+    aplicar: async () => {
+      const liga3 = await db.competicoes.get('liga-3-placard')
+      if (liga3) {
+        const semSaidas = liga3.camposObrigatorios.filter(
+          (c) => c.campoRef !== 'acoes-responsabilidade-social' && c.campoRef !== 'acao-promocao-jogo',
+        )
+        const jaTemEntradas = semSaidas.some((c) => c.campoRef === 'num-ards')
+        const camposFinais = jaTemEntradas
+          ? semSaidas
+          : [
+              ...semSaidas,
+              { campoRef: 'num-ards', momento: 'pre' as const },
+              { campoRef: 'speaker', momento: 'pre' as const, tipo: 'sim-nao' as const },
+              { campoRef: 'sistema-som', momento: 'pre' as const, tipo: 'sim-nao' as const },
+              { campoRef: 'mascote', momento: 'pre' as const, tipo: 'sim-nao' as const },
+              { campoRef: 'acoes-clube', momento: 'pre' as const, confirmacaoPos: true },
+              { campoRef: 'acoes-fpf', momento: 'pre' as const, confirmacaoPos: true },
+            ]
+        if (camposFinais.length !== liga3.camposObrigatorios.length) {
+          await db.competicoes.update('liga-3-placard', { camposObrigatorios: camposFinais })
+        }
+      }
+
+      const bpi = await db.competicoes.get('liga-bpi')
+      if (bpi) {
+        const semAcaoPromocao = bpi.camposObrigatorios.filter((c) => c.campoRef !== 'acao-promocao-jogo')
+        if (semAcaoPromocao.length !== bpi.camposObrigatorios.length) {
+          await db.competicoes.update('liga-bpi', { camposObrigatorios: semAcaoPromocao })
+        }
+      }
+
+      await db.campos.delete('acoes-responsabilidade-social')
+      await db.campos.delete('acao-promocao-jogo')
+    },
+  },
+  {
+    // "Ações do clube"/"Ações da FPF" passam de `lista-repetivel` (só texto) a
+    // `lista-repetivel-com-momento` (texto + antes/durante o intervalo/após o jogo por entrada) —
+    // pedido do utilizador, para o BOJ da Liga 3 Placard distinguir quando cada ação aconteceu.
+    // Ambos os campos já estavam semeados (`db.campos`, semeadura por linha nunca atualiza uma
+    // linha já existente), por isso precisam da migração — mesmo padrão do ponto
+    // `2026-08-09-tipo-campos-motivo-anexos`. Ao contrário desse ponto, aqui HÁ dados reais a
+    // preservar (`db.valoresCampos` já gravados no formato antigo, `string[]`) — convertidos para
+    // o novo formato (`{texto, momento: null}[]`), nunca perdidos: cada entrada já escrita fica só
+    // sem momento escolhido (o delegado escolhe depois), mas o texto não desaparece.
+    id: '2026-08-17-acoes-com-momento',
+    aplicar: async () => {
+      for (const campoId of ['acoes-clube', 'acoes-fpf']) {
+        const campo = await db.campos.get(campoId)
+        if (campo && campo.tipo !== 'lista-repetivel-com-momento') {
+          await db.campos.update(campoId, { tipo: 'lista-repetivel-com-momento' })
+        }
+
+        // `campoId` não é um índice próprio de `valoresCampos` (só `id`/`jogoId`/`[jogoId+campoId]`)
+        // — varre a tabela inteira e filtra em JS, nunca `.where('campoId')` (rebentava sempre com
+        // "KeyPath campoId on object store valoresCampos is not indexed", reportado ao vivo).
+        const valores = (await db.valoresCampos.toArray()).filter((v) => v.campoId === campoId)
+        for (const v of valores) {
+          if (!Array.isArray(v.valor) || v.valor.length === 0 || typeof v.valor[0] !== 'string') continue
+          const convertido = (v.valor as string[]).map((texto) => ({ texto, momento: null }))
+          await db.valoresCampos.update(v.id, { valor: convertido })
+        }
+      }
+    },
+  },
+  {
+    // "Ações do clube"/"Ações da FPF" também são campos obrigatórios da Liga BPI — confirmado pelo
+    // utilizador ("a liga bpi também deve manter as ações do clube e da fpf, embora tenha sido
+    // retirada a outra" — a outra é `acao-promocao-jogo`, já removida no ponto 242). Dentro de uma
+    // linha já existente de `db.competicoes` (semeadura por linha nunca atualiza uma linha já
+    // existente), por isso precisa desta migração. Idempotente: só acrescenta se ainda não lá
+    // estiver.
+    id: '2026-08-17-acoes-liga-bpi',
+    aplicar: async () => {
+      const bpi = await db.competicoes.get('liga-bpi')
+      if (!bpi) return
+      const jaTem = bpi.camposObrigatorios.some((c) => c.campoRef === 'acoes-clube')
+      if (jaTem) return
+      await db.competicoes.update('liga-bpi', {
+        camposObrigatorios: [
+          ...bpi.camposObrigatorios,
+          { campoRef: 'acoes-clube', momento: 'pre' as const, confirmacaoPos: true },
+          { campoRef: 'acoes-fpf', momento: 'pre' as const, confirmacaoPos: true },
+        ],
+      })
+    },
+  },
+  {
+    // Campos obrigatórios da Liga Next Gen, a partir do documento oficial (pontos 1-3 — "Danos" e
+    // "Outros comentários" ficam de fora, confirmado pelo utilizador): "N.º de ARDs" (Segurança) e
+    // "N.º de apanha-bolas" (Multibolas, quantos estiveram presentes) — ambos já existentes na
+    // biblioteca. "Relvado — Condições do relvado" já estava coberto (`relvado-nivel-1`). Fica de
+    // fora, por agora, "o clube implementou o protocolo multibolas (sim/não)" — sem campo
+    // correspondente na biblioteca ainda, por decidir com o utilizador. Idempotente.
+    id: '2026-08-17-liga-next-gen-campos',
+    aplicar: async () => {
+      const nextGen = await db.competicoes.get('liga-next-gen')
+      if (!nextGen) return
+      const jaTem = nextGen.camposObrigatorios.some((c) => c.campoRef === 'num-ards')
+      if (jaTem) return
+      await db.competicoes.update('liga-next-gen', {
+        camposObrigatorios: [
+          ...nextGen.camposObrigatorios,
+          { campoRef: 'num-ards', momento: 'pre' as const },
+          { campoRef: 'apanha-bolas', momento: 'pre' as const },
+        ],
+      })
+    },
+  },
+  {
+    // "Como foi o comportamento dos apanha-bolas (e protocolo multibolas...)" passa a ser TAMBÉM
+    // campo obrigatório (Pós-jogo) da Liga Next Gen, além de continuar Procedimento universal para
+    // as restantes competições — confirmado pelo utilizador, mesmo padrão de dupla aparição já
+    // usado pelo `mvp` ("Receber SMS do MVP" universal + "MVP atribuído" campo da competição):
+    // `resolverCampo` já garante que esta aparição via `camposObrigatorios` nunca herda
+    // `universal: true` do campo base, por isso não precisa de nenhum código novo, só a
+    // referência. Idempotente.
+    id: '2026-08-18-comportamento-apanha-bolas-liga-next-gen',
+    aplicar: async () => {
+      const nextGen = await db.competicoes.get('liga-next-gen')
+      if (!nextGen) return
+      const jaTem = nextGen.camposObrigatorios.some((c) => c.campoRef === 'comportamento-apanha-bolas')
+      if (jaTem) return
+      await db.competicoes.update('liga-next-gen', {
+        camposObrigatorios: [...nextGen.camposObrigatorios, { campoRef: 'comportamento-apanha-bolas', momento: 'pos' as const }],
+      })
+    },
+  },
+  {
+    // Campos obrigatórios da Liga BPI, a partir do documento oficial — "Speaker"/"Sistema de
+    // som"/"Mascote" (Match Day Experience) e "N.º de apanha-bolas"/"Como foi o comportamento dos
+    // apanha-bolas" (Multibolas), mesmo padrão já aplicado à Liga 3 Placard/Liga Next Gen. Mais um
+    // campo novo na biblioteca, `var-problemas-operacao` (`sim-nao-com-texto`, condicionado a "Jogo
+    // com VAR" = sim — "Houve problemas de operação? [Sim/Não — se sim, descrever]", sem
+    // correspondência com nenhum campo existente). Idempotente.
+    id: '2026-08-18-liga-bpi-campos',
+    aplicar: async () => {
+      const bpi = await db.competicoes.get('liga-bpi')
+      if (!bpi) return
+      const jaTem = bpi.camposObrigatorios.some((c) => c.campoRef === 'speaker')
+      if (jaTem) return
+      await db.competicoes.update('liga-bpi', {
+        camposObrigatorios: [
+          ...bpi.camposObrigatorios,
+          { campoRef: 'speaker', momento: 'pre' as const, tipo: 'sim-nao' as const },
+          { campoRef: 'sistema-som', momento: 'pre' as const, tipo: 'sim-nao' as const },
+          { campoRef: 'mascote', momento: 'pre' as const, tipo: 'sim-nao' as const },
+          { campoRef: 'apanha-bolas', momento: 'pre' as const },
+          { campoRef: 'comportamento-apanha-bolas', momento: 'pos' as const },
+          { campoRef: 'var-problemas-operacao', momento: 'pos' as const },
+        ],
+      })
+    },
+  },
+  {
+    // Liga Placard (Futsal), a partir do documento oficial (pontos 1-3 — "Danos" e "Outros
+    // comentários" ficam de fora, mesmo critério das outras competições). "Match Day Experience"
+    // já estava coberto (`speaker`/`sistema-som`/`mascote`). Duas decisões confirmadas pelo
+    // utilizador:
+    // - "Ações" (ativação pré-jogo/intervalo): `acoes-promocionais` (lista simples, sem momento)
+    //   sai, substituída por `acoes-clube`+`acoes-fpf` (com momento, mesmo tratamento das outras
+    //   competições) — `acoes-promocionais` fica órfã (só era usada aqui), eliminada da biblioteca.
+    // - "Convites" (zona reservada a convites — se sim, qual a instituição): não duplica o
+    //   conceito de `zona-reservada-bilhetes` (só usado aqui) — o próprio campo é reaproveitado,
+    //   `tipo` muda de `sim-nao` para `sim-nao-com-texto` e a etiqueta passa a "Zona reservada a
+    //   convites". Não toca em `db.valoresCampos` já gravados (mesmo padrão do ponto
+    //   `2026-08-09-tipo-campos-motivo-anexos`) — um `true`/`false` antigo não é conversível de
+    //   forma significativa para `{estado, texto}`, o campo simplesmente volta a aparecer por
+    //   responder, nunca rebenta.
+    id: '2026-08-18-liga-placard-futsal-campos',
+    aplicar: async () => {
+      const zonaConvites = await db.campos.get('zona-reservada-bilhetes')
+      if (zonaConvites && zonaConvites.tipo !== 'sim-nao-com-texto') {
+        await db.campos.update('zona-reservada-bilhetes', { etiqueta: 'Zona reservada a convites', tipo: 'sim-nao-com-texto' })
+      }
+
+      const futsal = await db.competicoes.get('liga-placard-futsal')
+      if (futsal) {
+        const jaMigrado = futsal.camposObrigatorios.some((c) => c.campoRef === 'acoes-clube')
+        if (!jaMigrado) {
+          const semAcoesPromocionais = futsal.camposObrigatorios.filter((c) => c.campoRef !== 'acoes-promocionais')
+          const comZonaAtualizada = semAcoesPromocionais.map((c) =>
+            c.campoRef === 'zona-reservada-bilhetes' ? { campoRef: c.campoRef, momento: c.momento, descricao: 'Qual a instituição?' } : c,
+          )
+          await db.competicoes.update('liga-placard-futsal', {
+            camposObrigatorios: [
+              ...comZonaAtualizada,
+              { campoRef: 'acoes-clube', momento: 'pre' as const, confirmacaoPos: true },
+              { campoRef: 'acoes-fpf', momento: 'pre' as const, confirmacaoPos: true },
+            ],
+          })
+        }
+      }
+
+      await db.campos.delete('acoes-promocionais')
+    },
+  },
+  {
+    // Reescrita do texto do bullet "Relembrar o lema 'Elevamos o Futebol'" nos três guiões — pedido
+    // explícito do utilizador, com o texto novo já escrito por ele (negrito em "Respeito, ética,
+    // valores e integridade" e em "Profissionalismo e fairplay", via `**...**`, novo suporte de
+    // `TextoComEnfase.tsx`). Edição de conteúdo já existente — só `db.guioes` (o molde), nunca
+    // `db.jogos`, mesma regra de sempre ("editar o guião original nunca altera jogos passados").
+    // Só troca se a descrição ainda for exatamente a antiga (regra 7 do `CLAUDE.md` — nunca
+    // sobrescrever uma edição já feita pelo utilizador em Configuração).
+    id: '2026-08-19-lema-elevamos-futebol-negrito',
+    aplicar: async () => {
+      const descricaoAntiga =
+        'Objetivo: promover respeito e reforçar os valores de ética e integridade. Todos da organização temos um papel fundamental. Apelo: ao compromisso e fairplay no cumprimento das vossas funções para valorizarmos Futebol, Futsal e Futebol Praia'
+      const descricaoNova = 'Como podemos elevar o futebol? **Respeito, ética, valores e integridade**.\nApelo: **Profissionalismo e fairplay** no cumprimento das funções'
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        const bullet = guiao.slides.flatMap((s) => s.bullets).find((b) => b.texto === 'Relembrar o lema "Elevamos o Futebol"')
+        if (!bullet || bullet.descricao !== descricaoAntiga) continue
+        bullet.descricao = descricaoNova
+        await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Automação do bloco "Informações Gerais" do BOJ (pedido do utilizador). Duas alterações:
+    // (1) "Ligação à Internet — Sala de Delegado" ganha o terceiro estado "Não utilizado", tal como
+    // "Ecrã Gigante" já tinha (`sim-nao` → `sim-nao-naoutilizado`) — os dois tipos guardam o valor
+    // de formas incompatíveis (`sim-nao`: `boolean`; `sim-nao-naoutilizado`: `'sim'|'nao'|'nao-
+    // utilizado'`), por isso os `db.valoresCampos` já gravados no formato antigo são convertidos
+    // (`true`→`'sim'`, `false`→`'nao'`) — mapeamento direto e sem perda, ao contrário do ponto
+    // `2026-08-18-liga-placard-futsal-campos` (zona-reservada-bilhetes), onde não havia
+    // correspondência 1:1 possível. (2) Ordem de `camposReferenciados` de "Informações Gerais"
+    // ajustada para a ordem pedida (Transmissão antes de Ecrã Gigante) — só troca se ainda for
+    // exatamente a ordem antiga (regra 7 do `CLAUDE.md`, nunca sobrescrever uma edição já feita em
+    // Configuração).
+    id: '2026-08-20-internet-nao-utilizado',
+    aplicar: async () => {
+      const internet = await db.campos.get('internet')
+      if (internet && internet.tipo !== 'sim-nao-naoutilizado') {
+        await db.campos.update('internet', { tipo: 'sim-nao-naoutilizado' })
+      }
+
+      const valores = (await db.valoresCampos.toArray()).filter((v) => v.campoId === 'internet')
+      for (const v of valores) {
+        if (typeof v.valor !== 'boolean') continue
+        await db.valoresCampos.update(v.id, { valor: v.valor ? 'sim' : 'nao' })
+      }
+
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (config) {
+        const dados = config.dadosFicheiro as { seccoes: { id: string; camposReferenciados?: string[] }[] }
+        const secao = dados.seccoes.find((s) => s.id === 'informacoes-gerais')
+        const ordemAntiga = ['assistencia', 'receita-bruta', 'lotacao-esgotada', 'ecra-gigante', 'transmissao', 'internet']
+        if (secao && JSON.stringify(secao.camposReferenciados) === JSON.stringify(ordemAntiga)) {
+          secao.camposReferenciados = ['assistencia', 'receita-bruta', 'lotacao-esgotada', 'transmissao', 'ecra-gigante', 'internet']
+          await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+        }
+      }
+    },
+  },
+  {
+    // "Informações Gerais" do BOJ: Assistência passa a dois bullets separados — "Assistência" (só o
+    // total) e "Assistência de Adeptos Visitantes" (pedido do utilizador: "são mesmo 2 campos
+    // separados, apenas para o BOJ" — o `Campo` `assistencia` em si mantém-se um só, só a referência
+    // dentro da secção do BOJ passa a apontar para os dois sub-valores separadamente, via
+    // `ReferenciaPlaceholder` com `subCampo`, ver `domain/boletim.ts`/`geracaoBoj.ts`). Substitui a
+    // entrada simples `'assistencia'` (onde quer que esteja no array — independente de já ter
+    // passado ou não pela reordenação do ponto `2026-08-20-internet-nao-utilizado`) pelas duas
+    // entradas compostas, na mesma posição — idempotente (nada a fazer se já não houver nenhuma
+    // entrada simples `'assistencia'`).
+    id: '2026-08-20-assistencia-dois-bullets',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: { id: string; camposReferenciados?: (string | { campoId: string; subCampo?: string; etiqueta?: string })[] }[]
+      }
+      const secao = dados.seccoes.find((s) => s.id === 'informacoes-gerais')
+      const indice = secao?.camposReferenciados?.findIndex((r) => r === 'assistencia') ?? -1
+      if (!secao || indice === -1) return
+
+      secao.camposReferenciados!.splice(
+        indice,
+        1,
+        { campoId: 'assistencia', subCampo: 'total', etiqueta: 'Assistência' },
+        { campoId: 'assistencia', subCampo: 'visitantes', etiqueta: 'Assistência de Adeptos Visitantes' },
+      )
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Automação do bloco "Condições do Relvado/Piso" do BOJ (pedido do utilizador, especificação
+    // campo a campo). Duas alterações a `alimentadoPor`/`camposReferenciados` desta secção:
+    // (1) a verificação da superfície de jogo (relvado/pavimento/areia) e "Zona de aquecimento
+    // demarcada" passam a `sempreMostrar: true` — antes só apareciam quando havia anomalia, agora
+    // aparecem sempre (OK ou Anomalia), "se eu repetir informações, filtra" já é garantido pelo
+    // mecanismo de `idsVerificacaoReclamados` existente (nunca duplica com `verificacoesRestantes`).
+    // (2) `camposReferenciados` novo neste tipo de secção (`domain/boletim.ts`) traz Relvado Nível 1
+    // (só futebol — nunca respondido nos outros desportos), Piso limpo e Piso FPF/Linha LED (só
+    // futsal), Rega/Rega com descrição (futebol e futebol de praia, campos diferentes com a mesma
+    // etiqueta "Rega") — todos "só se respondidos", nunca por-desporto no código (regra 4 do
+    // `CLAUDE.md`). "Redes das balizas" muda de posição (era `verificacoesRestantes` em "Condições
+    // do Estádio/Pavilhão", passa a `verificacoesPorItens` aqui, sempre só se anomalia) — pedido
+    // explícito do utilizador ("em segundo... redes das balizas").
+    id: '2026-08-20-condicoes-relvado-automatico',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          alimentadoPor?: { tipo: string; papel?: string; itens?: string[]; sempreMostrar?: boolean }[]
+          camposReferenciados?: (string | { campoId: string; subCampo?: string; etiqueta?: string })[]
+        }[]
+      }
+      const secao = dados.seccoes.find((s) => s.id === 'condicoes-relvado')
+      const antigo = ['verificacaoPorPapel', 'pontosValidar', 'registosBoj']
+      const jaMigrado = !secao?.alimentadoPor || JSON.stringify(secao.alimentadoPor.map((o) => o.tipo)) !== JSON.stringify(antigo)
+      if (!secao || jaMigrado) return
+
+      secao.alimentadoPor = [
+        { tipo: 'verificacaoPorPapel', papel: 'superficie-jogo', sempreMostrar: true },
+        { tipo: 'verificacoesPorItens', itens: ['zona-aquecimento'], sempreMostrar: true },
+        { tipo: 'camposReferenciados' },
+        { tipo: 'verificacoesPorItens', itens: ['redes-balizas'] },
+        { tipo: 'pontosValidar' },
+        { tipo: 'registosBoj' },
+      ]
+      secao.camposReferenciados = ['relvado-nivel-1', 'limpeza-piso', 'estado-piso-fpf', 'rega', 'rega-sim-nao']
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Automação do bloco "Condições do Estádio/Pavilhão" do BOJ (pedido do utilizador). Todos os
+    // itens de verificação que o utilizador listou (zona de estacionamento, lugar do observador,
+    // sala do delegado/observador, balneários, sala de controlo antidoping, posto médico,
+    // desfibrilhador, bancos, cabine do 4.º árbitro, ruído visual, placa de substituição, portões de
+    // emergência) já entravam automaticamente por `verificacoesRestantes` (só se anomalia, "tudo o
+    // que não foi reclamado por outra secção mais específica") — nada a mudar aí, incluindo os que só
+    // existem no catálogo de alguns desportos (placa de substituição só em futebol; os restantes em
+    // todos), que já ficam de fora sozinhos quando o desporto não os tem. A única adição real é
+    // "Iluminação" (`Campo` `iluminacao`, `sim-nao-com-texto`) — nunca antes referenciado no BOJ —
+    // via `camposReferenciados` (mesmo mecanismo do ponto `2026-08-20-condicoes-relvado-automatico`),
+    // com `apenasSeSim: true` (novo em `ReferenciaCampoBoj`, `domain/boletim.ts`): só entra linha
+    // quando a resposta foi "Sim" — pedido do utilizador ("se foi ligada (sim) e com descrição"),
+    // "Não" não é facto a reportar.
+    id: '2026-08-20-condicoes-estadio-iluminacao',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          alimentadoPor?: { tipo: string }[]
+          camposReferenciados?: (string | { campoId: string; subCampo?: string; etiqueta?: string; apenasSeSim?: boolean })[]
+        }[]
+      }
+      const secao = dados.seccoes.find((s) => s.id === 'condicoes-estadio')
+      const antigo = ['verificacoesRestantes', 'pontosValidar', 'registosBoj']
+      const jaMigrado = !secao?.alimentadoPor || JSON.stringify(secao.alimentadoPor.map((o) => o.tipo)) !== JSON.stringify(antigo)
+      if (!secao || jaMigrado) return
+
+      secao.alimentadoPor = [{ tipo: 'verificacoesRestantes' }, { tipo: 'camposReferenciados' }, { tipo: 'pontosValidar' }, { tipo: 'registosBoj' }]
+      secao.camposReferenciados = [{ campoId: 'iluminacao', apenasSeSim: true }]
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // "Preparação do jogo — Equipa Visitada": acrescenta a condição "Protocolo multibolas" (pedido
+    // do utilizador) — "N.º de apanha-bolas" e "Como foi o comportamento dos apanha-bolas" já
+    // estavam corretos (mostram-se sempre, com ou sem problemas — `sim-nao-com-numero`/
+    // `correu-com-texto` já não filtram por bom/mau resultado), só faltava mesmo a condição, nunca
+    // antes referenciada nesta secção. Só existe (`CondicaoJogo`) em jogos de futebol — o guião de
+    // futsal/futebol de praia nunca a pergunta — por isso "apenas no futebol" já é garantido pela
+    // regra "só entra o que foi respondido", sem nenhum `if` de desporto no código.
+    id: '2026-08-20-preparacao-jogo-protocolo-multibolas',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          tipo: string
+          subseccoes?: { id: string; condicoesReferenciadas?: { condicaoId: string; etiqueta: string }[] }[]
+        }[]
+      }
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const secao = organizacao?.subseccoes?.find((s) => s.id === 'preparacao-jogo')
+      if (!secao || secao.condicoesReferenciadas?.some((c) => c.condicaoId === 'protocolo-multibolas')) return
+
+      secao.condicoesReferenciadas = [{ condicaoId: 'protocolo-multibolas', etiqueta: 'Protocolo multibolas' }, ...(secao.condicoesReferenciadas ?? [])]
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // "Portiredes presentes e bem colocados" ganha `competicoes: ['liga-3-placard']` (pedido do
+    // utilizador — "só na competição liga 3"), mesmo padrão de `peanha`/`bandeirolas-competicao`
+    // (ponto `2026-08-07-peanha-bandeirolas`), que já tinham essa restrição. Sem isto, o item
+    // continuava a aparecer no checklist de Pré-jogo (e por isso, potencialmente, no BOJ) de
+    // qualquer competição de futebol com transmissão televisiva, não só a Liga 3 Placard.
+    id: '2026-08-20-porta-redes-so-liga-3',
+    aplicar: async () => {
+      const futebol = await db.desportos.get('futebol')
+      if (!futebol) return
+      const item = futebol.catalogoVerificacoes.find((i) => i.id === 'porta-redes')
+      if (!item || item.competicoes) return
+      const catalogoAtualizado = futebol.catalogoVerificacoes.map((i) => (i.id === 'porta-redes' ? { ...i, competicoes: ['liga-3-placard'] } : i))
+      await db.desportos.update('futebol', { catalogoVerificacoes: catalogoAtualizado })
+    },
+  },
+  {
+    // Mais automação de "Preparação do jogo — Equipa Visitada" (pedido do utilizador): existência de
+    // peanha/bandeirolas da competição/portirredes (verificações, só se anomalia — já só existem no
+    // catálogo de futebol e, peanha/bandeirolas, só na Liga 3 Placard) e "Pedir troféu" (campo,
+    // `entregue-com-texto`), este só quando NÃO foi entregue (`apenasSeNao`, novo em
+    // `ReferenciaCampoBoj`) e só nas competições Liga 3 Placard/Liga BPI (`competicoes`, novo
+    // também) — universal e condicionado só pelo MVP, por isso precisa mesmo da restrição explícita
+    // de competição aqui, ao contrário dos outros campos desta secção. `verificacoesReferenciadas`
+    // é novo em `SeccaoTextoLivre` (`domain/boletim.ts`) — antes só secções `agregada` podiam
+    // referenciar verificações.
+    id: '2026-08-20-preparacao-jogo-peanha-bandeirolas-trofeu',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          subseccoes?: {
+            id: string
+            camposReferenciados?: (string | { campoId: string; apenasSeNao?: boolean; competicoes?: string[] })[]
+            verificacoesReferenciadas?: string[]
+          }[]
+        }[]
+      }
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const secao = organizacao?.subseccoes?.find((s) => s.id === 'preparacao-jogo')
+      if (!secao || secao.verificacoesReferenciadas) return
+
+      secao.camposReferenciados = [
+        ...(secao.camposReferenciados ?? []),
+        { campoId: 'pedir-trofeu', apenasSeNao: true, competicoes: ['liga-3-placard', 'liga-bpi'] },
+      ]
+      secao.verificacoesReferenciadas = ['peanha', 'bandeirolas-competicao', 'porta-redes']
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Correção pedida pelo utilizador: "Ações promocionais do clube — final" (futsal/futebol de
+    // praia) tinha a etiqueta errada desde que o campo foi criado — a segunda captura de ações do
+    // clube é sempre AO INTERVALO, nunca depois do jogo ("deve ter sido um erro ao criar os
+    // campos"). Só a etiqueta muda — o id (`acoes-clube-final`) e os dados já gravados mantêm-se tal
+    // e qual, nada a migrar em `db.valoresCampos`.
+    id: '2026-08-20-acoes-clube-final-etiqueta-intervalo',
+    aplicar: async () => {
+      const campo = await db.campos.get('acoes-clube-final')
+      if (!campo || campo.etiqueta !== 'Ações promocionais do clube — final') return
+      await db.campos.update('acoes-clube-final', { etiqueta: 'Ações promocionais do clube — ao intervalo' })
+    },
+  },
+  {
+    // Automação do bloco "Organização da imprensa — Equipa Visitada" (pedido do utilizador) —
+    // sempre visíveis, com ou sem problemas: existência de ações promocionais (condição), Ações do
+    // clube (futebol: `acoes-clube`, já com momento antes/intervalo por entrada; futsal/futebol de
+    // praia: `acoes-clube-antes`/`acoes-clube-final`, dois campos separados) e Ações da FPF
+    // (`acoes-fpf`, partilhado pelos três desportos) — cada um só aparece se respondido, nunca por
+    // `if` de desporto (regra 4 do `CLAUDE.md`): um jogo de futebol nunca responde
+    // `acoes-clube-antes`/`acoes-clube-final`, e vice-versa.
+    id: '2026-08-20-organizacao-imprensa-acoes',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          subseccoes?: {
+            id: string
+            condicoesReferenciadas?: { condicaoId: string; etiqueta: string }[]
+            camposReferenciados?: string[]
+          }[]
+        }[]
+      }
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const secao = organizacao?.subseccoes?.find((s) => s.id === 'organizacao-imprensa')
+      if (!secao || secao.camposReferenciados?.includes('acoes-fpf')) return
+
+      secao.condicoesReferenciadas = [
+        ...(secao.condicoesReferenciadas ?? []),
+        { condicaoId: 'acoes-promocionais', etiqueta: 'Existência de ações promocionais' },
+      ]
+      secao.camposReferenciados = [...(secao.camposReferenciados ?? []), 'acoes-clube', 'acoes-clube-antes', 'acoes-clube-final', 'acoes-fpf']
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Mais campos em "Organização da imprensa — Equipa Visitada" (pedido do utilizador), desta vez
+    // só se anomalia: existência de backdrop da flash interview (só existe como `Verificacao`
+    // quando a condição "Media" é sim — "apenas se existir media e flash interview" já garantido
+    // sem `if` de desporto nenhum) e fotógrafos/repórteres/operadores de TV credenciados e com
+    // coletes. Ambas movidas do catch-all `verificacoesRestantes` de "Condições do Estádio/Pavilhão"
+    // para aqui — excluídas de lá automaticamente por `idsVerificacaoReclamados`, nunca duplicadas.
+    id: '2026-08-20-organizacao-imprensa-backdrop-fotografos',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: { id: string; subseccoes?: { id: string; verificacoesReferenciadas?: string[] }[] }[]
+      }
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const secao = organizacao?.subseccoes?.find((s) => s.id === 'organizacao-imprensa')
+      if (!secao || secao.verificacoesReferenciadas) return
+
+      secao.verificacoesReferenciadas = ['backdrop-flash', 'fotografos-reporteres-tv']
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // "Presença de marcas concorrentes com as marcas dos patrocinadores" (pedido do utilizador):
+    // os 4 itens (túnel, bancos de suplentes, 1.ª/2.ª linha de bancadas) passam a `sempreMostrar:
+    // true` — antes só apareciam quando havia anomalia. Novo `rotuloOk` (`domain/boletim.ts`,
+    // `geracaoBoj.ts`) porque, ao contrário da superfície de jogo (ponto `2026-08-20-condicoes-
+    // relvado-automatico`, onde "OK" é "Excelente"), aqui é uma verificação de presença/ausência —
+    // "Não" quando não há marcas concorrentes, nunca "Excelente".
+    id: '2026-08-21-marcas-concorrentes-sempre',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          subseccoes?: { id: string; alimentadoPor?: { tipo: string; itens?: string[]; sempreMostrar?: boolean; rotuloOk?: string }[] }[]
+        }[]
+      }
+      const organizacaoComercial = dados.seccoes.find((s) => s.id === 'organizacao-comercial')
+      const secao = organizacaoComercial?.subseccoes?.find((s) => s.id === 'marcas-concorrentes')
+      const origem = secao?.alimentadoPor?.find((o) => o.tipo === 'verificacoesPorItens')
+      if (!origem || origem.sempreMostrar) return
+
+      origem.sempreMostrar = true
+      origem.rotuloOk = 'Não'
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // "Publicidade das competições" (1.ª linha, flash, conferência de imprensa, zona mista) — pedido
+    // do utilizador: aparece sempre, "Sim" quando OK (ao contrário de "Marcas concorrentes", aqui
+    // "OK" é presença correta da publicidade, não ausência — `rotuloOk: 'Sim'`). Também: se alguma
+    // vez existir uma nota associada a uma verificação "OK" (hoje o checklist só permite nota em
+    // anomalia, mas o motor já suporta), essa nota substitui "Sim"/"Não" — `linhaVerificacao`
+    // generalizada (`geracaoBoj.ts`) para todas as secções com `sempreMostrar`, não só esta.
+    id: '2026-08-21-publicidade-competicoes-sempre',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          subseccoes?: { id: string; alimentadoPor?: { tipo: string; itens?: string[]; sempreMostrar?: boolean; rotuloOk?: string }[] }[]
+        }[]
+      }
+      const organizacaoComercial = dados.seccoes.find((s) => s.id === 'organizacao-comercial')
+      const secao = organizacaoComercial?.subseccoes?.find((s) => s.id === 'publicidade-competicoes')
+      const origem = secao?.alimentadoPor?.find((o) => o.tipo === 'verificacoesPorItens')
+      if (!origem || origem.sempreMostrar) return
+
+      origem.sempreMostrar = true
+      origem.rotuloOk = 'Sim'
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Template numerado oficial "BOJ PADRÃO – INFORMAÇÃO A INCLUIR" da Liga 3 Placard para "Outros
+    // comentários" — pedido do utilizador, a partir de 2 fotos do documento oficial da FPF: 8
+    // cabeçalhos fixos (Presenças, MVP, Ranking Puro Futebol, Segurança, Ações, Match Day Experience,
+    // Danos, Outros comentários), nunca mais bullet points de topo além destes — só sub-linhas X.Y
+    // dentro de "Danos"/"Outros comentários" (`ItemNumeradoBoj.aceitaExtras`, `domain/boletim.ts`).
+    // Substitui por inteiro `blocos`/`informacoesAdicionais` para esta competição
+    // (`gerarOutrosComentarios`, `domain/geracaoBoj.ts`). Também aponta `diretor-imprensa`/
+    // `acoes-clube`, já referenciados em "Organização da imprensa", para "Ver Outros comentários"
+    // nesta competição — mesma informação, sem duplicar (pedido do utilizador: "dá-se primazia aos
+    // campos da competição... para não repetir, aponta sempre dos outros blocos para este").
+    id: '2026-08-21-outros-comentarios-numerado-liga-3',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: { id: string; subseccoes?: { id: string; camposReferenciados?: unknown[] }[] }[]
+        outrosComentarios: { templateNumerado?: unknown[] }
+      }
+      if (dados.outrosComentarios.templateNumerado) return
+
+      dados.outrosComentarios.templateNumerado = (bojSeed as unknown as typeof dados).outrosComentarios.templateNumerado
+
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const organizacaoImprensa = organizacao?.subseccoes?.find((s) => s.id === 'organizacao-imprensa')
+      if (organizacaoImprensa?.camposReferenciados) {
+        organizacaoImprensa.camposReferenciados = organizacaoImprensa.camposReferenciados.map((ref) => {
+          if (ref === 'diretor-imprensa') return { campoId: 'diretor-imprensa', verEm: { competicoes: ['liga-3-placard'], bloco: 'Outros comentários' } }
+          if (ref === 'acoes-clube') return { campoId: 'acoes-clube', verEm: { competicoes: ['liga-3-placard'], bloco: 'Outros comentários' } }
+          return ref
+        })
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Template numerado oficial "BOJ PADRÃO – INFORMAÇÃO A INCLUIR" da Liga BPI para "Outros
+    // comentários" — pedido do utilizador, a partir de 2 fotos do documento oficial da FPF: mesma
+    // ideia da Liga 3 (ponto anterior), mas com "VAR" e "Multibolas" em vez de "Ranking Puro Futebol"
+    // e "Segurança" (que só existem no template da Liga 3). Estende o `verEm` de `diretor-imprensa`/
+    // `acoes-clube` (já apontado para "Outros comentários" na Liga 3) para também cobrir a Liga BPI, e
+    // acrescenta `verEm` a `protocolo-multibolas` (condição, "Preparação do jogo")/`apanha-bolas`
+    // (campo, idem) — repetidos no item "Multibolas" do template, mesma regra de deduplicação.
+    id: '2026-08-21-outros-comentarios-numerado-liga-bpi',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          subseccoes?: {
+            id: string
+            camposReferenciados?: (string | { campoId: string; verEm?: { competicoes: string[] } })[]
+            condicoesReferenciadas?: { condicaoId: string; etiqueta: string; verEm?: { competicoes: string[] } }[]
+          }[]
+        }[]
+        outrosComentarios: { templateNumerado?: { competicoes: string[] }[] }
+      }
+      if (dados.outrosComentarios.templateNumerado?.some((t) => t.competicoes.includes('liga-bpi'))) return
+
+      const templateLigaBpi = (bojSeed as unknown as typeof dados).outrosComentarios.templateNumerado?.find((t) =>
+        t.competicoes.includes('liga-bpi'),
+      )
+      if (templateLigaBpi) dados.outrosComentarios.templateNumerado = [...(dados.outrosComentarios.templateNumerado ?? []), templateLigaBpi]
+
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const preparacaoJogo = organizacao?.subseccoes?.find((s) => s.id === 'preparacao-jogo')
+      const organizacaoImprensa = organizacao?.subseccoes?.find((s) => s.id === 'organizacao-imprensa')
+
+      if (organizacaoImprensa?.camposReferenciados) {
+        organizacaoImprensa.camposReferenciados = organizacaoImprensa.camposReferenciados.map((ref) => {
+          if (typeof ref !== 'string' && (ref.campoId === 'diretor-imprensa' || ref.campoId === 'acoes-clube') && ref.verEm) {
+            if (!ref.verEm.competicoes.includes('liga-bpi')) ref.verEm.competicoes.push('liga-bpi')
+          }
+          return ref
+        })
+      }
+
+      if (preparacaoJogo) {
+        if (preparacaoJogo.condicoesReferenciadas) {
+          preparacaoJogo.condicoesReferenciadas = preparacaoJogo.condicoesReferenciadas.map((ref) =>
+            ref.condicaoId === 'protocolo-multibolas' && !ref.verEm
+              ? { ...ref, verEm: { competicoes: ['liga-bpi'], bloco: 'Outros comentários' } }
+              : ref,
+          )
+        }
+        if (preparacaoJogo.camposReferenciados) {
+          preparacaoJogo.camposReferenciados = preparacaoJogo.camposReferenciados.map((ref) =>
+            ref === 'apanha-bolas' ? { campoId: 'apanha-bolas', verEm: { competicoes: ['liga-bpi'], bloco: 'Outros comentários' } } : ref,
+          )
+        }
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Template numerado oficial "BOJ PADRÃO – INFORMAÇÃO A INCLUIR" da Liga Next Gen para "Outros
+    // comentários" — pedido do utilizador, a partir de uma foto do documento oficial da FPF: só 5
+    // cabeçalhos (bem mais curto que Liga 3/BPI) — Relvado, Segurança, Multibolas, Danos, Outros
+    // comentários. "Relvado" é a novidade: primeira vez que um item do template numerado usa uma
+    // verificação (não campo/condição) — reaproveita a mesma verificação "Relvado e marcações"
+    // (papel `superficie-jogo`) já usada em "Condições do Relvado/Piso", generalizando `verEm` (até
+    // agora só em `ReferenciaCampoBoj`/`ReferenciaCondicaoBoj`) também a
+    // `OrigemAgregadaBoj.verificacaoPorPapel`/`ItemNumeradoBoj.verificacaoPorPapel`. "Segurança"/
+    // "Multibolas" reaproveitam exatamente os mesmos campos da Liga BPI (`num-ards`/
+    // `protocolo-multibolas`/`apanha-bolas`) — o `verEm` desses dois últimos, já existente para a
+    // Liga BPI, estende-se também à Liga Next Gen.
+    id: '2026-08-21-outros-comentarios-numerado-liga-next-gen',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          alimentadoPor?: { tipo: string; papel?: string; verEm?: { competicoes: string[]; bloco: string } }[]
+          subseccoes?: {
+            id: string
+            camposReferenciados?: (string | { campoId: string; verEm?: { competicoes: string[]; bloco: string } })[]
+            condicoesReferenciadas?: { condicaoId: string; etiqueta: string; verEm?: { competicoes: string[]; bloco: string } }[]
+          }[]
+        }[]
+        outrosComentarios: { templateNumerado?: { competicoes: string[] }[] }
+      }
+      if (dados.outrosComentarios.templateNumerado?.some((t) => t.competicoes.includes('liga-next-gen'))) return
+
+      const templateLigaNextGen = (bojSeed as unknown as typeof dados).outrosComentarios.templateNumerado?.find((t) =>
+        t.competicoes.includes('liga-next-gen'),
+      )
+      if (templateLigaNextGen) dados.outrosComentarios.templateNumerado = [...(dados.outrosComentarios.templateNumerado ?? []), templateLigaNextGen]
+
+      const condicoesRelvado = dados.seccoes.find((s) => s.id === 'condicoes-relvado')
+      const origemSuperficie = condicoesRelvado?.alimentadoPor?.find((o) => o.tipo === 'verificacaoPorPapel' && o.papel === 'superficie-jogo')
+      if (origemSuperficie && !origemSuperficie.verEm) origemSuperficie.verEm = { competicoes: ['liga-next-gen'], bloco: 'Outros comentários' }
+
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const preparacaoJogo = organizacao?.subseccoes?.find((s) => s.id === 'preparacao-jogo')
+      if (preparacaoJogo) {
+        if (preparacaoJogo.condicoesReferenciadas) {
+          preparacaoJogo.condicoesReferenciadas = preparacaoJogo.condicoesReferenciadas.map((ref) => {
+            if (ref.condicaoId === 'protocolo-multibolas') {
+              if (!ref.verEm) ref.verEm = { competicoes: ['liga-next-gen'], bloco: 'Outros comentários' }
+              else if (!ref.verEm.competicoes.includes('liga-next-gen')) ref.verEm.competicoes.push('liga-next-gen')
+            }
+            return ref
+          })
+        }
+        if (preparacaoJogo.camposReferenciados) {
+          preparacaoJogo.camposReferenciados = preparacaoJogo.camposReferenciados.map((ref) => {
+            if (typeof ref === 'string' && ref === 'apanha-bolas') {
+              return { campoId: 'apanha-bolas', verEm: { competicoes: ['liga-next-gen'], bloco: 'Outros comentários' } }
+            }
+            if (typeof ref !== 'string' && ref.campoId === 'apanha-bolas' && ref.verEm && !ref.verEm.competicoes.includes('liga-next-gen')) {
+              ref.verEm.competicoes.push('liga-next-gen')
+            }
+            return ref
+          })
+        }
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Template numerado oficial "BOJ PADRÃO – INFORMAÇÃO A INCLUIR" da Liga Placard (Futsal) para
+    // "Outros comentários" — pedido do utilizador, a partir de 2 fotos do documento oficial da FPF:
+    // 5 cabeçalhos — Ações, Convites, Match Day Experience, Danos, Outros comentários. "Ações" e
+    // "Match Day Experience" reaproveitam os mesmos campos já usados nas outras competições, mas com
+    // os campos de futsal ("Ações do clube — antes"/"— ao intervalo", 2 campos separados,
+    // `acoes-clube-antes`/`acoes-clube-final`, não o `acoes-clube` único do futebol). "Convites" é um
+    // cabeçalho novo — mapeado para `zona-reservada-bilhetes` (`sim-nao-com-texto`, já existente,
+    // "Zona reservada a convites"/"Qual a instituição"). Estende o `verEm` de `acoes-clube-antes`/
+    // `acoes-clube-final` (já referenciados em "Organização da imprensa", sem `verEm` ainda) para
+    // apontar "Ver Outros comentários" só na Liga Placard (Futsal).
+    id: '2026-08-21-outros-comentarios-numerado-liga-placard-futsal',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          subseccoes?: {
+            id: string
+            camposReferenciados?: (string | { campoId: string; verEm?: { competicoes: string[]; bloco: string } })[]
+          }[]
+        }[]
+        outrosComentarios: { templateNumerado?: { competicoes: string[] }[] }
+      }
+      if (dados.outrosComentarios.templateNumerado?.some((t) => t.competicoes.includes('liga-placard-futsal'))) return
+
+      const templateLigaPlacardFutsal = (bojSeed as unknown as typeof dados).outrosComentarios.templateNumerado?.find((t) =>
+        t.competicoes.includes('liga-placard-futsal'),
+      )
+      if (templateLigaPlacardFutsal) {
+        dados.outrosComentarios.templateNumerado = [...(dados.outrosComentarios.templateNumerado ?? []), templateLigaPlacardFutsal]
+      }
+
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const organizacaoImprensa = organizacao?.subseccoes?.find((s) => s.id === 'organizacao-imprensa')
+      if (organizacaoImprensa?.camposReferenciados) {
+        organizacaoImprensa.camposReferenciados = organizacaoImprensa.camposReferenciados.map((ref) => {
+          if (typeof ref === 'string' && (ref === 'acoes-clube-antes' || ref === 'acoes-clube-final')) {
+            return { campoId: ref, verEm: { competicoes: ['liga-placard-futsal'], bloco: 'Outros comentários' } }
+          }
+          if (
+            typeof ref !== 'string' &&
+            (ref.campoId === 'acoes-clube-antes' || ref.campoId === 'acoes-clube-final') &&
+            ref.verEm &&
+            !ref.verEm.competicoes.includes('liga-placard-futsal')
+          ) {
+            ref.verEm.competicoes.push('liga-placard-futsal')
+          }
+          return ref
+        })
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Template numerado da Liga Feminina Placard (futsal) para "Outros comentários" — pedido do
+    // utilizador, descrito de viva voz (sem foto do documento oficial desta vez): só 3 cabeçalhos,
+    // o mais curto de todos até agora — "Ambulância" (`presenca-ambulancia`, `sim-nao`, já
+    // existente, nunca antes referenciado em nenhuma secção do BOJ, por isso sem `verEm` nenhum a
+    // acrescentar), Danos, Outros comentários.
+    id: '2026-08-21-outros-comentarios-numerado-liga-feminina-placard',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as { outrosComentarios: { templateNumerado?: { competicoes: string[] }[] } }
+      if (dados.outrosComentarios.templateNumerado?.some((t) => t.competicoes.includes('liga-feminina-placard'))) return
+
+      const templateLigaFemininaPlacard = (bojSeed as unknown as typeof dados).outrosComentarios.templateNumerado?.find((t) =>
+        t.competicoes.includes('liga-feminina-placard'),
+      )
+      if (templateLigaFemininaPlacard) {
+        dados.outrosComentarios.templateNumerado = [...(dados.outrosComentarios.templateNumerado ?? []), templateLigaFemininaPlacard]
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // "Campos fixos" (não específicos de competição) de "Outros comentários" — pedido do utilizador:
+    // "campos que não são da competição... devem estar sempre... na raiz do bloco quando não há
+    // template/campos da competição, ou no bullet point Outros Comentários quando há template".
+    // Substitui por inteiro o mecanismo antigo já retirado (ponto anterior desta migração):
+    // controlo antidopagem, flash interview, MVP/Ranking Puro Futebol (excluídos — já cobertos pelo
+    // próprio template da Liga 3/BPI), Diretor de Campo, Diretores de Comunicação, Delegados por
+    // equipa, Comandante da Força Policial/efetivos, Responsável da Emergência Médica, N.º de
+    // ARDs/PCSs, Transmissão, Presenças relevantes (nomes) e os temas do Debriefing final. Também
+    // torna universal o `verEm` de "Diretor de Comunicação" em "Organização da imprensa" (antes só
+    // para Liga 3/BPI — agora este campo fixo cobre-o em qualquer competição, nunca duplicado) e
+    // acrescenta `apenasSeSim` à Transmissão em "Informações Gerais" (só aparece quando houve).
+    id: '2026-08-21-campos-fixos-outros-comentarios',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          camposReferenciados?: (string | { campoId: string; apenasSeSim?: boolean; verEm?: { competicoes?: string[]; bloco: string } })[]
+          subseccoes?: { id: string; camposReferenciados?: (string | { campoId: string; verEm?: { competicoes?: string[]; bloco: string } })[] }[]
+        }[]
+        outrosComentarios: { camposFixos?: unknown }
+      }
+      if (dados.outrosComentarios.camposFixos) return
+
+      dados.outrosComentarios.camposFixos = (bojSeed as unknown as typeof dados).outrosComentarios.camposFixos
+
+      const informacoesGerais = dados.seccoes.find((s) => s.id === 'informacoes-gerais')
+      if (informacoesGerais?.camposReferenciados) {
+        informacoesGerais.camposReferenciados = informacoesGerais.camposReferenciados.map((ref) =>
+          ref === 'transmissao' ? { campoId: 'transmissao', apenasSeSim: true } : ref,
+        )
+      }
+
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const organizacaoImprensa = organizacao?.subseccoes?.find((s) => s.id === 'organizacao-imprensa')
+      if (organizacaoImprensa?.camposReferenciados) {
+        organizacaoImprensa.camposReferenciados = organizacaoImprensa.camposReferenciados.map((ref) => {
+          if (typeof ref !== 'string' && ref.campoId === 'diretor-imprensa' && ref.verEm) {
+            return { ...ref, verEm: { bloco: ref.verEm.bloco } }
+          }
+          return ref
+        })
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Mais "campos fixos" de "Outros comentários" — pedido do utilizador: "ficaram por adicionar
+    // alguns campos a este grupo mas que só devem aparecer no caso de anomalia ou algo ter corrido
+    // mal". VAR (futebol)/VR (futsal), Procedimentos de segurança e Venda de bebidas alcoólicas são
+    // VERIFICAÇÕES (não campos) — primeira vez que `camposFixos` referencia verificações
+    // (`CamposFixosOutrosComentariosBoj.verificacoesReferenciadas`, novo), por isso também têm de
+    // ficar excluídas de `verificacoesRestantes` ("Condições do Estádio/Pavilhão") — nunca
+    // duplicadas — a app já faz isso sozinha (`idsVerificacaoReclamados` passou a ler também
+    // `camposFixos.verificacoesReferenciadas`, código, não precisa de migração à parte). Os
+    // restantes são campos com `apenasSeNao`/`apenasSeSim` (só aparecem quando algo correu mal):
+    // Acompanhar media, Acompanhar controlo antidopagem, Controlo da disciplina com a equipa de
+    // arbitragem, Fazer e enviar lineup final, "VAR — Problemas de operação" (excluído na Liga BPI,
+    // que já o tem no próprio template "5. VAR") e Alteração da maquete.
+    id: '2026-08-21-campos-fixos-outros-comentarios-anomalias',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        outrosComentarios: {
+          camposFixos?: {
+            campos?: (string | { campoId: string })[]
+            verificacoesReferenciadas?: string[]
+          }
+        }
+      }
+      const camposFixos = dados.outrosComentarios.camposFixos
+      if (!camposFixos || camposFixos.verificacoesReferenciadas) return
+
+      const camposFixosFrescos = (bojSeed as unknown as typeof dados).outrosComentarios.camposFixos
+      if (!camposFixosFrescos) return
+
+      const idsJaPresentes = new Set((camposFixos.campos ?? []).map((ref) => (typeof ref === 'string' ? ref : ref.campoId)))
+      const novosCampos = (camposFixosFrescos.campos ?? []).filter((ref) => !idsJaPresentes.has(typeof ref === 'string' ? ref : ref.campoId))
+      camposFixos.campos = [...(camposFixos.campos ?? []), ...novosCampos]
+      camposFixos.verificacoesReferenciadas = camposFixosFrescos.verificacoesReferenciadas
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Vários ajustes ao BOJ, pedidos pelo utilizador depois de ver o relatório gerado a sério:
+    // 1) `gestor-seguranca` ganha `ambito: 'por-equipa'` no próprio `Campo` — bug real: o guião já
+    //    grava o valor com `equipa: 'visitada'` (`campoRef: 'gestor-seguranca', ambito: 'por-equipa'`
+    //    nos 3 guiões), mas o `Campo` em si nunca declarava isso, por isso `linhaCampoReferenciado`
+    //    procurava sempre `equipa: undefined` e "Organização de Segurança" saía sempre vazia.
+    // 2) "Rega"/"Rega" (sim-nao) retirados de "Preparação do jogo — Equipa Visitada" — duplicavam
+    //    com "Condições do Relvado/Piso" (única fonte correta). "Local de aquecimento" e "Cor dos
+    //    coletes dos apanha-bolas" retirados por completo — pedido do utilizador, não são para o BOJ.
+    // 3) "Organização de Segurança" ganha N.º de ARDs (`apenasSeSim`) e N.º de elementos da polícia —
+    //    pedido do utilizador, mantidos também nos outros locais onde já apareciam (campos fixos de
+    //    "Outros comentários", e o "N.º de ARDs" no próprio template numerado da Liga 3/Next Gen).
+    // 4) N.º de ARDs/PCSs ganham `apenasSeSim` em TODOS os sítios onde aparecem (campos fixos,
+    //    "Organização de Segurança", "Segurança" da Liga 3/Next Gen) — pedido do utilizador: "N.º de
+    //    PCSs: Não" não vale a pena aparecer, só interessa quando a resposta é sim.
+    id: '2026-08-28-ajustes-preparacao-seguranca-ards',
+    aplicar: async () => {
+      const campoGestorSeguranca = await db.campos.get('gestor-seguranca')
+      if (campoGestorSeguranca && campoGestorSeguranca.ambito !== 'por-equipa') {
+        await db.campos.update('gestor-seguranca', { ambito: 'por-equipa' })
+      }
+
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      type RefCampo = string | { campoId: string; apenasSeSim?: boolean; [chave: string]: unknown }
+      const dados = config.dadosFicheiro as {
+        seccoes: {
+          id: string
+          camposReferenciados?: RefCampo[]
+          subseccoes?: { id: string; camposReferenciados?: RefCampo[] }[]
+        }[]
+        outrosComentarios: {
+          camposFixos?: { campos?: RefCampo[] }
+          templateNumerado?: { itens: { id: string; campos?: RefCampo[] }[] }[]
+        }
+      }
+
+      const organizacao = dados.seccoes.find((s) => s.id === 'organizacao')
+      const preparacaoJogo = organizacao?.subseccoes?.find((s) => s.id === 'preparacao-jogo')
+      if (preparacaoJogo?.camposReferenciados) {
+        const idsRetirados = new Set(['rega', 'rega-sim-nao', 'coletes-apanha-bolas', 'local-aquecimento'])
+        preparacaoJogo.camposReferenciados = preparacaoJogo.camposReferenciados.filter(
+          (ref) => !idsRetirados.has(typeof ref === 'string' ? ref : ref.campoId),
+        )
+      }
+
+      const organizacaoSeguranca = dados.seccoes.find((s) => s.id === 'organizacao-seguranca')
+      if (organizacaoSeguranca?.camposReferenciados && !organizacaoSeguranca.camposReferenciados.some((r) => typeof r !== 'string' && r.campoId === 'num-ards')) {
+        organizacaoSeguranca.camposReferenciados.push(
+          { campoId: 'num-ards', etiqueta: 'N.º de ARDs', apenasSeSim: true },
+          { campoId: 'policiamento-obrigatorio', subCampo: 'numEfetivos', etiqueta: 'N.º de elementos da polícia' },
+        )
+      }
+
+      function darApenasSeSim(refs: RefCampo[] | undefined, id: string) {
+        const ref = refs?.find((r) => typeof r !== 'string' && r.campoId === id)
+        if (ref && typeof ref !== 'string') ref.apenasSeSim = true
+      }
+      darApenasSeSim(dados.outrosComentarios.camposFixos?.campos, 'num-ards')
+      darApenasSeSim(dados.outrosComentarios.camposFixos?.campos, 'num-pcss')
+      for (const template of dados.outrosComentarios.templateNumerado ?? []) {
+        const seguranca = template.itens.find((i) => i.id === 'seguranca')
+        darApenasSeSim(seguranca?.campos, 'num-ards')
+      }
+
+      await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Nova competição "Taça de Portugal GT" (linha de topo, sem migração própria — chega sozinha
+    // via `importarLinhasEmFalta`), mas o nome mudou para maiúsculas ("TAÇA DE PORTUGAL GT", pedido
+    // do utilizador) depois de já ter sido semeada nalguns dispositivos com o nome original — semear
+    // por linha nunca atualiza uma linha já existente, por isso precisa desta migração.
+    id: '2026-08-28-taca-portugal-gt-nome-maiusculas',
+    aplicar: async () => {
+      const competicao = await db.competicoes.get('taca-portugal-gt')
+      if (competicao && competicao.nome !== 'TAÇA DE PORTUGAL GT') {
+        await db.competicoes.update('taca-portugal-gt', { nome: 'TAÇA DE PORTUGAL GT' })
+      }
+    },
+  },
+  {
+    // Bug real corrigido: `fechoSemOcorrencias` (`ConfiguracaoRo`, `relatorioOcorrencias.ts`) foi
+    // adicionado ao seed sem migração — em qualquer dispositivo onde a linha `relatorio-ocorrencias`
+    // já tinha sido semeada antes desta alteração, `dadosFicheiro.fechoSemOcorrencias` ficava
+    // `undefined`, e `gerarOutrosComentariosRo` (`geracaoRo.ts`) devolvia literalmente essa string
+    // quando o RO não tinha nenhuma `Ocorrencia` registada — pedido do utilizador: "quando exporto o
+    // relatório vai com undefined". `dadosFicheiro` nunca é editável pelo utilizador (mesma técnica
+    // das migrações `ro-dadosficheiro-v1/v2/v3` acima: sobrescreve por inteiro com o seed atual).
+    id: '2026-08-31-ro-fecho-sem-ocorrencias',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('relatorio-ocorrencias')
+      if (!config) return
+      const dados = config.dadosFicheiro as { fechoSemOcorrencias?: string }
+      if (dados.fechoSemOcorrencias === undefined) {
+        await db.configuracoesRelatorio.update('relatorio-ocorrencias', { dadosFicheiro: roSeed })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: o slide "Apresentações e abertura" (3 guiões: futebol, futsal, futebol
+    // de praia) tinha "demasiadas coisas" — subdividido em dois. Novo slide "Apresentação e lema"
+    // (bullets 1-2 atuais: "Apresentar-me..."/lema) entra ANTES do resto, que fica no mesmo slide,
+    // renomeado "Abertura da reunião" (bullets 3-7, renumerados 1-5 automaticamente — não há campo
+    // de número no bullet, é só a posição no array). `campos` (arbitro-nome-associacao, competicao,
+    // curiosidade, etc.) ficam todos em "Abertura da reunião" — nenhum se refere aos dois bullets
+    // que saem (apresentação/lema são só procedimento, sem dado nenhum a preencher). Nenhuma
+    // associação de `DestaqueBulletCampo` precisa de mudar: aponta sempre a um `bulletId` estável,
+    // nunca a um slide (ver docstring de `DestaqueBulletCampo`, `domain/guiao.ts`) — confirmado a
+    // rever `seed/destaques-bullet.json`, nenhuma referência aos dois bullets movidos. Reordena
+    // `ordem` de todos os slides seguintes (+1, incluindo `ordemAlternativa.ordem` do Gestor de
+    // Segurança, que espelha a posição da Segurança/Força Policial). Tal como as restruturações
+    // anteriores deste tipo (ex.: "diretor-campo-emergencia-medica"), só corrige `db.guioes` (o
+    // molde) — nunca `db.jogos.guiaoCongelado`: "editar o guião original nunca altera jogos
+    // passados" (CLAUDE.md), jogos já criados mantêm o slide único tal como foi preparado.
+    id: '2026-08-31-divide-apresentacoes-abertura',
+    aplicar: async () => {
+      const BULLET_APRESENTAR = 'Apresentar-me e boas-vindas em nome da FPF'
+      const BULLET_LEMA = 'Relembrar o lema "Elevamos o Futebol"'
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        if (guiao.slides.some((s) => s.tema === 'Apresentação e lema')) continue
+
+        const indiceAlvo = guiao.slides.findIndex((s) => s.tema === 'Apresentações e abertura')
+        const alvo = guiao.slides[indiceAlvo]
+        if (!alvo) continue
+
+        const bulletApresentar = alvo.bullets.find((b) => b.texto === BULLET_APRESENTAR)
+        const bulletLema = alvo.bullets.find((b) => b.texto === BULLET_LEMA)
+        if (!bulletApresentar || !bulletLema) continue
+
+        const ordemOriginal = alvo.ordem
+        for (const s of guiao.slides) {
+          if (s.ordem >= ordemOriginal) s.ordem += 1
+          if (s.ordemAlternativa && s.ordemAlternativa.ordem >= ordemOriginal) s.ordemAlternativa.ordem += 1
+        }
+
+        alvo.bullets = alvo.bullets.filter((b) => b !== bulletApresentar && b !== bulletLema)
+        alvo.tema = 'Abertura da reunião'
+
+        guiao.slides.splice(indiceAlvo, 0, {
+          id: 'apresentacao-e-lema',
+          ordem: ordemOriginal,
+          tema: 'Apresentação e lema',
+          bullets: [bulletApresentar, bulletLema],
+          campos: [],
+        })
+
+        await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Ajuste ao bullet do lema no novo slide "Apresentação e lema" (ponto anterior), pedido do
+    // utilizador logo a seguir: (1) `notaAntes` — "Antes de abrirmos a nossa reunião..." mostrado
+    // sem número próprio, entre o bullet 1 ("Apresentar-me...") e este; (2) a descrição ganha
+    // sub-bullets (linha a começar por "- ", nova sintaxe de `TextoComEnfase`, `ui/comum/`) para
+    // "Respeito, ética, valores e integridade" e "Profissionalismo e fairplay no cumprimento das
+    // funções", que antes estavam só a negrito dentro de uma frase corrida — negrito retirado
+    // dessas duas frases (redundante depois de já serem a linha inteira de um sub-bullet, decisão
+    // não pedida explicitamente). Procura o bullet pelo `texto` em qualquer slide dos 3 guiões
+    // (não assume que a migração anterior encontrou "Apresentação e lema" — mais robusto a um
+    // guião já editado pelo utilizador) e só substitui a descrição se ainda for exatamente a
+    // antiga (regra 7 do CLAUDE.md — nunca sobrescrever uma edição já feita pelo utilizador).
+    id: '2026-08-31-lema-notaantes-subbullets',
+    aplicar: async () => {
+      const TEXTO_BULLET = 'Relembrar o lema "Elevamos o Futebol"'
+      const NOTA_ANTES = 'Antes de abrirmos a nossa reunião...'
+      const DESCRICAO_ANTIGA =
+        'Como podemos elevar o futebol? **Respeito, ética, valores e integridade**.\nApelo: **Profissionalismo e fairplay** no cumprimento das funções'
+      const DESCRICAO_NOVA =
+        'Como podemos elevar o futebol?\n- Respeito, ética, valores e integridade\nApelo:\n- Profissionalismo e fairplay no cumprimento das funções'
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        let mudou = false
+        for (const slide of guiao.slides) {
+          const bullet = slide.bullets.find((b) => b.texto === TEXTO_BULLET)
+          if (!bullet) continue
+          if (!bullet.notaAntes) {
+            bullet.notaAntes = NOTA_ANTES
+            mudou = true
+          }
+          if (bullet.descricao === DESCRICAO_ANTIGA) {
+            bullet.descricao = DESCRICAO_NOVA
+            mudou = true
+          }
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Correção ao ponto anterior — pedido do utilizador ao ver o resultado: "o que quero é um
+    // subbullet para Respeito, outro para Ética, outro para Valores, outro para Integridade,
+    // depois outro para Profissionalismo e outro para Fairplay" (não um sub-bullet só com a frase
+    // inteira) — "as palavras que eram bold, devem manter-se". Cada palavra passa a sub-bullet
+    // próprio, a negrito outra vez (a remoção do negrito no ponto anterior foi decisão minha, não
+    // pedida — corrigida agora). Mesmo padrão de sempre: procura por `texto`, só substitui se a
+    // descrição ainda for exatamente a da migração anterior (nunca sobrescreve uma edição já feita
+    // pelo utilizador).
+    id: '2026-08-31-lema-subbullets-por-palavra',
+    aplicar: async () => {
+      const TEXTO_BULLET = 'Relembrar o lema "Elevamos o Futebol"'
+      const DESCRICAO_ANTERIOR =
+        'Como podemos elevar o futebol?\n- Respeito, ética, valores e integridade\nApelo:\n- Profissionalismo e fairplay no cumprimento das funções'
+      const DESCRICAO_NOVA =
+        'Como podemos elevar o futebol?\n- **Respeito**\n- **Ética**\n- **Valores**\n- **Integridade**\nApelo:\n- **Profissionalismo**\n- **Fairplay** no cumprimento das funções'
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        let mudou = false
+        for (const slide of guiao.slides) {
+          const bullet = slide.bullets.find((b) => b.texto === TEXTO_BULLET)
+          if (bullet && bullet.descricao === DESCRICAO_ANTERIOR) {
+            bullet.descricao = DESCRICAO_NOVA
+            mudou = true
+          }
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Bug real corrigido, pedido do utilizador: "toda a informação que atualmente é guardada e
+    // que aparece como sugestão nos campos para os jogos seguintes, se mantenha na app mesmo que
+    // eu apague os jogos". O único caso onde isso não acontecia era a sugestão de Estádio ao criar
+    // um jogo novo (`NovoJogoDialog.tsx`) — lia `Jogo.estadio` diretamente de jogos passados dessa
+    // equipa, nunca da ficha (`valoresPerfilEquipa`), por isso desaparecia ao apagar esses jogos
+    // (`eliminarJogo`). Corrigido gravando também na ficha (campo `local`, sempre que "Local" é
+    // respondido — criação do jogo ou depois, na Reunião — ver `criarJogo`/`sincronizarEstadioJogo`)
+    // e lendo a sugestão a partir daí. Esta migração faz o backfill para dispositivos já em uso:
+    // sem ela, um utilizador que já tenha jogos criados antes desta versão só via a ficha populada
+    // ao criar o PRÓXIMO jogo — se entretanto apagasse os jogos antigos primeiro, perdia a
+    // informação na mesma. Preenche a ficha de cada equipa com o Estádio do jogo mais recente (por
+    // `dataHora`) onde jogou em casa, só se a ficha ainda não tiver nada gravado para "local".
+    id: '2026-08-31-backfill-perfil-equipa-local',
+    aplicar: async () => {
+      const jogos = await db.jogos.toArray()
+      const maisRecentePorEquipa = new Map<string, (typeof jogos)[number]>()
+      for (const jogo of jogos) {
+        if (!jogo.estadio?.trim()) continue
+        const atual = maisRecentePorEquipa.get(jogo.equipaVisitadaId)
+        if (!atual || jogo.dataHora > atual.dataHora) maisRecentePorEquipa.set(jogo.equipaVisitadaId, jogo)
+      }
+      for (const [equipaId, jogo] of maisRecentePorEquipa) {
+        const existente = await db.valoresPerfilEquipa.where({ equipaId, campoId: 'local' }).first()
+        if (!existente) {
+          await db.valoresPerfilEquipa.add({ id: crypto.randomUUID(), equipaId, campoId: 'local', valor: jogo.estadio })
+        }
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "No slide Abertura da reunião, meter antes do bullet 1 uma frase sem
+    // bullet 'Vamos então dar início à nossa reunião...'" — mesmo mecanismo de `notaAntes` (`Bullet`,
+    // `domain/guiao.ts`) já usado no ponto 290 para o slide "Apresentação e lema". Procura o bullet
+    // pelo `texto` em qualquer slide dos 3 guiões (mais robusto a um guião entretanto editado do
+    // que assumir que encontra o slide "Abertura da reunião" pelo tema) e só define `notaAntes` se
+    // ainda não tiver nenhum (nunca sobrescreve uma edição já feita pelo utilizador).
+    id: '2026-08-31-abertura-notaantes',
+    aplicar: async () => {
+      const TEXTO_BULLET = 'Identificar jogo e breve curiosidade'
+      const NOTA_ANTES = 'Vamos então dar início à nossa reunião...'
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        let mudou = false
+        for (const slide of guiao.slides) {
+          const bullet = slide.bullets.find((b) => b.texto === TEXTO_BULLET)
+          if (bullet && !bullet.notaAntes) {
+            bullet.notaAntes = NOTA_ANTES
+            mudou = true
+          }
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador, ao rever o resultado numa foto do BOJ/apresentação: substituir "Como
+    // podemos elevar o futebol?" por "O que se espera de nós para este desígnio?" no início da
+    // descrição do bullet do lema (slide "Apresentação e lema"). Mesmo padrão de sempre: procura
+    // pelo `texto` do bullet em qualquer slide dos 3 guiões, só substitui se a descrição ainda for
+    // exatamente a anterior (nunca sobrescreve uma edição já feita pelo utilizador).
+    id: '2026-09-01-lema-pergunta-designio',
+    aplicar: async () => {
+      const TEXTO_BULLET = 'Relembrar o lema "Elevamos o Futebol"'
+      const DESCRICAO_ANTERIOR =
+        'Como podemos elevar o futebol?\n- **Respeito**\n- **Ética**\n- **Valores**\n- **Integridade**\nApelo:\n- **Profissionalismo**\n- **Fairplay** no cumprimento das funções'
+      const DESCRICAO_NOVA =
+        'O que se espera de nós para este desígnio?\n- **Respeito**\n- **Ética**\n- **Valores**\n- **Integridade**\nApelo:\n- **Profissionalismo**\n- **Fairplay** no cumprimento das funções'
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        let mudou = false
+        for (const slide of guiao.slides) {
+          const bullet = slide.bullets.find((b) => b.texto === TEXTO_BULLET)
+          if (bullet && bullet.descricao === DESCRICAO_ANTERIOR) {
+            bullet.descricao = DESCRICAO_NOVA
+            mudou = true
+          }
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador, ao rever o resultado numa foto: "passa este bullet point 1 (e também a
+    // mensagem 'Vamos dar início...') e os campos que estão associados a ele... para o slide
+    // anterior 'apresentação e lema' e fica como bullet point 3". Move o bullet "Identificar jogo e
+    // breve curiosidade" (com o `notaAntes` que já tinha, ponto 293) do fim de "Abertura da
+    // reunião" para o fim de "Apresentação e lema" (fica automaticamente o 3.º, é só posição no
+    // array). Os campos que só apareciam com este bullet em destaque no modo Apresentação
+    // (competição/jornada/visitado/visitante/curiosidade) têm de viajar com ele — ao contrário de
+    // `DestaqueBulletCampo.bulletId` (estável, nunca precisa de mudar, aponta ao bullet não ao
+    // slide), a lista de campos de um slide (`Slide.campos`) é que decide QUAIS campos aparecem
+    // nesse slide (a apresentação filtra dentro dela por destaque) — se ficassem em "Abertura da
+    // reunião", nunca apareciam mais, porque o bullet que os destaca já não está lá. Idempotente:
+    // salta se "Apresentação e lema" já tiver este bullet.
+    id: '2026-09-01-move-identificar-jogo-para-apresentacao-lema',
+    aplicar: async () => {
+      const TEXTO_BULLET = 'Identificar jogo e breve curiosidade'
+      const CAMPOS_A_MOVER = ['competicao', 'jornada', 'visitado', 'visitante', 'curiosidade']
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        const lema = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        const abertura = guiao.slides.find((s) => s.tema === 'Abertura da reunião')
+        if (!lema || !abertura) continue
+        if (lema.bullets.some((b) => b.texto === TEXTO_BULLET)) continue
+
+        const indiceBullet = abertura.bullets.findIndex((b) => b.texto === TEXTO_BULLET)
+        if (indiceBullet === -1) continue
+        const [bullet] = abertura.bullets.splice(indiceBullet, 1)
+        lema.bullets.push(bullet!)
+
+        for (const campoId of CAMPOS_A_MOVER) {
+          const indiceCampo = abertura.campos.findIndex((c) => (typeof c === 'string' ? c === campoId : c.campoRef === campoId))
+          if (indiceCampo === -1) continue
+          const [campo] = abertura.campos.splice(indiceCampo, 1)
+          lema.campos.push(campo!)
+        }
+
+        await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "entre o bullet 3 e 4 coloca a frase 'E antes de iniciarmos a nossa
+    // checklist operacional...'" (no slide "Abertura da reunião", depois da renumeração do ponto
+    // 295 — bullet 3 "Apresentar equipa de arbitragem...", bullet 4 "Relembrar que existem
+    // procedimentos..."). Mesmo mecanismo de `notaAntes` de sempre — aplicado ao bullet "Relembrar
+    // que existem procedimentos de violência, racismo, xenofobia e discriminação", único texto
+    // nesta posição nos 3 guiões.
+    id: '2026-09-01-abertura-notaantes-checklist',
+    aplicar: async () => {
+      const TEXTO_BULLET = 'Relembrar que existem procedimentos de violência, racismo, xenofobia e discriminação'
+      const NOTA_ANTES = 'E antes de iniciarmos a nossa checklist operacional...'
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        let mudou = false
+        for (const slide of guiao.slides) {
+          const bullet = slide.bullets.find((b) => b.texto === TEXTO_BULLET)
+          if (bullet && !bullet.notaAntes) {
+            bullet.notaAntes = NOTA_ANTES
+            mudou = true
+          }
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador, a ver fotos do resultado: quando um nome é capturado num slide com
+    // `pessoa`, deve ficar com um rótulo antes ("Nome do Comandante: João Silva"), não o nome nu
+    // como acontecia até agora — só as pessoas por-equipa (Gestor de Segurança, Diretor de
+    // Comunicação, Delegados) já ficavam prefixadas, com o nome do clube (`formatarNomes`,
+    // `domain/guiao.ts`, inalterado). Três ajustes: (1) `PessoaSlide` ganha `etiquetaComNome?`
+    // (rótulo só para quando HÁ nome — por omissão usa `etiqueta`, o mesmo texto do vazio); usado só
+    // em "Emergência Médica", para o vazio poder continuar "Nome / responsável" mas o preenchido
+    // ficar só "Nome". (2) "Nome do comandante" (Segurança/Força Policial) passa a "Nome do
+    // Comandante" (etiqueta única, serve os dois estados). (3) `PessoaSlide.camposOrigem` (usado só
+    // no combo árbitro+4.º árbitro de "Countdown e arbitragem", futebol/futsal) muda de `string[]`
+    // para `{campoId, etiqueta}[]` — cada nome só se distinguia por posição antes, agora cada um tem
+    // o seu rótulo ("Nome do árbitro"/"Nome do 4º árbitro"). Deteta a forma antiga (`string[]`) pelo
+    // primeiro elemento ser string, e converte.
+    id: '2026-09-01-etiquetas-pessoa-com-nome',
+    aplicar: async () => {
+      const ETIQUETAS_CAMPOS_ORIGEM: Record<string, string> = {
+        'arbitro-nome-associacao': 'Nome do árbitro',
+        'quarto-arbitro': 'Nome do 4º árbitro',
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        let mudou = false
+        for (const slide of guiao.slides) {
+          if (!slide.pessoa) continue
+          const pessoa = slide.pessoa
+
+          if (pessoa.etiqueta === 'Nome do comandante') {
+            pessoa.etiqueta = 'Nome do Comandante'
+            mudou = true
+          }
+
+          if (pessoa.etiqueta === 'Nome / responsável' && !pessoa.etiquetaComNome) {
+            pessoa.etiquetaComNome = 'Nome'
+            mudou = true
+          }
+
+          const camposOrigemAntigo = pessoa.camposOrigem as unknown
+          if (Array.isArray(camposOrigemAntigo) && typeof camposOrigemAntigo[0] === 'string') {
+            pessoa.camposOrigem = (camposOrigemAntigo as string[]).map((campoId) => ({
+              campoId,
+              etiqueta: ETIQUETAS_CAMPOS_ORIGEM[campoId] ?? campoId,
+            }))
+            mudou = true
+          }
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "passa jornada para cima de competição" — no slide "Apresentação e
+    // lema" (ponto 295, para onde estes campos foram movidos). Idempotente: só mexe se "jornada"
+    // ainda estiver depois de "competição".
+    id: '2026-09-01-jornada-antes-competicao-apresentacao-lema',
+    aplicar: async () => {
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        const lema = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        if (!lema) continue
+
+        const idCampo = (c: (typeof lema.campos)[number]) => (typeof c === 'string' ? c : c.campoRef)
+        const indiceJornada = lema.campos.findIndex((c) => idCampo(c) === 'jornada')
+        const indiceCompeticao = lema.campos.findIndex((c) => idCampo(c) === 'competicao')
+        if (indiceJornada === -1 || indiceCompeticao === -1 || indiceJornada < indiceCompeticao) continue
+
+        const [jornada] = lema.campos.splice(indiceJornada, 1)
+        const novoIndiceCompeticao = lema.campos.findIndex((c) => idCampo(c) === 'competicao')
+        lema.campos.splice(novoIndiceCompeticao, 0, jornada!)
+
+        await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "troca o bullet 1 com o 2 na segurança (força policial)" — "N.º de
+    // efetivos" passa a 2.º, "Garantidas as condições (de segurança)?" (texto varia por desporto)
+    // passa a 1.º. Também: "Mais alguma informação relevante?" ganha "a nível de segurança" no
+    // fim, pedido no mesmo balanço. Cada ajuste idempotente à parte (a troca guarda-se por posição,
+    // o texto por conteúdo exato) para nenhum dos dois bloquear o outro se só um já tiver corrido.
+    id: '2026-09-01-seguranca-forca-policial-ordem-e-texto',
+    aplicar: async () => {
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        const slide = guiao.slides.find((s) => s.tema === 'Segurança (Força Policial)')
+        if (!slide) continue
+
+        let mudou = false
+        if (slide.bullets[0]?.texto === 'N.º de efetivos') {
+          const [efetivos] = slide.bullets.splice(0, 1)
+          slide.bullets.splice(1, 0, efetivos!)
+          mudou = true
+        }
+        const bulletInformacao = slide.bullets.find((b) => b.texto === 'Mais alguma informação relevante?')
+        if (bulletInformacao) {
+          bulletInformacao.texto = 'Mais alguma informação relevante a nível de segurança?'
+          mudou = true
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Três ajustes ao slide "Emergência Médica", pedidos juntos pelo utilizador: (1) troca o bullet
+    // "Localização do desfibrilhador (DAE)..." com "Entidade? N.º de elementos?...", este último
+    // passa a 2.º; (2) os campos Entidade/N.º de elementos/Localização da equipa/N.º de macas
+    // passam para os primeiros 4 lugares da lista de campos (antes de DAE/ambulâncias); (3) a frase
+    // "Relembrar acessos disponíveis em caso de emergência" sai do fim do bullet "N.º de
+    // ambulâncias? Sua localização?..." e passa a `notaAntes` do bullet seguinte ("Entrada só ao
+    // sinal..."/"Referir que só..."). Texto exato varia por desporto (futebol tem "N.º de" antes de
+    // "ambulâncias", futsal/praia não) — por isso a deteção é por conteúdo parcial (`includes`),
+    // nunca por igualdade exata do texto completo.
+    id: '2026-09-01-emergencia-medica-ordem-e-nota',
+    aplicar: async () => {
+      const ORDEM_CAMPOS_DESEJADA = ['em-entidade', 'em-num-elementos', 'em-localizacao', 'em-num-macas']
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        const slide = guiao.slides.find((s) => s.tema === 'Emergência Médica')
+        if (!slide) continue
+
+        let mudou = false
+
+        const indiceDae = slide.bullets.findIndex((b) => b.texto.startsWith('Localização do desfibrilhador'))
+        const indiceEntidade = slide.bullets.findIndex((b) => b.texto.startsWith('Entidade? N.º de elementos?'))
+        if (indiceDae !== -1 && indiceEntidade !== -1 && indiceDae < indiceEntidade) {
+          const [dae] = slide.bullets.splice(indiceDae, 1)
+          const novoIndiceEntidade = slide.bullets.findIndex((b) => b.texto.startsWith('Entidade? N.º de elementos?'))
+          slide.bullets.splice(novoIndiceEntidade + 1, 0, dae!)
+          mudou = true
+        }
+
+        const primeiros4Atuais = slide.campos.slice(0, 4).map((c) => c.campoRef)
+        if (primeiros4Atuais.join(',') !== ORDEM_CAMPOS_DESEJADA.join(',')) {
+          const extraidos = ORDEM_CAMPOS_DESEJADA.map((id) => slide.campos.find((c) => c.campoRef === id)).filter((c) => !!c)
+          const resto = slide.campos.filter((c) => !ORDEM_CAMPOS_DESEJADA.includes(c.campoRef))
+          slide.campos = [...extraidos, ...resto]
+          mudou = true
+        }
+
+        const indiceAmbulancias = slide.bullets.findIndex((b) => b.texto.includes('Sua localização?'))
+        if (indiceAmbulancias !== -1) {
+          const bulletAmbulancias = slide.bullets[indiceAmbulancias]!
+          const SUFIXO = ' Relembrar acessos disponíveis em caso de emergência'
+          if (bulletAmbulancias.texto.endsWith(SUFIXO)) {
+            bulletAmbulancias.texto = bulletAmbulancias.texto.slice(0, -SUFIXO.length)
+            mudou = true
+          }
+          const proximo = slide.bullets[indiceAmbulancias + 1]
+          if (proximo && !proximo.notaAntes) {
+            proximo.notaAntes = 'Relembrar acessos disponíveis em caso de emergência'
+            mudou = true
+          }
+        }
+
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "Substituir marcador elétrico por eletrónico" — só a etiqueta do campo
+    // (`campos.json`), o id `marcador-eletrico` mantém-se (nunca mostrado, é só a chave interna).
+    id: '2026-09-07-marcador-eletronico',
+    aplicar: async () => {
+      const campo = await db.campos.get('marcador-eletrico')
+      if (campo && campo.etiqueta !== 'Marcador eletrónico') {
+        await db.campos.update('marcador-eletrico', { etiqueta: 'Marcador eletrónico' })
+      }
+    },
+  },
+  {
+    // Duplicação real corrigida, pedido do utilizador (ponto 307/308 do `docs/ESTADO.md`): um
+    // `PontoValidar`/`RegistoBoj` de anomalia SEM bloco escolhido entrava automaticamente nas DUAS
+    // secções fixas de Condições (Relvado/Piso e Estádio/Pavilhão), por ambas terem
+    // `{"tipo":"pontosValidar"}`/`{"tipo":"registosBoj"}` no `alimentadoPor`. Decisão do utilizador:
+    // sem bloco escolhido, passa a aparecer só como candidato em "Dados por inserir" (arrastar para
+    // o bloco certo), nunca automaticamente em nenhuma das duas — por isso os dois tipos de origem
+    // saem do `alimentadoPor` de ambas. O mecanismo em si continua a existir (configurável em
+    // Configuração > BOJ para quem quiser reativá-lo nalguma secção própria), só deixa de estar
+    // ativo por omissão nestas duas. `PontoValidar.seccaoId`/`RegistoBoj.seccaoId` continuam a
+    // funcionar tal como antes — um ponto/registo com bloco escolhido entra sempre sozinho aí.
+    id: '2026-09-07-condicoes-sem-pontosValidar-registosBoj-genericos',
+    aplicar: async () => {
+      const config = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (!config) return
+      const dados = config.dadosFicheiro as {
+        seccoes: { id: string; alimentadoPor?: { tipo: string }[] }[]
+      }
+      let alterou = false
+      for (const idSeccao of ['condicoes-relvado', 'condicoes-estadio']) {
+        const secao = dados.seccoes.find((s) => s.id === idSeccao)
+        if (!secao?.alimentadoPor) continue
+        const filtrado = secao.alimentadoPor.filter((o) => o.tipo !== 'pontosValidar' && o.tipo !== 'registosBoj')
+        if (filtrado.length !== secao.alimentadoPor.length) {
+          secao.alimentadoPor = filtrado
+          alterou = true
+        }
+      }
+      if (alterou) await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: dados })
+    },
+  },
+  {
+    // Bug real corrigido, pedido do utilizador: 'O bullet diz "Relembrar minutos da identificação e
+    // formação no túnel", se eu meter N/A nos "Minutos para identificação", deve passar a dizer
+    // "Relembrar minutos para formação no túnel"'. Novo campo `Bullet.textosQuandoNaoAplicavel`
+    // (`domain/guiao.ts`) — troca texto/descrição quando o campo referenciado está marcado N/A
+    // neste jogo, avaliado em `textoResolvidoBullet`/`resolverSlides`. Só `db.guioes` (o molde) —
+    // ver migração seguinte para `db.jogos`.
+    id: '2026-09-13-countdown-texto-quando-na',
+    aplicar: async () => {
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slide = guiaoFutebol?.slides.find((s) => s.tema === 'Countdown e arbitragem')
+      const bullet = slide?.bullets.find((b) => b.texto === 'Relembrar minutos da identificação e formação no túnel')
+      if (guiaoFutebol && bullet && !bullet.textosQuandoNaoAplicavel) {
+        bullet.textosQuandoNaoAplicavel = [
+          { campoId: 'countdown-identificacao', texto: 'Relembrar minutos para formação no túnel' },
+          { campoId: 'countdown-formacao', texto: 'Relembrar minutos para identificação' },
+        ]
+        await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+      }
+    },
+  },
+  {
+    // Como '2026-08-07-protocolo-multibolas-jogos-existentes' — a migração anterior só corrige
+    // `db.guioes`, um jogo já criado tem a sua própria cópia congelada (`Jogo.guiaoCongelado`).
+    // Seguro tocar em jogos já criados: `textosQuandoNaoAplicavel` é um campo completamente novo,
+    // nenhum jogo teve alguma vez forma de o editar, por isso não há edição do utilizador a arriscar
+    // sobrescrever.
+    id: '2026-09-13-countdown-texto-quando-na-jogos-existentes',
+    aplicar: async () => {
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Countdown e arbitragem')
+        const bullet = slide?.bullets.find((b) => b.texto === 'Relembrar minutos da identificação e formação no túnel')
+        if (!bullet || bullet.textosQuandoNaoAplicavel) continue
+        bullet.textosQuandoNaoAplicavel = [
+          { campoId: 'countdown-identificacao', texto: 'Relembrar minutos para formação no túnel' },
+          { campoId: 'countdown-formacao', texto: 'Relembrar minutos para identificação' },
+        ]
+        await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Bug real corrigido, pedido do utilizador: "na liga BPI tenho que adicionar 2x as ações do
+    // clube, parece que os campos das ações da competição e o 'normal' não estão ligados". Os dois
+    // campos partilham sempre o mesmo `ValorCampo` (mesmo `campo.id`) esteja a pergunta onde estiver
+    // — não há dados nenhuns "desligados" para ligar — mas `acoes-clube`/`acoes-fpf` estavam também
+    // declarados em `Competicao.camposObrigatorios` da Liga BPI (`seed/competicoes.json`), o que faz
+    // `calcularPendentes` (`domain/pendentes.ts`) mostrar DOIS pendentes para a mesma coisa — um em
+    // "Campos da competição", outro em "Campos da Reunião" (slide "Diretor de Comunicação") — "de
+    // propósito" para competições onde esse slide pode não aparecer (guião condicionado a
+    // `diretor-imprensa: sim`). Na Liga BPI, `diretor-imprensa` já é ele próprio um campo obrigatório
+    // descrito como "presença em todos os jogos" — o slide da Reunião está sempre garantido, por
+    // isso os dois campos aqui eram puramente redundantes, nunca um "de propósito". Removidos do
+    // `campos`/`camposObrigatorios` da Liga BPI só (Liga 3 Placard mantém-nos — lá `diretor-imprensa`
+    // não é garantido, a redundância continua a servir de rede de segurança).
+    //
+    // REVERTIDA pela migração '2026-09-14-liga-bpi-repor-acoes-competicao' — o utilizador esclareceu
+    // que o duplo pendente ("Campos da competição" + "Campos da Reunião") é o comportamento
+    // pretendido, sempre que um campo for as duas coisas ao mesmo tempo, para QUALQUER competição:
+    // "Os campos da competição devem ter primazia sobre os outros... se este campo também for campo
+    // da competição, ele deve aparecer também nos campos da competição e basta que preencha um
+    // deles, para desaparecerem dos 2 locais." Mantida no histórico só para não perder o registo;
+    // deixou de refletir o comportamento atual.
+    id: '2026-09-13-liga-bpi-sem-acoes-duplicadas',
+    aplicar: async () => {
+      const ligaBpi = await db.competicoes.get('liga-bpi')
+      if (!ligaBpi) return
+      const filtrado = ligaBpi.camposObrigatorios.filter((c) => c.campoRef !== 'acoes-clube' && c.campoRef !== 'acoes-fpf')
+      if (filtrado.length !== ligaBpi.camposObrigatorios.length) {
+        await db.competicoes.update('liga-bpi', { camposObrigatorios: filtrado })
+      }
+    },
+  },
+  {
+    // Bug real corrigido, pedido do utilizador: "criei um jogo da liga bpi [noutro dispositivo],
+    // depois copiei o jogo para este dispositivo, criei outro também do mesmo clube a jogar em casa
+    // e não apareceu o estádio pré-preenchido". A migração '2026-08-31-backfill-perfil-equipa-local'
+    // já cobria jogos criados ANTES dela correr — mas corre uma única vez por dispositivo; um jogo
+    // recebido por `.dfpf` DEPOIS disso nunca mais era apanhado, porque `importarPacoteJogo`
+    // (`adapters/ficheiros/dfpf.ts`) nunca sincronizava "Local" com a ficha da equipa (só
+    // `sincronizarPerfilEquipa`, que exclui esse campo de propósito — ver `criarJogo`, `jogos.ts`;
+    // já corrigido diretamente em `importarPacoteJogo` para jogos importados a partir de agora).
+    // Repete exatamente o mesmo backfill da migração de 2026-08-31, com id novo, para apanhar
+    // também os jogos importados por `.dfpf` entretanto, em qualquer dispositivo onde a primeira já
+    // tinha corrido.
+    id: '2026-09-14-backfill-perfil-equipa-local-outra-vez',
+    aplicar: async () => {
+      const jogos = await db.jogos.toArray()
+      const maisRecentePorEquipa = new Map<string, (typeof jogos)[number]>()
+      for (const jogo of jogos) {
+        if (!jogo.estadio?.trim()) continue
+        const atual = maisRecentePorEquipa.get(jogo.equipaVisitadaId)
+        if (!atual || jogo.dataHora > atual.dataHora) maisRecentePorEquipa.set(jogo.equipaVisitadaId, jogo)
+      }
+      for (const [equipaId, jogo] of maisRecentePorEquipa) {
+        const existente = await db.valoresPerfilEquipa.where({ equipaId, campoId: 'local' }).first()
+        if (!existente) {
+          await db.valoresPerfilEquipa.add({ id: crypto.randomUUID(), equipaId, campoId: 'local', valor: jogo.estadio })
+        }
+      }
+    },
+  },
+  {
+    // Reverte '2026-09-13-liga-bpi-sem-acoes-duplicadas' — esclarecimento do utilizador: "Os campos
+    // da competição devem ter primazia sobre os outros, ou seja, um campo que já faz parte dos
+    // campos da reunião... deve aparecer nos pendentes como campo da reunião..., mas se este campo
+    // também for campo da competição, ele deve aparecer também nos campos da competição e basta que
+    // preencha um deles, para desaparecerem dos 2 locais. Isto deve acontecer com qualquer campo da
+    // competição que seja também campo da reunião" — ou seja, o duplo pendente é sempre o desenho
+    // certo (já documentado em `pendentes.ts`: "responder de um lado marca ambos como preenchidos"),
+    // não uma redundância a evitar. Repõe `acoes-clube`/`acoes-fpf` em `Competicao.camposObrigatorios`
+    // da Liga BPI para quem já tinha corrido a migração anterior — idempotente, só acrescenta o que
+    // ainda não estiver lá.
+    id: '2026-09-14-liga-bpi-repor-acoes-competicao',
+    aplicar: async () => {
+      const ligaBpi = await db.competicoes.get('liga-bpi')
+      if (!ligaBpi) return
+      const refsEmFalta = ['acoes-clube', 'acoes-fpf'].filter((ref) => !ligaBpi.camposObrigatorios.some((c) => c.campoRef === ref))
+      if (refsEmFalta.length === 0) return
+      const camposObrigatorios = [
+        ...ligaBpi.camposObrigatorios,
+        ...refsEmFalta.map((campoRef) => ({ campoRef, momento: 'pre' as const, confirmacaoPos: true })),
+      ]
+      await db.competicoes.update('liga-bpi', { camposObrigatorios })
+    },
+  },
+  {
+    // Pedido do utilizador: "no diretor de comunicação aparece 'levar o árbitro a testar o var'.
+    // É para retirar dos bullets da reunião, isso é um procedimento pré jogo, coloca aí" — sai do
+    // bullet do slide "Diretor de Comunicação" (`guiao-futebol.json`, só futebol tem VAR) e passa a
+    // procedimento universal `levar-arbitro-testar-var` (`seed/campos.json`, `tipo:
+    // 'combinado-nao-combinado'`, `momento: 'pre'`, condicionado a `{id: 'var', quando: 'sim'}` —
+    // mesmo padrão de "Combinar processo da Flash interview"). O campo novo chega sozinho por
+    // `importarLinhasEmFalta` (sem migração própria); esta migração só remove o bullet agora
+    // redundante, de `db.guioes` (o molde) e de `db.jogos` já criados (`guiaoCongelado`) — mesmo
+    // padrão de '2026-08-09-desfazer-acompanhar-media'.
+    id: '2026-09-14-var-teste-vira-procedimento',
+    aplicar: async () => {
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slideMolde = guiaoFutebol?.slides.find((s) => s.tema === 'Diretor de Comunicação')
+      if (guiaoFutebol && slideMolde) {
+        const antes = slideMolde.bullets.length
+        slideMolde.bullets = slideMolde.bullets.filter((b) => b.texto !== 'Levar o árbitro a testar o VAR')
+        if (slideMolde.bullets.length !== antes) await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (!slide) continue
+        const antes = slide.bullets.length
+        slide.bullets = slide.bullets.filter((b) => b.texto !== 'Levar o árbitro a testar o VAR')
+        if (slide.bullets.length !== antes) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "Remove do slide do countdown e arbitragem a frase 'Acertar hora
+    // do(a)...'" — `Slide.avisoDestacado`, mostrado em destaque no topo do slide "Countdown e
+    // arbitragem" (`EcraReuniao.tsx`/`ModoApresentacao.tsx`), só em `guiao-futebol.json`.
+    id: '2026-09-14-remover-aviso-acertar-hora-arbitro',
+    aplicar: async () => {
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slideMolde = guiaoFutebol?.slides.find((s) => s.tema === 'Countdown e arbitragem')
+      if (guiaoFutebol && slideMolde?.avisoDestacado === 'ACERTAR HORA DO(A) ÁRBITRO(A) DO JOGO') {
+        delete slideMolde.avisoDestacado
+        await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Countdown e arbitragem')
+        if (slide?.avisoDestacado !== 'ACERTAR HORA DO(A) ÁRBITRO(A) DO JOGO') continue
+        delete slide.avisoDestacado
+        await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: pausas para hidratação, novo campo `pausas-hidratacao` (`sim-nao-com-
+    // numeros-por-parte`, `seed/campos.json`), só em futebol (`guiao-futebol.json`, única linha
+    // tocada). Duas alterações ao slide "Countdown e arbitragem", já existente em qualquer
+    // dispositivo usado antes desta versão — por isso precisam de migração, ao contrário do campo
+    // em si (linha nova, chega sozinha por `importarLinhasEmFalta`): (1) `campoRef:
+    // 'pausas-hidratacao'` entra no `campos` do slide, logo depois de "Minutos para formação no
+    // túnel"; (2) o bullet "Relembrar minutos da identificação e formação no túnel" ganha
+    // `fraseAdicionalQuandoSim` (acrescenta "Relembrar também pausas para hidratação" quando a
+    // condição derivada `pausas-hidratacao` resolve "sim" — `domain/guiao.ts`).
+    id: '2026-09-15-pausas-hidratacao',
+    aplicar: async () => {
+      function aplicarAoSlide(slide: { campos: { campoRef: string }[]; bullets: { texto: string; fraseAdicionalQuandoSim?: unknown }[] } | undefined): boolean {
+        if (!slide) return false
+        let mudou = false
+        if (!slide.campos.some((c) => c.campoRef === 'pausas-hidratacao')) {
+          const indice = slide.campos.findIndex((c) => c.campoRef === 'countdown-formacao')
+          const posicao = indice === -1 ? slide.campos.length : indice + 1
+          slide.campos.splice(posicao, 0, { campoRef: 'pausas-hidratacao' })
+          mudou = true
+        }
+        const bullet = slide.bullets.find((b) => b.texto === 'Relembrar minutos da identificação e formação no túnel')
+        if (bullet && !bullet.fraseAdicionalQuandoSim) {
+          bullet.fraseAdicionalQuandoSim = {
+            condicao: { id: 'pausas-hidratacao', quando: 'sim' },
+            frase: 'Relembrar também pausas para hidratação',
+          }
+          mudou = true
+        }
+        return mudou
+      }
+
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slideMolde = guiaoFutebol?.slides.find((s) => s.tema === 'Countdown e arbitragem')
+      if (guiaoFutebol && aplicarAoSlide(slideMolde)) {
+        await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Countdown e arbitragem')
+        if (aplicarAoSlide(slide)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: 'Substitui "Relembrar também pausas hidratação" por " (e Pausas
+    // Hidratação)"' — corrige a frase de `fraseAdicionalQuandoSim` gravada pela migração anterior
+    // ('2026-09-15-pausas-hidratacao') em quem já a tivesse corrido. `textoResolvidoBullet`
+    // (`domain/guiao.ts`) também deixou de acrescentar um ponto final por conta própria — a frase
+    // nova já não precisa (é um parêntesis solto, não uma frase completa).
+    id: '2026-09-15-pausas-hidratacao-frase',
+    aplicar: async () => {
+      const frase = '(e Pausas Hidratação)'
+      function corrigirSlide(slide: { bullets: { texto: string; fraseAdicionalQuandoSim?: { frase: string } }[] } | undefined): boolean {
+        const bullet = slide?.bullets.find((b) => b.texto === 'Relembrar minutos da identificação e formação no túnel')
+        if (!bullet?.fraseAdicionalQuandoSim || bullet.fraseAdicionalQuandoSim.frase === frase) return false
+        bullet.fraseAdicionalQuandoSim.frase = frase
+        return true
+      }
+
+      const guiaoFutebol = await db.guioes.get('guiao-futebol')
+      const slideMolde = guiaoFutebol?.slides.find((s) => s.tema === 'Countdown e arbitragem')
+      if (guiaoFutebol && corrigirSlide(slideMolde)) {
+        await db.guioes.update('guiao-futebol', { slides: guiaoFutebol.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        const slide = jogo.guiaoCongelado.slides.find((s) => s.tema === 'Countdown e arbitragem')
+        if (corrigirSlide(slide)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: o bullet 3 de "Apresentação e lema" ("Identificar jogo e breve
+    // curiosidade", com o seu `notaAntes` "Vamos então dar início...") passa a ser o bullet 1 de
+    // "Abertura da reunião" — os bullets que já lá estavam avançam uma posição. Os campos que
+    // identificam o jogo (jornada, competição, visitado, visitante, curiosidade) mudam-se com o
+    // bullet, para o início dos campos de "Abertura da reunião" (antes dos de arbitragem) — "dado
+    // serem apresentação do jogo". Nos três guiões (futebol, futsal, praia têm o mesmo par de
+    // slides; só futebol tem `descricao` no bullet movido, "Um prazer fazer parte da história" —
+    // preservada tal como está, o bullet inteiro migra, nunca só o texto).
+    id: '2026-09-15-mover-identificar-jogo-para-abertura',
+    aplicar: async () => {
+      const camposParaMover = ['jornada', 'competicao', 'visitado', 'visitante', 'curiosidade']
+
+      function aplicarAoGuiao(guiao: {
+        slides: { tema: string; bullets: { texto: string }[]; campos: { campoRef: string }[] }[]
+      }): boolean {
+        const apresentacao = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        const abertura = guiao.slides.find((s) => s.tema === 'Abertura da reunião')
+        if (!apresentacao || !abertura) return false
+
+        const indiceBullet = apresentacao.bullets.findIndex((b) => b.texto === 'Identificar jogo e breve curiosidade')
+        if (indiceBullet === -1) return false // já migrado, ou o bullet foi entretanto editado/removido
+
+        const [bullet] = apresentacao.bullets.splice(indiceBullet, 1)
+        abertura.bullets.unshift(bullet!)
+
+        const camposMovidos = apresentacao.campos.filter((c) => camposParaMover.includes(c.campoRef))
+        apresentacao.campos = apresentacao.campos.filter((c) => !camposParaMover.includes(c.campoRef))
+        abertura.campos.unshift(...camposMovidos)
+
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Correção ao ponto anterior (2026-09-15-mover-identificar-jogo-para-abertura): o utilizador
+    // esclareceu que os campos jornada/competição/visitado/visitante/curiosidade não são para
+    // ficar no painel/coluna normal da apresentação — são para aparecer inline, logo a seguir ao
+    // bullet "Identificar jogo e breve curiosidade", entre esse bullet e o seguinte (mecanismo
+    // novo, `Bullet.camposApos`, `domain/guiao.ts` — só `ModoApresentacao.tsx` lê isto; a Reunião
+    // normal, `EcraReuniao.tsx`, continua a mostrar estes campos na caixa habitual, `slide.campos`
+    // fica tal como já estava). A frase "Vamos então dar início à nossa reunião..." (`notaAntes`
+    // desse bullet) sai dali e passa a `notaFinal` (mecanismo novo, `Slide.notaFinal`) de
+    // "Apresentação e lema", depois do seu último bullet ("Relembrar o lema...") — pedido do
+    // utilizador.
+    id: '2026-09-15-campos-inline-abertura-e-notafinal-apresentacao',
+    aplicar: async () => {
+      const NOTA = 'Vamos então dar início à nossa reunião...'
+      const camposInline = ['jornada', 'competicao', 'visitado', 'visitante', 'curiosidade']
+
+      function aplicarAoGuiao(guiao: {
+        slides: { tema: string; bullets: { texto: string; notaAntes?: string; camposApos?: unknown }[]; notaFinal?: string }[]
+      }): boolean {
+        const apresentacao = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        const abertura = guiao.slides.find((s) => s.tema === 'Abertura da reunião')
+        if (!apresentacao || !abertura) return false
+
+        const bullet = abertura.bullets.find((b) => b.texto === 'Identificar jogo e breve curiosidade')
+        if (!bullet || bullet.camposApos) return false // já migrado, ou o bullet foi entretanto editado/removido
+
+        delete bullet.notaAntes
+        bullet.camposApos = camposInline
+        apresentacao.notaFinal = NOTA
+
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: o bullet "Identificar jogo e breve curiosidade" (Abertura da reunião)
+    // funde-se com o bullet 1 de "Apresentação e lema" ("Apresentar-me e boas-vindas em nome da
+    // FPF") — fica um só bullet 1 em "Apresentação e lema", "Boas-vindas, apresentar-me e
+    // identificar o jogo (com breve curiosidade)", com a `descricao` (quando o bullet antigo a
+    // tinha — só futebol) e os campos inline (`camposApos`) do bullet antigo. `Bullet.camposApos`
+    // muda de forma (`domain/guiao.ts`): de array de ids para array de `{ campoId, larga? }` —
+    // `curiosidade` ganha `larga: true` para ocupar a largura de 2 campos na grelha 2 colunas do
+    // modo de apresentação, pedido do utilizador ("pode ocupar width de 2 campos"). Os 5 campos
+    // (jornada/competição/visitado/visitante/curiosidade) mudam-se de `campos` de "Abertura da
+    // reunião" para `campos` de "Apresentação e lema" — sem isto ficavam órfãos, `camposApos` só
+    // resolve contra `Slide.campos` do PRÓPRIO slide onde o bullet está. O bullet condicional
+    // "Fazer referência a [alguma presença/algum elemento presente]" (`condicao.id ===
+    // 'presenca-relevante'`, texto ligeiramente diferente por guião) muda-se também, para o fim de
+    // "Apresentação e lema" (bullet 3) — pedido do utilizador.
+    id: '2026-09-16-fundir-bullet-identificar-jogo-com-boas-vindas',
+    aplicar: async () => {
+      const camposInline = [
+        { campoId: 'jornada' },
+        { campoId: 'competicao' },
+        { campoId: 'visitado' },
+        { campoId: 'visitante' },
+        { campoId: 'curiosidade', larga: true },
+      ]
+      const idsCamposInline = new Set(camposInline.map((c) => c.campoId))
+
+      function aplicarAoGuiao(guiao: {
+        slides: {
+          tema: string
+          bullets: { texto: string; descricao?: string; condicao?: { id: string }; camposApos?: unknown }[]
+          campos: { campoRef: string }[]
+        }[]
+      }): boolean {
+        const apresentacao = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        const abertura = guiao.slides.find((s) => s.tema === 'Abertura da reunião')
+        if (!apresentacao || !abertura) return false
+
+        const indiceIdentificar = abertura.bullets.findIndex((b) => b.texto === 'Identificar jogo e breve curiosidade')
+        if (indiceIdentificar === -1) return false // já migrado, ou o bullet foi entretanto editado/removido
+
+        const [bulletIdentificar] = abertura.bullets.splice(indiceIdentificar, 1)
+        const boasVindas = apresentacao.bullets.find((b) => b.texto === 'Apresentar-me e boas-vindas em nome da FPF')
+        if (boasVindas) {
+          boasVindas.texto = 'Boas-vindas, apresentar-me e identificar o jogo (com breve curiosidade)'
+          if (bulletIdentificar!.descricao) boasVindas.descricao = bulletIdentificar!.descricao
+          boasVindas.camposApos = camposInline
+        }
+
+        const indicePresenca = abertura.bullets.findIndex((b) => b.condicao?.id === 'presenca-relevante')
+        if (indicePresenca !== -1) {
+          const [bulletPresenca] = abertura.bullets.splice(indicePresenca, 1)
+          apresentacao.bullets.push(bulletPresenca!)
+        }
+
+        const camposMovidos = abertura.campos.filter((c) => idsCamposInline.has(c.campoRef))
+        abertura.campos = abertura.campos.filter((c) => !idsCamposInline.has(c.campoRef))
+        apresentacao.campos.push(...camposMovidos)
+
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: troca a ordem do bullet 2 ("Relembrar o lema...") com o bullet 3
+    // ("Fazer referência a alguma presença"/"...a algum elemento presente...", condicional a
+    // `presenca-relevante`) de "Apresentação e lema" (ponto 326 tinha-os nesta ordem) — fica bullet
+    // 2 o condicional, bullet 3 o lema. Troca só as posições dos 2 bullets no array, mantendo
+    // intactos todos os seus campos (incluindo a `condicao` do bullet condicional).
+    id: '2026-09-16-trocar-ordem-lema-presenca',
+    aplicar: async () => {
+      function aplicarAoGuiao(guiao: { slides: { tema: string; bullets: { condicao?: { id: string }; texto: string }[] }[] }): boolean {
+        const apresentacao = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        if (!apresentacao) return false
+
+        const indiceLema = apresentacao.bullets.findIndex((b) => b.texto === 'Relembrar o lema "Elevamos o Futebol"')
+        const indicePresenca = apresentacao.bullets.findIndex((b) => b.condicao?.id === 'presenca-relevante')
+        if (indiceLema === -1 || indicePresenca === -1 || indiceLema > indicePresenca) return false // já trocado, ou bullets entretanto editados/removidos
+
+        const lema = apresentacao.bullets[indiceLema]!
+        apresentacao.bullets[indiceLema] = apresentacao.bullets[indicePresenca]!
+        apresentacao.bullets[indicePresenca] = lema
+
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: corrige o texto de `notaFinal` (`Slide.notaFinal`) de "Apresentação e
+    // lema" — "Vamos então dar início à nossa reunião..." fazia sentido quando esta frase abria a
+    // reunião (antes do ponto 326, quando ainda vinha antes de "Identificar jogo"); agora que o
+    // bullet 1 já identifica o jogo logo no início do slide, a frase no fim já não está a "dar
+    // início" a nada — passa a "Vamos então voltar ao nosso jogo...".
+    id: '2026-09-16-corrigir-frase-notafinal-apresentacao',
+    aplicar: async () => {
+      const ANTIGA = 'Vamos então dar início à nossa reunião...'
+      const NOVA = 'Vamos então voltar ao nosso jogo...'
+
+      function aplicarAoGuiao(guiao: { slides: { tema: string; notaFinal?: string }[] }): boolean {
+        const apresentacao = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        if (!apresentacao || apresentacao.notaFinal !== ANTIGA) return false // já corrigido, ou entretanto editado
+        apresentacao.notaFinal = NOVA
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "Antes de abrirmos a nossa reunião..." (`Bullet.notaAntes`) deve ficar
+    // entre o bullet 1 e 2 de "Apresentação e lema" — desde o ponto 327 (troca de ordem lema ↔
+    // presença) estava a aparecer entre o bullet 2 e 3 (`notaAntes` do bullet "Relembrar o
+    // lema...", agora bullet 3). Sai do bullet do lema e passa a `notaAntes` do bullet condicional
+    // "Fazer referência a [alguma presença/algum elemento presente]" (`condicao.id ===
+    // 'presenca-relevante'`, agora bullet 2, identificado pela condição — texto ligeiramente
+    // diferente por guião).
+    id: '2026-09-16-mover-notaantes-antes-de-abrirmos-para-bullet-presenca',
+    aplicar: async () => {
+      const NOTA = 'Antes de abrirmos a nossa reunião...'
+
+      function aplicarAoGuiao(guiao: {
+        slides: { tema: string; bullets: { texto: string; notaAntes?: string; condicao?: { id: string } }[] }[]
+      }): boolean {
+        const apresentacao = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        if (!apresentacao) return false
+
+        const lema = apresentacao.bullets.find((b) => b.texto === 'Relembrar o lema "Elevamos o Futebol"')
+        const presenca = apresentacao.bullets.find((b) => b.condicao?.id === 'presenca-relevante')
+        if (!lema || !presenca || lema.notaAntes !== NOTA) return false // já migrado, ou bullets entretanto editados/removidos
+
+        delete lema.notaAntes
+        presenca.notaAntes = NOTA
+
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: 4 correções de texto juntas — bullet 1 de "Apresentação e lema" troca
+    // a ordem das duas partes iniciais ("Boas-vindas, apresentar-me..." → "Apresentar-me,
+    // boas-vindas..."); a pergunta que introduz o lema muda de "O que se espera de nós para este
+    // desígnio?" para "E o que é que o futebol espera de nós?"; a secção "Apelo:\n-
+    // Profissionalismo\n- Fairplay no cumprimento das funções" desaparece, fica só "No cumprimento
+    // das nossas funções" (sem negrito, sem bullet próprio — linha simples, tal como "Apelo:" já
+    // era); e o slide "Diretor de Campo" (só futebol, os outros dois não têm apanha-bolas/protocolo
+    // multibolas) perde o `notaAntes` "Relembrar procedimento reposição multi bolas se for adotado"
+    // do bullet "Relembrar comportamento linear".
+    id: '2026-09-16-correcoes-texto-apresentacao-lema-diretor-campo',
+    aplicar: async () => {
+      const TEXTO_ANTIGO = 'Boas-vindas, apresentar-me e identificar o jogo (com breve curiosidade)'
+      const TEXTO_NOVO = 'Apresentar-me, boas-vindas e identificar o jogo (com breve curiosidade)'
+      const DESCRICAO_ANTIGA =
+        'O que se espera de nós para este desígnio?\n- **Respeito**\n- **Ética**\n- **Valores**\n- **Integridade**\nApelo:\n- **Profissionalismo**\n- **Fairplay** no cumprimento das funções'
+      const DESCRICAO_NOVA =
+        'E o que é que o futebol espera de nós?\n- **Respeito**\n- **Ética**\n- **Valores**\n- **Integridade**\nNo cumprimento das nossas funções'
+      const NOTA_ANTIGA = 'Relembrar procedimento reposição multi bolas se for adotado'
+
+      function aplicarAoGuiao(guiao: {
+        slides: { tema: string; bullets: { texto: string; descricao?: string; notaAntes?: string }[] }[]
+      }): boolean {
+        let alterado = false
+
+        const apresentacao = guiao.slides.find((s) => s.tema === 'Apresentação e lema')
+        if (apresentacao) {
+          const boasVindas = apresentacao.bullets.find((b) => b.texto === TEXTO_ANTIGO)
+          if (boasVindas) {
+            boasVindas.texto = TEXTO_NOVO
+            alterado = true
+          }
+          const lema = apresentacao.bullets.find((b) => b.descricao === DESCRICAO_ANTIGA)
+          if (lema) {
+            lema.descricao = DESCRICAO_NOVA
+            alterado = true
+          }
+        }
+
+        const diretorCampo = guiao.slides.find((s) => s.tema === 'Diretor de Campo')
+        if (diretorCampo) {
+          const bullet = diretorCampo.bullets.find((b) => b.notaAntes === NOTA_ANTIGA)
+          if (bullet) {
+            delete bullet.notaAntes
+            alterado = true
+          }
+        }
+
+        return alterado
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: novo slide "Nota introdutória" entre "Confirmação das Presenças" e
+    // "Apresentação e lema" (`ordem: 2.5`, posição só depende do `ordem`, não da posição no
+    // array) — só aparece se o delegado escrever uma nota em "Condições do Jogo". Nova `Condicao`
+    // `nota-introdutoria` (`seed/condicoes.json`, `capturaTexto: true` — mesmo mecanismo de
+    // `presenca-relevante`/`capturaNomes`, mas texto livre em vez de nomes, novo campo
+    // `Condicao.capturaTexto`/`CondicaoJogo.texto`). `Slide.notaCondicao` (`domain/guiao.ts`,
+    // campo novo) controla a visibilidade do slide E mostra o texto capturado — ao contrário de
+    // `Slide.condicao` (nunca esconde em silêncio um "por confirmar"), um slide com
+    // `notaCondicao` fica escondido por omissão, só aparece com texto não vazio (pedido explícito
+    // do utilizador — o conteúdo do slide É o texto, sem ele não há nada para mostrar). Não
+    // precisa de migrar `db.condicoes` — linha nova, semeia sozinha via `importarLinhasEmFalta`; só
+    // o slide (dentro de guiões já existentes) precisa de migração.
+    id: '2026-09-28-slide-nota-introdutoria',
+    aplicar: async () => {
+      const NOVO_SLIDE = {
+        id: 'nota-introdutoria',
+        ordem: 2.5,
+        tema: 'Nota introdutória',
+        notaCondicao: 'nota-introdutoria',
+        bullets: [] as unknown[],
+        campos: [] as unknown[],
+      }
+
+      function aplicarAoGuiao(guiao: { slides: { id?: string }[] }): boolean {
+        if (guiao.slides.some((s) => s.id === 'nota-introdutoria')) return false
+        guiao.slides.push(NOVO_SLIDE)
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Bug grave reportado pelo utilizador em jogo real: o slide "Diretor de Comunicação" tinha
+    // `condicao: { id: 'diretor-imprensa', quando: 'sim' }` — a MESMA condição que o próprio campo
+    // `diretor-imprensa` deriva automaticamente (`campoOrigem`, `seed/condicoes.json`). Como
+    // `avaliarCondicao` combina os registos das duas equipas sem distinguir entre elas ("não" só se
+    // TODOS os registos existentes forem "não" — `estadoCombinado`, `domain/condicaoJogo.ts`), bastava
+    // aceitar uma sugestão (ou marcar à mão) "Ausente" para UMA das equipas, sem a outra ainda
+    // respondida, para a condição combinada resolver "não" — e o slide inteiro desaparecia da
+    // Reunião, mesmo tendo bullets sobre credenciação da comunicação social, ações promocionais,
+    // MVP e flash interview que continuam a ser relevantes com ou sem diretor de comunicação de um
+    // dos clubes. Nunca devia ter tido `condicao` nenhuma — removida nos três guiões (molde e jogos
+    // já criados, incluindo os já em curso, para o bug parar de acontecer imediatamente nesses
+    // jogos). O nome (`pessoa.campoOrigem: 'diretor-imprensa'`) já trata sozinho de mostrar "—"/nada
+    // por equipa sem diretor, sem precisar de esconder o slide todo.
+    id: '2026-09-29-remover-condicao-slide-diretor-comunicacao',
+    aplicar: async () => {
+      function aplicarAoGuiao(guiao: { slides: { tema: string; condicao?: { id: string } }[] }): boolean {
+        const slide = guiao.slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (!slide?.condicao || slide.condicao.id !== 'diretor-imprensa') return false
+        delete slide.condicao
+        return true
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAoGuiao(guiao)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAoGuiao(jogo.guiaoCongelado)) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: "Na liga placard e liga feminina placard não há troféu de mvp... retira
+    // o mvp dessas competições, os procedimentos de pedir troféu também" — os campos universais
+    // (`Campo.universal`, aparecem em "Procedimentos" nos Pendentes de QUALQUER jogo, independente
+    // de `Competicao.camposObrigatorios`) `mvp` ("Receber SMS do MVP") e `pedir-trofeu` ("Pedir
+    // troféu") nunca tiveram `competicoes` definido — apareciam sempre, em qualquer competição,
+    // mesmo nas duas de futsal sem troféu de MVP nenhum (a condição "Jogo com MVP" nem chega a ser
+    // perguntada em "Condições do Jogo" para jogos de futsal — o guião de futsal não a referencia —
+    // por isso fica sempre "indeterminado", que nunca esconde, regra 7). `mvp` só está mesmo
+    // amarrado como campo obrigatório em `Competicao.camposObrigatorios` de `liga-3-placard` e
+    // `liga-bpi` (`seed/competicoes.json`) — usada essa mesma lista como o `competicoes` dos dois
+    // campos universais, para os Procedimentos só aparecerem onde o MVP é mesmo uma coisa real.
+    id: '2026-09-29-restringir-mvp-a-competicoes-com-trofeu',
+    aplicar: async () => {
+      const COMPETICOES_COM_MVP = ['liga-3-placard', 'liga-bpi']
+
+      const mvp = await db.campos.get('mvp')
+      if (mvp && !mvp.competicoes) {
+        await db.campos.update('mvp', { competicoes: COMPETICOES_COM_MVP })
+      }
+
+      const pedirTrofeu = await db.campos.get('pedir-trofeu')
+      if (pedirTrofeu && !pedirTrofeu.competicoes) {
+        await db.campos.update('pedir-trofeu', { competicoes: COMPETICOES_COM_MVP })
+      }
+    },
+  },
+  {
+    // Mais correções pedidas pelo utilizador, mesmo âmbito do ponto anterior (Liga Placard (Futsal)
+    // e Liga Feminina Placard): "Levar o árbitro a testar o VAR" era outro Procedimento universal
+    // (`Campo.universal`) sem `competicoes`, gerido pela condição `var` (futebol) — como o guião de
+    // futsal nunca pergunta "Jogo com VAR" (só "Jogo com VR", condição `vr`, já usada no guião de
+    // futsal), este Procedimento ficava sempre pendente também nestas duas, com o termo errado
+    // ("VAR" em vez de "VR"). Restringido às 6 competições de futebol (`desporto: 'futebol'` em
+    // `seed/competicoes.json` — sinal objetivo, não presumido) + novo Procedimento irmão
+    // `levar-arbitro-testar-vr` (linha nova, semeia sozinha por `importarLinhasEmFalta`, sem
+    // precisar de migração própria), gerido pela condição `vr`, restrito às duas competições de
+    // futsal. Mesma coisa para "Como foi o comportamento dos apanha-bolas..." — pedido do
+    // utilizador para tirar destas duas competições, sem questionar as restantes (aplica-se sempre
+    // a todas as outras, futebol e futebol de praia, como já era).
+    id: '2026-09-29-restringir-var-e-apanha-bolas-liga-placard-futsal',
+    aplicar: async () => {
+      const COMPETICOES_FUTEBOL = ['liga-3-placard', 'liga-bpi', 'liga-next-gen', 'campeonato-portugal', 'taca-portugal-gt', 'cn-sub-17-i-divisao']
+      const COMPETICOES_SEM_LIGA_PLACARD_FUTSAL = [
+        'liga-3-placard',
+        'liga-bpi',
+        'liga-next-gen',
+        'campeonato-elite',
+        'campeonato-portugal',
+        'taca-portugal-gt',
+        'cn-sub-17-i-divisao',
+      ]
+
+      const testarVar = await db.campos.get('levar-arbitro-testar-var')
+      if (testarVar && !testarVar.competicoes) {
+        await db.campos.update('levar-arbitro-testar-var', { competicoes: COMPETICOES_FUTEBOL })
+      }
+
+      const comportamentoApanhaBolas = await db.campos.get('comportamento-apanha-bolas')
+      if (comportamentoApanhaBolas && !comportamentoApanhaBolas.competicoes) {
+        await db.campos.update('comportamento-apanha-bolas', { competicoes: COMPETICOES_SEM_LIGA_PLACARD_FUTSAL })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: no slide "Gestor de Segurança" (futsal e futebol de praia — o guião de
+    // futebol já tinha texto diferente, "Sob castigo disciplinar NÃO podem aceder ao recinto
+    // desportivo", não mexido), o bullet "Jogadores sob castigo disciplinar NÃO podem aceder à zona
+    // técnica e elementos técnicos NÃO podem estar no recinto desportivo" passa a "Elementos sob
+    // castigo disciplinar NÃO podem aceder à zona técnica". Toca `db.guioes` (molde, futsal e
+    // futebol-praia) e `db.jogos` (guiaoCongelado de jogos já criados com esse guião, mesmo padrão
+    // dos pontos 2026-08-07-protocolo-multibolas-jogos-existentes e diretor-imprensa) — procura pelo
+    // `texto` antigo em qualquer slide (não assume que é sempre "Gestor de Segurança", robusto a
+    // reordenação), só substitui se ainda for exatamente o texto antigo.
+    id: '2026-09-29-castigo-disciplinar-zona-tecnica',
+    aplicar: async () => {
+      const TEXTO_ANTIGO =
+        'Jogadores sob castigo disciplinar NÃO podem aceder à zona técnica e elementos técnicos NÃO podem estar no recinto desportivo'
+      const TEXTO_NOVO = 'Elementos sob castigo disciplinar NÃO podem aceder à zona técnica'
+
+      for (const guiaoId of ['guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+
+        let mudou = false
+        for (const slide of guiao.slides) {
+          const bullet = slide.bullets.find((b) => b.texto === TEXTO_ANTIGO)
+          if (bullet) {
+            bullet.texto = TEXTO_NOVO
+            mudou = true
+          }
+        }
+        if (mudou) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        let mudou = false
+        for (const slide of jogo.guiaoCongelado.slides) {
+          const bullet = slide.bullets.find((b) => b.texto === TEXTO_ANTIGO)
+          if (bullet) {
+            bullet.texto = TEXTO_NOVO
+            mudou = true
+          }
+        }
+        if (mudou) await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+      }
+    },
+  },
+  {
+    // Pedido do utilizador, só para a apresentação da reunião mas feito no próprio guião (o bullet
+    // aparece igual na Reunião normal, mesmo mecanismo): quando não há ações promocionais / media, o
+    // bullet associado não pode desaparecer, tem de dizer explicitamente que não estão previstas.
+    // Ações promocionais já tinham uma variante `quando: 'nao'` ("Não vão existir ações
+    // promocionais") — só muda o texto. Media só tinha a variante `quando: 'sim'` — acrescenta-se
+    // uma variante `quando: 'nao'` ("Não estão previstas atividades media"), logo a seguir à de
+    // "sim", dentro do slide "Diretor de Comunicação". Toca `db.guioes` e `db.jogos`
+    // (`guiaoCongelado`) — texto trocado só se ainda for exatamente o antigo (nunca sobrescreve
+    // edição do utilizador); bullet novo só se ainda não houver nenhum com a condição `flash`=não.
+    id: '2026-10-10-bullets-sem-acoes-promocionais-e-sem-media',
+    aplicar: async () => {
+      const TEXTO_ANTIGO = 'Não vão existir ações promocionais'
+      const TEXTO_NOVO = 'Não estão previstas ações promocionais'
+      const TEXTO_SEM_MEDIA = 'Não estão previstas atividades media'
+
+      function aplicarAosSlides(slides: Slide[]): boolean {
+        const slide = slides.find((s) => s.tema === 'Diretor de Comunicação')
+        if (!slide) return false
+
+        let mudou = false
+        for (const bullet of slide.bullets) {
+          if (bullet.texto === TEXTO_ANTIGO) {
+            bullet.texto = TEXTO_NOVO
+            mudou = true
+          }
+        }
+
+        const jaTemSemMedia = slide.bullets.some((b) => b.condicao?.id === 'flash' && b.condicao.quando === 'nao')
+        if (!jaTemSemMedia) {
+          const novo = { texto: TEXTO_SEM_MEDIA, condicao: { id: 'flash', quando: 'nao' as const } }
+          const indiceSim = slide.bullets.findIndex((b) => b.condicao?.id === 'flash' && b.condicao.quando === 'sim')
+          if (indiceSim === -1) slide.bullets.push(novo)
+          else slide.bullets.splice(indiceSim + 1, 0, novo)
+          mudou = true
+        }
+        return mudou
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (!guiao) continue
+        if (aplicarAosSlides(guiao.slides)) await db.guioes.update(guiaoId, { slides: atribuirIdsBullets(guiao.slides) })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAosSlides(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, {
+            guiaoCongelado: { ...jogo.guiaoCongelado, slides: atribuirIdsBullets(jogo.guiaoCongelado.slides) },
+          })
+        }
+      }
+    },
+  },
+  {
+    // Complemento ao ponto anterior (`2026-09-29-castigo-disciplinar-zona-tecnica`): o guião de
+    // futebol tinha uma frase diferente ("Sob castigo disciplinar NÃO podem aceder ao recinto
+    // desportivo"), que o utilizador também pediu para corrigir — mesmo texto novo dos outros dois.
+    // Toca `db.guioes` e `db.jogos` (`guiaoCongelado`), só substitui se ainda for exatamente o antigo.
+    id: '2026-10-10-castigo-disciplinar-zona-tecnica-futebol',
+    aplicar: async () => {
+      const TEXTO_ANTIGO = 'Sob castigo disciplinar NÃO podem aceder ao recinto desportivo'
+      const TEXTO_NOVO = 'Elementos sob castigo disciplinar NÃO podem aceder à zona técnica'
+
+      function aplicarAosSlides(slides: Slide[]): boolean {
+        let mudou = false
+        for (const slide of slides) {
+          for (const bullet of slide.bullets) {
+            if (bullet.texto === TEXTO_ANTIGO) {
+              bullet.texto = TEXTO_NOVO
+              mudou = true
+            }
+          }
+        }
+        return mudou
+      }
+
+      const guiao = await db.guioes.get('guiao-futebol')
+      if (guiao && aplicarAosSlides(guiao.slides)) await db.guioes.update('guiao-futebol', { slides: guiao.slides })
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAosSlides(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+        }
+      }
+    },
+  },
+  {
+    // Pedido do utilizador, slide "Diretor de Campo" (só futebol): descrição nova por baixo do
+    // bullet "N.º de apanha-bolas" e descrição do "Protocolo multibolas" (`textoAlternativo` do
+    // bullet "Relembrar comportamento linear") trocada. Toca `db.guioes` e `db.jogos`
+    // (`guiaoCongelado`), mesmo padrão dos pontos 340-342; só escreve se o bullet ainda não tiver
+    // descrição / se a descrição ainda for exatamente a antiga (nunca sobrescreve edição do utilizador).
+    id: '2026-10-10-descricoes-diretor-campo-apanha-bolas',
+    aplicar: async () => {
+      const DESCRICAO_APANHA_BOLAS = 'Relembrar que devem adotar um comportamento similar nas reposições das bolas durante todo o jogo'
+      const DESCRICAO_MULTIBOLAS_ANTIGA = 'Relembrar o procedimento'
+      const DESCRICAO_MULTIBOLAS_NOVA = 'Alguma dúvida, esclareço procedimento após reunião'
+
+      function aplicarAosSlides(slides: Slide[]): boolean {
+        const slide = slides.find((s) => s.tema === 'Diretor de Campo')
+        if (!slide) return false
+
+        let mudou = false
+        const apanhaBolas = slide.bullets.find((b) => b.texto === 'N.º de apanha-bolas')
+        if (apanhaBolas && !apanhaBolas.descricao) {
+          apanhaBolas.descricao = DESCRICAO_APANHA_BOLAS
+          mudou = true
+        }
+        for (const bullet of slide.bullets) {
+          if (bullet.textoAlternativo?.descricao === DESCRICAO_MULTIBOLAS_ANTIGA) {
+            bullet.textoAlternativo.descricao = DESCRICAO_MULTIBOLAS_NOVA
+            mudou = true
+          }
+        }
+        return mudou
+      }
+
+      const guiao = await db.guioes.get('guiao-futebol')
+      if (guiao && aplicarAosSlides(guiao.slides)) await db.guioes.update('guiao-futebol', { slides: guiao.slides })
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAosSlides(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+        }
+      }
+    },
+  },
+  {
+    // Reformulação, pedida pelo utilizador logo a seguir, da descrição do "Protocolo multibolas"
+    // posta pela migração anterior (`2026-10-10-descricoes-diretor-campo-apanha-bolas`). Só
+    // substitui se ainda for exatamente a descrição dessa migração (nunca sobrescreve edição do
+    // utilizador); `db.guioes` + `db.jogos` (`guiaoCongelado`).
+    id: '2026-10-10-descricao-protocolo-multibolas-reformulada',
+    aplicar: async () => {
+      const ANTIGA = 'Alguma dúvida, esclareço procedimento após reunião'
+      const NOVA = 'Em caso de alguma dúvida, terei todo o gosto em esclarecer após a reunião'
+
+      function aplicarAosSlides(slides: Slide[]): boolean {
+        let mudou = false
+        for (const slide of slides) {
+          for (const bullet of slide.bullets) {
+            if (bullet.textoAlternativo?.descricao === ANTIGA) {
+              bullet.textoAlternativo.descricao = NOVA
+              mudou = true
+            }
+          }
+        }
+        return mudou
+      }
+
+      const guiao = await db.guioes.get('guiao-futebol')
+      if (guiao && aplicarAosSlides(guiao.slides)) await db.guioes.update('guiao-futebol', { slides: guiao.slides })
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAosSlides(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+        }
+      }
+    },
+  },
+  {
+    // Pedido do utilizador: 6.º bullet no slide "Delegados ao jogo" (só o guião de futebol, que é
+    // o único com 5 bullets). Toca `db.guioes` e `db.jogos` (`guiaoCongelado`); só acrescenta se o
+    // bullet ainda não existir, e `atribuirIdsBullets` dá-lhe o id estável.
+    id: '2026-10-23-bullet-substituicao-extra-concussao-delegados',
+    aplicar: async () => {
+      const TEXTO = 'Relembrar procedimento da substituição extra por concussão (+ 1 substituição para ambas as equipas)'
+
+      function aplicarAosSlides(slides: Slide[]): boolean {
+        const slide = slides.find((s) => s.tema === 'Delegados ao jogo')
+        if (!slide || slide.bullets.some((b) => b.texto === TEXTO)) return false
+        slide.bullets.push({ texto: TEXTO })
+        return true
+      }
+
+      const guiao = await db.guioes.get('guiao-futebol')
+      if (guiao && aplicarAosSlides(guiao.slides)) await db.guioes.update('guiao-futebol', { slides: atribuirIdsBullets(guiao.slides) })
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAosSlides(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, {
+            guiaoCongelado: { ...jogo.guiaoCongelado, slides: atribuirIdsBullets(jogo.guiaoCongelado.slides) },
+          })
+        }
+      }
+    },
+  },
+  {
+    // Competição nova "CN Futsal 2ª Divisão" (`cn-futsal-2-divisao`), em tudo igual à Liga Placard
+    // (Futsal): a competição em si chega por `importarLinhasEmFalta` (linha nova de topo), mas as
+    // listas de ids de competição que vivem dentro de linhas já semeadas — `competicoes` dos
+    // campos e `competicoes`/`excluirCompeticoes` do BOJ — só se atualizam aqui. Acrescenta o id
+    // novo a toda a lista que já inclua `liga-placard-futsal` (nunca remove nada, idempotente,
+    // preserva edições do utilizador).
+    id: '2026-11-03-cn-futsal-2-divisao-listas-de-competicoes',
+    aplicar: async () => {
+      const ORIGEM = 'liga-placard-futsal'
+      const NOVA = 'cn-futsal-2-divisao'
+      const CHAVES = new Set(['competicoes', 'excluirCompeticoes'])
+
+      function percorrer(no: unknown): boolean {
+        if (Array.isArray(no)) return no.reduce<boolean>((mudou, item) => percorrer(item) || mudou, false)
+        if (typeof no !== 'object' || no === null) return false
+        let mudou = false
+        for (const [chave, valor] of Object.entries(no)) {
+          if (CHAVES.has(chave) && Array.isArray(valor) && valor.includes(ORIGEM) && !valor.includes(NOVA)) {
+            valor.splice(valor.indexOf(ORIGEM) + 1, 0, NOVA)
+            mudou = true
+          } else if (percorrer(valor)) {
+            mudou = true
+          }
+        }
+        return mudou
+      }
+
+      for (const campo of await db.campos.toArray()) {
+        if (percorrer(campo)) await db.campos.put(campo)
+      }
+
+      const boj = await db.configuracoesRelatorio.get('boletim-organizacao-jogo')
+      if (boj && percorrer(boj.dadosFicheiro)) {
+        await db.configuracoesRelatorio.update('boletim-organizacao-jogo', { dadosFicheiro: boj.dadosFicheiro })
+      }
+    },
+  },
+  {
+    // Pergunta nova no pré-jogo, junto do Policiamento: "Em caso de alteração de ordem pública,
+    // para onde se deve dirigir a equipa de arbitragem?" (`ordem-publica-destino-arbitragem`, texto
+    // livre, não vai para BOJ nem RO). O campo em si e a associação ao bullet (`destaquesBulletGuiao`)
+    // chegam pelo import de seed (linhas novas); aqui entra nos três guiões já semeados e nos
+    // `guiaoCongelado` dos jogos já criados: o campo no slide da Força Policial, logo a seguir ao
+    // Policiamento, e `textoQuandoPreenchido` no bullet "Alteração de ordem pública, equipa de
+    // arbitragem?" — sem resposta o bullet fica exatamente como estava. Idempotente, só acrescenta.
+    id: '2026-11-30-ordem-publica-destino-arbitragem',
+    aplicar: async () => {
+      const CAMPO_ID = 'ordem-publica-destino-arbitragem'
+      const TEXTO_BULLET = 'Alteração de ordem pública, equipa de arbitragem?'
+      const PERGUNTA = 'Em caso de alteração de ordem pública, para onde se deve dirigir a equipa de arbitragem?'
+
+      function aplicarAosSlides(slides: Slide[]): boolean {
+        const slide = slides.find((s) => s.campos.some((c) => c.campoRef === 'policiamento-obrigatorio'))
+        if (!slide) return false
+
+        let mudou = false
+        if (!slide.campos.some((c) => c.campoRef === CAMPO_ID)) {
+          const indicePoliciamento = slide.campos.findIndex((c) => c.campoRef === 'policiamento-obrigatorio')
+          slide.campos.splice(indicePoliciamento + 1, 0, { campoRef: CAMPO_ID })
+          mudou = true
+        }
+        for (const bullet of slide.bullets) {
+          if (bullet.texto === TEXTO_BULLET && !bullet.textoQuandoPreenchido) {
+            bullet.textoQuandoPreenchido = { campoId: CAMPO_ID, texto: PERGUNTA }
+            mudou = true
+          }
+        }
+        return mudou
+      }
+
+      for (const guiaoId of ['guiao-futebol', 'guiao-futsal', 'guiao-futebol-praia']) {
+        const guiao = await db.guioes.get(guiaoId)
+        if (guiao && aplicarAosSlides(guiao.slides)) await db.guioes.update(guiaoId, { slides: guiao.slides })
+      }
+
+      const jogos = await db.jogos.toArray()
+      for (const jogo of jogos) {
+        if (aplicarAosSlides(jogo.guiaoCongelado.slides)) {
+          await db.jogos.update(jogo.id, { guiaoCongelado: jogo.guiaoCongelado })
+        }
+      }
     },
   },
 ]

@@ -5,14 +5,20 @@ export async function adicionarPontoValidar(
   jogoId: string,
   descricao: string,
   origem: OrigemPontoValidar,
+  seccaoId?: string,
 ): Promise<string> {
   const id = crypto.randomUUID()
-  await db.pontosValidar.add({ id, jogoId, descricao, origem })
+  await db.pontosValidar.add({ id, jogoId, descricao, origem, ...(seccaoId ? { seccaoId } : {}) })
   return id
 }
 
 export async function definirDesfechoPontoValidar(id: string, desfecho: DesfechoPontoValidar): Promise<void> {
   await db.pontosValidar.update(id, { desfecho })
+}
+
+/** `undefined` remove a atribuição a um bloco — volta a entrar só pelo mecanismo automático das secções de Condições. */
+export async function definirSeccaoPontoValidar(id: string, seccaoId: string | undefined): Promise<void> {
+  await db.pontosValidar.update(id, { seccaoId })
 }
 
 /** Apaga a entrada E os anexos ligados a ela (`Anexo.pontoValidarId`) — regra 7 do `CLAUDE.md`, nunca deixar Blobs órfãos. */

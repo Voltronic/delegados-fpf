@@ -18,6 +18,14 @@ interface ComboboxClubeProps {
  * escrever um nome novo — `onChange` recebe sempre só o nome (string), tal como o `Input` de texto
  * livre que isto substitui: `criarJogo`/`encontrarOuCriarClube` continuam a resolver/criar o clube
  * pelo nome, sem precisar de saber se veio da lista ou foi escrito de novo.
+ *
+ * `PopoverContent` com `portal={false}` de propósito — bug real corrigido, reportado ao vivo: a
+ * lista permitia pesquisar (teclado) mas não arrastar para baixo (toque) para ver o resto dos
+ * clubes. Este combobox só é usado dentro do `Dialog` de "Novo jogo" (`NovoJogoDialog.tsx`), que é
+ * modal — o `react-remove-scroll` do Dialog só trata como scrollável o que estiver dentro do seu
+ * próprio conteúdo (`shards: [contentRef]`); um `Popover.Portal` normal renderiza para
+ * `document.body`, fora dessa subárvore, e o toque para arrastar era bloqueado como "scroll de
+ * fundo". Sem Portal, o popover fica mesmo dentro do conteúdo do Dialog, dentro do shard.
  */
 export function ComboboxClube({ id, value, onChange, clubes, placeholder }: ComboboxClubeProps) {
   const [aberto, setAberto] = useState(false)
@@ -39,7 +47,7 @@ export function ComboboxClube({ id, value, onChange, clubes, placeholder }: Comb
           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
+      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" portal={false}>
         <Command>
           <CommandInput placeholder="Pesquisar clube…" value={pesquisa} onValueChange={setPesquisa} />
           <CommandList>

@@ -61,8 +61,8 @@ export function ListaCondicoes() {
 
         {erro && <p className="text-destructive text-sm">{erro}</p>}
 
-        <Button onClick={guardar} disabled={aGuardar} className="self-end">
-          {aGuardar ? 'A guardar…' : 'Guardar'}
+        <Button onClick={guardar} loading={aGuardar} className="self-end">
+          Guardar
         </Button>
       </CardContent>
     </Card>

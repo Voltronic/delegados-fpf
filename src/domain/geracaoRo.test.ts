@@ -69,6 +69,7 @@ const CONFIG: ConfiguracaoRo = {
   ],
   temas: [],
   fechoPadrao: 'Nada mais digno de registo.\n----- FIM -----',
+  fechoSemOcorrencias: 'Nada digno de registo.\n----- FIM -----',
   frasesModelo: [],
 }
 
@@ -138,24 +139,41 @@ describe('gerarSeccoesRo', () => {
 })
 
 describe('gerarOutrosComentariosRo / gerarRo', () => {
-  it('"Outros comentários" nasce sempre com o fecho padrão', () => {
-    expect(gerarOutrosComentariosRo(CONFIG)).toBe(CONFIG.fechoPadrao)
+  it('sem nenhuma ocorrência registada: fecho "sem ocorrências" ("está limpo")', () => {
+    expect(gerarOutrosComentariosRo(CONFIG, false)).toBe(CONFIG.fechoSemOcorrencias)
   })
 
-  it('gerarRo inclui sempre uma secção final "outros-comentarios"', () => {
-    const seccoes = gerarRo(CONFIG)
-    expect(seccoes.at(-1)?.id).toBe('outros-comentarios')
-    expect(seccoes.at(-1)?.texto).toBe(CONFIG.fechoPadrao)
+  it('com pelo menos uma ocorrência registada: fecho padrão', () => {
+    expect(gerarOutrosComentariosRo(CONFIG, true)).toBe(CONFIG.fechoPadrao)
+  })
+
+  it('gerarRo inclui sempre uma secção final "outros-comentarios", com o fecho certo conforme haja ou não ocorrências', () => {
+    const semOcorrencias = gerarRo(CONFIG, false)
+    expect(semOcorrencias.at(-1)?.id).toBe('outros-comentarios')
+    expect(semOcorrencias.at(-1)?.texto).toBe(CONFIG.fechoSemOcorrencias)
+
+    const comOcorrencias = gerarRo(CONFIG, true)
+    expect(comOcorrencias.at(-1)?.texto).toBe(CONFIG.fechoPadrao)
   })
 })
 
 describe('textoCompletoRo', () => {
   it('junta cabeçalho e secções, com o rótulo certo tanto para escala qualitativa como sim-nao', () => {
     const cabecalho = gerarCabecalhoRo(CONFIG, contextoBase())
-    const seccoes = gerarRo(CONFIG)
+    const seccoes = gerarRo(CONFIG, false)
     const texto = textoCompletoRo(cabecalho, seccoes)
     expect(texto).toContain('Organização da Segurança — Equipa Visitada — Excelente')
     expect(texto).toContain('Segurança — Incidentes do Público — Equipa Visitada — Não')
+  })
+
+  it('numera cada bloco a recomeçar em 1, exceto "Outros comentários" (é sempre só o fecho fixo, nunca uma lista)', () => {
+    const seccoes = gerarRo(CONFIG, false).map((s) =>
+      s.id === 'organizacao-seguranca:visitada' ? { ...s, texto: 'Primeira nota\nSegunda nota' } : s,
+    )
+    const texto = textoCompletoRo(gerarCabecalhoRo(CONFIG, contextoBase()), seccoes)
+    expect(texto).toContain('1. Primeira nota\n2. Segunda nota')
+    const blocoOutros = texto.split('Outros comentários\n')[1]!
+    expect(blocoOutros).not.toMatch(/^1\. /)
   })
 })
 
@@ -187,14 +205,14 @@ describe('candidatosInsercaoRo', () => {
     expect(candidatos[0]!.fotos).toEqual(['f1'])
   })
 
-  it('texto começa sempre pelo número da ocorrência ("1. ", "2. "...)', () => {
+  it('texto nunca leva prefixo do número da ocorrência — a numeração passa a ser sempre do bloco onde acaba inserido (`numerarBloco`), nunca fixa na própria ocorrência', () => {
     const ocorrencias: Ocorrencia[] = [
       { id: 'o1', jogoId: 'j1', numero: 1, tempo: '', periodo: '', seccaoRelatorio: '', descricao: 'Primeira', fotos: [], criadoEm: '' },
       { id: 'o2', jogoId: 'j1', numero: 2, tempo: '', periodo: '', seccaoRelatorio: '', descricao: 'Segunda', fotos: [], criadoEm: '' },
     ]
     const candidatos = candidatosInsercaoRo(contextoBase({ ocorrencias }))
-    expect(candidatos[0]!.texto).toBe('1. Primeira')
-    expect(candidatos[1]!.texto).toBe('2. Segunda')
+    expect(candidatos[0]!.texto).toBe('Primeira')
+    expect(candidatos[1]!.texto).toBe('Segunda')
   })
 })
 
@@ -206,7 +224,7 @@ describe('preencherFraseModeloOcorrencia', () => {
     texto: 'Adeptos da equipa {{equipa}}, aos {{tempo}} da {{parte}}, gritaram em {{localizacao}}.',
   }
 
-  it('preenche equipa/tempo/parte a partir da ocorrência, deixa o resto literal, com o número no início', () => {
+  it('preenche equipa/tempo/parte a partir da ocorrência, deixa o resto literal, sem prefixo de número', () => {
     const ocorrencia: Ocorrencia = {
       id: 'o1',
       jogoId: 'j1',
@@ -221,17 +239,11 @@ describe('preencherFraseModeloOcorrencia', () => {
       criadoEm: '',
     }
     const texto = preencherFraseModeloOcorrencia(MODELO, ocorrencia, contextoBase())
-    expect(texto).toBe('3. Adeptos da equipa Casa FC, aos 23:10 da 1.ª parte, gritaram em {{localizacao}}.')
+    expect(texto).toBe('Adeptos da equipa Casa FC, aos 23:10 da 1.ª parte, gritaram em {{localizacao}}.')
   })
 
   it('ocorrência sem equipa/tempo/período: essas chaves também ficam literais', () => {
     const ocorrencia: Ocorrencia = { id: 'o1', jogoId: 'j1', numero: 1, tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: [], criadoEm: '' }
-    const texto = preencherFraseModeloOcorrencia(MODELO, ocorrencia, contextoBase())
-    expect(texto).toBe('1. Adeptos da equipa {{equipa}}, aos {{tempo}} da {{parte}}, gritaram em {{localizacao}}.')
-  })
-
-  it('ocorrência sem número (dispositivo anterior a este campo): nunca escreve "undefined." no texto', () => {
-    const ocorrencia = { id: 'o1', jogoId: 'j1', tempo: '', periodo: '', seccaoRelatorio: '', descricao: '', fotos: [], criadoEm: '' } as unknown as Ocorrencia
     const texto = preencherFraseModeloOcorrencia(MODELO, ocorrencia, contextoBase())
     expect(texto).toBe('Adeptos da equipa {{equipa}}, aos {{tempo}} da {{parte}}, gritaram em {{localizacao}}.')
   })
@@ -263,7 +275,7 @@ describe('integração com o seed real (seed/relatorio-ocorrencias.json + seed/c
       nomeEquipaVisitante: 'Visitante FC',
     }
     const cabecalho = gerarCabecalhoRo(roSeed, contexto)
-    const seccoes = gerarRo(roSeed)
+    const seccoes = gerarRo(roSeed, contexto.ocorrencias.length > 0)
     const texto = textoCompletoRo(cabecalho, seccoes)
 
     expect(cabecalho.length).toBe(roSeed.cabecalho.length)

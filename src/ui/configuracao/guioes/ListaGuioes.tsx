@@ -93,8 +93,8 @@ export function ListaGuioes() {
             <Button variant="outline" onClick={() => setADuplicar(null)}>
               Cancelar
             </Button>
-            <Button onClick={confirmarDuplicar} disabled={!novoNome.trim() || aGuardar}>
-              {aGuardar ? 'A duplicar…' : 'Duplicar'}
+            <Button onClick={confirmarDuplicar} disabled={!novoNome.trim()} loading={aGuardar}>
+              Duplicar
             </Button>
           </DialogFooter>
         </DialogContent>

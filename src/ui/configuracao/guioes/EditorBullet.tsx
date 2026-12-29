@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 
 interface EditorBulletProps {
   bullet: Bullet
@@ -25,7 +26,11 @@ export function EditorBullet({ bullet, condicoes, outrosSlides, onAlterar }: Edi
 
       <div className="flex flex-col gap-2">
         <Label>Descrição (opcional)</Label>
-        <Input value={bullet.descricao ?? ''} onChange={(e) => onAlterar({ descricao: e.target.value || undefined })} />
+        <Textarea
+          value={bullet.descricao ?? ''}
+          onChange={(e) => onAlterar({ descricao: e.target.value || undefined })}
+          placeholder="Texto entre **duplos asteriscos** fica a negrito; cada linha nova é uma quebra de linha na Reunião."
+        />
       </div>
 
       <div className="flex flex-col gap-2">

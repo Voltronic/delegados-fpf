@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
-import { criarCompeticao, atualizarCompeticao } from '@/adapters/storage/competicoes'
+import {
+  criarCompeticao,
+  atualizarCompeticao,
+  eliminarCompeticao,
+  resumirEliminacaoCompeticao,
+} from '@/adapters/storage/competicoes'
+import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import type { CampoObrigatorioCompeticao, Competicao } from '@/domain/competicao'
 import { EditorCampoObrigatorio } from './EditorCampoObrigatorio'
 import { SeccaoRegulamento } from './SeccaoRegulamento'
@@ -11,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 
 interface EditorCompeticaoProps {
   competicaoId: string | null
@@ -44,6 +50,15 @@ function estadoInicial(competicao?: Competicao): EstadoFormulario {
   }
 }
 
+function descricaoEliminacao(resumo?: { jogos: number; equipas: number; temRegulamento: boolean }): string {
+  const partes: string[] = []
+  if (resumo?.jogos) partes.push(`${resumo.jogos} ${resumo.jogos === 1 ? 'jogo' : 'jogos'} (com todos os registos, fotos, anexos e relatórios)`)
+  if (resumo?.equipas) partes.push(`${resumo.equipas} ${resumo.equipas === 1 ? 'equipa' : 'equipas'} e as respetivas fichas`)
+  if (resumo?.temRegulamento) partes.push('o regulamento')
+  const dependentes = partes.length > 0 ? ` Vai também eliminar ${partes.join(', ')}.` : ''
+  return `A competição deixa de existir neste dispositivo.${dependentes} Os clubes ficam. Não pode ser desfeito.`
+}
+
 export function EditorCompeticao({ competicaoId, onVoltar }: EditorCompeticaoProps) {
   const competicaoExistente = useLiveQuery(
     () => (competicaoId ? db.competicoes.get(competicaoId) : undefined),
@@ -59,6 +74,26 @@ export function EditorCompeticao({ competicaoId, onVoltar }: EditorCompeticaoPro
   const [novoCampoRef, setNovoCampoRef] = useState('')
   const [aGuardar, setAGuardar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const resumoEliminacao = useLiveQuery(
+    () => (competicaoId ? resumirEliminacaoCompeticao(competicaoId) : undefined),
+    [competicaoId],
+  )
+
+  const { pedirConfirmacao: pedirEliminarCompeticao, dialogo: dialogoEliminarCompeticao } = useConfirmarEliminar<string>(
+    async (id) => {
+      setErro(null)
+      try {
+        await eliminarCompeticao(id)
+        onVoltar()
+      } catch (e) {
+        setErro(e instanceof Error ? e.message : 'Não foi possível eliminar a competição')
+      }
+    },
+    {
+      titulo: `Eliminar "${competicaoExistente?.nome ?? 'competição'}"?`,
+      descricao: descricaoEliminacao(resumoEliminacao),
+    },
+  )
 
   useEffect(() => {
     if (!carregado && competicaoExistente) {
@@ -259,14 +294,29 @@ export function EditorCompeticao({ competicaoId, onVoltar }: EditorCompeticaoPro
 
       {erro && <p className="text-destructive text-sm">{erro}</p>}
 
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onVoltar}>
-          Cancelar
-        </Button>
-        <Button onClick={guardar} disabled={!valido || aGuardar}>
-          {aGuardar ? 'A guardar…' : 'Guardar'}
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {competicaoId ? (
+          <Button
+            variant="outline"
+            onClick={() => pedirEliminarCompeticao(competicaoId)}
+            className="text-destructive hover:text-destructive gap-1"
+          >
+            <Trash2 className="size-4" />
+            Eliminar competição
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={onVoltar}>
+            Cancelar
+          </Button>
+          <Button onClick={guardar} disabled={!valido} loading={aGuardar}>
+            Guardar
+          </Button>
+        </div>
       </div>
+      {dialogoEliminarCompeticao}
     </div>
   )
 }

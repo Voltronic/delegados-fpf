@@ -1,5 +1,6 @@
 import { db } from './db'
-import { obterPerfilEquipa } from './perfilEquipa'
+import { obterPerfilEquipa, definirValorPerfilEquipa } from './perfilEquipa'
+import { obterLinhaPublicidadeEquipa } from './linhaPublicidade'
 import { definirEstadoCondicao } from './condicoesJogo'
 import { VERSAO_ESQUEMA_ATUAL } from '@/domain/versaoEsquema'
 import { valorTemConteudo, valoresIniciaisDoJogo, valoresSugeridosParaJogo } from '@/domain/campo'
@@ -26,13 +27,19 @@ export const CAMPO_LINEUP = 'pedir-enviar-lineups'
 export const CAMPO_RESULTADO_INTERVALO = 'enviar-mensagem-matchcenter-intervalo'
 export const CAMPO_ASSISTENCIA = 'pedir-numeros-assistencia'
 export const CAMPO_RESULTADO_FINAL = 'enviar-mensagem-matchcenter-final'
+export const CAMPO_LINEUP_FINAL = 'fazer-enviar-lineup-final'
+export const CAMPO_MATCHCENTER_LINEUP_FINAL = 'enviar-mensagem-matchcenter-lineup-final'
+/** Campo "Local" (`preenchimentoAutomatico: 'estadio'`) — id repetido aqui para `valoresCampos.ts` (`sincronizarEstadioJogo`) o poder gravar na ficha da equipa sem duplicar o literal. */
+export const CAMPO_LOCAL = 'local'
 /** Minuto acumulado do jogo (excluindo intervalos) a partir do qual se lembra os números da assistência, se ainda pendente. */
 const MINUTO_AVISO_ASSISTENCIA = 60
 /** Quanto tempo depois de "Terminar jogo" se lembra o resultado final, se ainda pendente — dá tempo ao delegado de o enviar sozinho primeiro. */
 const MINUTOS_AVISO_RESULTADO_FINAL = 10
+/** Quanto tempo depois de responder a "Fazer e enviar lineup final" se lembra "Enviar mensagem no Matchcenter de envio de lineup final", se ainda pendente — pedido do utilizador, mesma ideia de `MINUTOS_AVISO_RESULTADO_FINAL`. */
+export const MINUTOS_AVISO_LINEUP_FINAL = 10
 
-/** Nenhum dos quatro campos-procedimento é `ambito: 'por-equipa'` nem `herdaDeVerificacao` — só `ValorCampo.estado`/`.valor` interessam, sem precisar de `Verificacao[]` (`campoPreenchido`, `domain/pendentes.ts`, pede sempre esse array). */
-async function procedimentoPendente(jogoId: string, campoId: string): Promise<boolean> {
+/** Exportada: `valoresCampos.ts` reutiliza para decidir se ainda vale a pena agendar o aviso de "Enviar mensagem no Matchcenter de envio de lineup final" (`sincronizarAvisosProcedimento`). Nenhum dos campos-procedimento é `ambito: 'por-equipa'` nem `herdaDeVerificacao` — só `ValorCampo.estado`/`.valor` interessam, sem precisar de `Verificacao[]` (`campoPreenchido`, `domain/pendentes.ts`, pede sempre esse array). */
+export async function procedimentoPendente(jogoId: string, campoId: string): Promise<boolean> {
   const [campo, valores] = await Promise.all([
     db.campos.get(campoId),
     db.valoresCampos.where('[jogoId+campoId]').equals([jogoId, campoId]).toArray(),
@@ -252,6 +259,31 @@ export async function criarJogo(dados: DadosNovoJogo): Promise<string> {
     )
   }
 
+  // "Local" (Estádio) fica de fora de `CAMPOS_REUTILIZAVEIS_POR_EQUIPA` de propósito — já entra
+  // como `'preenchido'` em `valoresIniciais` (acima), duplicar via `valoresSugeridosParaJogo`
+  // criava uma segunda linha para o mesmo campo. A sugestão de Estádio ao criar um jogo novo
+  // (`NovoJogoDialog.tsx`) lê antes diretamente da ficha da equipa, gravada aqui de propósito —
+  // bug real corrigido, pedido do utilizador: "quando apago os jogos, essa informação também
+  // desaparece" (a versão antiga lia `Jogo.estadio` de jogos passados, que deixavam de existir
+  // depois de `eliminarJogo`).
+  if (dados.estadio.trim()) {
+    await definirValorPerfilEquipa(equipaVisitadaId, CAMPO_LOCAL, dados.estadio)
+  }
+
+  // Linha de Publicidade — mesma regra de "sugerido, nunca assumido": a equipa visitada já tem
+  // ficheiro guardado de um jogo anterior desta competição? Entra já pré-preenchido, mas por
+  // confirmar (`LinhaPublicidadeJogo.tsx`, Preparar).
+  const perfilLinhaPublicidade = await obterLinhaPublicidadeEquipa(equipaVisitadaId)
+  if (perfilLinhaPublicidade) {
+    await db.linhaPublicidade.add({
+      id: crypto.randomUUID(),
+      jogoId: jogo.id,
+      ficheiro: perfilLinhaPublicidade.ficheiro,
+      estado: 'sugerido',
+      criadoEm: agora,
+    })
+  }
+
   // "Há MVP?" por competição, mesma regra de "sugerido, nunca assumido" — `avaliarCondicao`
   // ignora esta linha até `confirmado` passar a `true` (Preparar > Condições da reunião).
   if (competicao.mvpPadrao) {
@@ -292,6 +324,15 @@ export async function concluirReuniao(jogoId: string): Promise<void> {
 /** Fecha só o aviso "está quase a começar" — `calcularAvisoReuniao` continua a poder mostrar "já devia ter começado" mais tarde, distinto de `concluirReuniao`. */
 export async function dispensarAvisoAproximaReuniao(jogoId: string): Promise<void> {
   await db.jogos.update(jogoId, { avisoReuniaoDispensadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() })
+}
+
+/**
+ * Liga/desliga a substituição extra por lesão grave na cabeça (`Jogo.substituicaoExtraLesaoCabeca`)
+ * — às duas equipas, nunca só à do jogador lesionado (regra IFAB). Manual, nunca inferido de um
+ * evento — o delegado sabe pelo árbitro se o regulamento da competição a permite.
+ */
+export async function definirSubstituicaoExtraLesaoCabeca(jogoId: string, ativo: boolean): Promise<void> {
+  await db.jogos.update(jogoId, { substituicaoExtraLesaoCabeca: ativo, atualizadoEm: new Date().toISOString() })
 }
 
 /** Marca a apresentação da reunião como aberta — só isto conta como estado "Reunião" (`calcularEstadoJogo`), nunca a fase de navegação sozinha. */
@@ -522,6 +563,10 @@ export async function eliminarJogo(jogoId: string): Promise<void> {
       db.ocorrencias,
       db.relatorios,
       db.fotos,
+      db.linhaPublicidade,
+      db.contextoNuvem,
+      db.temasDebriefing,
+      db.estadoItensDebriefing,
     ],
     async () => {
       await Promise.all([
@@ -535,6 +580,10 @@ export async function eliminarJogo(jogoId: string): Promise<void> {
         db.ocorrencias.where('jogoId').equals(jogoId).delete(),
         db.relatorios.where('jogoId').equals(jogoId).delete(),
         db.fotos.where('jogoId').equals(jogoId).delete(),
+        db.linhaPublicidade.where('jogoId').equals(jogoId).delete(),
+        db.contextoNuvem.where('jogoId').equals(jogoId).delete(),
+        db.temasDebriefing.where('jogoId').equals(jogoId).delete(),
+        db.estadoItensDebriefing.where('jogoId').equals(jogoId).delete(),
       ])
       await db.jogos.delete(jogoId)
     },
@@ -559,6 +608,21 @@ export async function eliminarTodosOsClubes(): Promise<void> {
   const jogos = await db.jogos.toArray()
   await Promise.all(jogos.map((jogo) => eliminarJogo(jogo.id)))
   await db.valoresPerfilEquipa.clear()
+  await db.linhaPublicidadeEquipa.clear()
   await db.equipas.clear()
   await db.clubes.clear()
+}
+
+/**
+ * Apaga todos os jogos (com tudo o que lhes está associado, via `eliminarJogo`) e toda a ficha de
+ * sugestões (`db.valoresPerfilEquipa`, `db.linhaPublicidadeEquipa`) — ação do separador "Limpar" da
+ * Configuração, pedido explícito do utilizador. Ao contrário de `eliminarTodosOsClubes` (acima),
+ * nunca apaga `db.clubes`/`db.equipas` — só o que é mesmo "jogo" ou "sugestão", mantém a lista de
+ * clubes/equipas já criada.
+ */
+export async function apagarJogosESugestoes(): Promise<void> {
+  const jogos = await db.jogos.toArray()
+  await Promise.all(jogos.map((jogo) => eliminarJogo(jogo.id)))
+  await db.valoresPerfilEquipa.clear()
+  await db.linhaPublicidadeEquipa.clear()
 }

@@ -26,6 +26,17 @@ export interface Competicao {
   mvpPadrao?: 'sim' | 'nao'
 }
 
+/**
+ * Competição de seed (`seed/competicoes.json`) que o utilizador eliminou. Sem este registo, o
+ * import de seed (`importarLinhasEmFalta`) voltava a semeá-la no arranque seguinte, porque só vê
+ * que o `id` deixou de existir. Competições criadas pelo utilizador (id aleatório) não precisam
+ * disto, mas ficam registadas na mesma — inofensivo e mais simples.
+ */
+export interface CompeticaoEliminada {
+  id: string
+  eliminadaEm: string
+}
+
 /** Referência a um campo da biblioteca partilhada — mesmo formato usado por qualquer componente da app (ver `ReferenciaCampo` em `campo.ts`). */
 export type CampoObrigatorioCompeticao = ReferenciaCampo
 

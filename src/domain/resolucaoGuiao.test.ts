@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { condicoesReferenciadas, resolverSlides } from './resolucaoGuiao'
 import type { Guiao } from './guiao'
 import type { CondicaoJogo } from './jogo'
-import type { Campo } from './campo'
+import type { Campo, ValorCampo } from './campo'
 import type { ItemVerificacao } from './desporto'
 
 function condicaoJogo(condicaoId: string, estado: CondicaoJogo['estado']): CondicaoJogo {
@@ -92,6 +92,14 @@ describe('condicoesReferenciadas', () => {
       },
     ]
     expect(condicoesReferenciadas(guiaoComTextoAlternativo, catalogoVerificacoes)).toEqual(['protocolo-multibolas'])
+  })
+
+  it('inclui a condição de `notaCondicao` — sem isto, "Nota introdutória" nunca apareceria em "Condições do Jogo" para o delegado a escrever', () => {
+    const guiaoComNota: Guiao = {
+      ...guiao,
+      slides: [{ ordem: 1, tema: 'Nota introdutória', notaCondicao: 'nota-introdutoria', bullets: [], campos: [] }],
+    }
+    expect(condicoesReferenciadas(guiaoComNota)).toEqual(['nota-introdutoria'])
   })
 })
 
@@ -225,6 +233,134 @@ describe('resolverSlides', () => {
     })
   })
 
+  it('bug real corrigido: um bullet com `textosQuandoNaoAplicavel` troca texto/descrição quando o campo referenciado está N/A, mantém o original enquanto não está', () => {
+    const guiaoComTextoNaoAplicavel: Guiao = {
+      id: 'g4b',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Countdown e arbitragem',
+          bullets: [
+            {
+              texto: 'Relembrar minutos da identificação e formação no túnel',
+              descricao: 'Relembrar minutos de silêncio ou outras ativações',
+              textosQuandoNaoAplicavel: [
+                { campoId: 'countdown-identificacao', texto: 'Relembrar minutos para formação no túnel' },
+                { campoId: 'countdown-formacao', texto: 'Relembrar minutos para identificação' },
+              ],
+            },
+          ],
+          campos: [],
+        },
+      ],
+    }
+
+    const valorNaoAplicavel = (campoId: string): ValorCampo => ({
+      id: `v-${campoId}`,
+      jogoId: 'j1',
+      campoId,
+      valor: null,
+      estado: 'nao-aplicavel',
+    })
+
+    const semNada = resolverSlides(guiaoComTextoNaoAplicavel, [], [], 'comp-teste', [])
+    expect(semNada[0]!.bullets[0]).toMatchObject({ texto: 'Relembrar minutos da identificação e formação no túnel' })
+
+    const comIdentificacaoNa = resolverSlides(guiaoComTextoNaoAplicavel, [], [], 'comp-teste', [valorNaoAplicavel('countdown-identificacao')])
+    expect(comIdentificacaoNa[0]!.bullets[0]).toMatchObject({ texto: 'Relembrar minutos para formação no túnel' })
+
+    const comFormacaoNa = resolverSlides(guiaoComTextoNaoAplicavel, [], [], 'comp-teste', [valorNaoAplicavel('countdown-formacao')])
+    expect(comFormacaoNa[0]!.bullets[0]).toMatchObject({ texto: 'Relembrar minutos para identificação' })
+  })
+
+  it('pedido do utilizador: `fraseAdicionalQuandoSim` acrescenta a frase tal e qual escrita (sem pontuação própria) quando a condição resolve "sim", combina-se com `textosQuandoNaoAplicavel` em vez de o substituir', () => {
+    const guiaoComFraseAdicional: Guiao = {
+      id: 'g4c',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Countdown e arbitragem',
+          bullets: [
+            {
+              texto: 'Relembrar minutos da identificação e formação no túnel',
+              textosQuandoNaoAplicavel: [{ campoId: 'countdown-identificacao', texto: 'Relembrar minutos para formação no túnel' }],
+              fraseAdicionalQuandoSim: {
+                condicao: { id: 'pausas-hidratacao', quando: 'sim' },
+                frase: '(e Pausas Hidratação)',
+              },
+            },
+          ],
+          campos: [],
+        },
+      ],
+    }
+
+    const condicaoJogo = (condicaoId: string, estado: CondicaoJogo['estado']): CondicaoJogo => ({ id: `cj-${condicaoId}`, jogoId: 'j1', condicaoId, estado })
+
+    const semHidratacao = resolverSlides(guiaoComFraseAdicional, [], [], 'comp-teste', [])
+    expect(semHidratacao[0]!.bullets[0]).toMatchObject({ texto: 'Relembrar minutos da identificação e formação no túnel' })
+
+    const comHidratacao = resolverSlides(guiaoComFraseAdicional, [condicaoJogo('pausas-hidratacao', 'sim')], [], 'comp-teste', [])
+    expect(comHidratacao[0]!.bullets[0]).toMatchObject({
+      texto: 'Relembrar minutos da identificação e formação no túnel (e Pausas Hidratação)',
+    })
+
+    // Combinado com N/A: a frase acrescenta-se ao texto JÁ TROCADO por `textosQuandoNaoAplicavel`, nunca ao original.
+    const valorNaoAplicavel: ValorCampo = { id: 'v1', jogoId: 'j1', campoId: 'countdown-identificacao', valor: null, estado: 'nao-aplicavel' }
+    const comNaEHidratacao = resolverSlides(guiaoComFraseAdicional, [condicaoJogo('pausas-hidratacao', 'sim')], [], 'comp-teste', [valorNaoAplicavel])
+    expect(comNaEHidratacao[0]!.bullets[0]).toMatchObject({
+      texto: 'Relembrar minutos para formação no túnel (e Pausas Hidratação)',
+    })
+  })
+
+  it('`textoQuandoPreenchido` só troca o bullet quando o campo de texto tem resposta confirmada; sem resposta fica como estava', () => {
+    const guiaoComTextoPreenchido: Guiao = {
+      id: 'g-preenchido',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        {
+          ordem: 1,
+          tema: 'Força Policial',
+          bullets: [
+            {
+              texto: 'Alteração de ordem pública, equipa de arbitragem?',
+              descricao: 'Centro do terreno ou acesso aos balneários?',
+              textoQuandoPreenchido: {
+                campoId: 'ordem-publica',
+                texto: 'Em caso de alteração de ordem pública, para onde se deve dirigir a equipa de arbitragem?',
+              },
+            },
+          ],
+          campos: [],
+        },
+      ],
+    }
+    const valor = (valorTexto: unknown, estado: ValorCampo['estado'], equipa?: ValorCampo['equipa']): ValorCampo => ({
+      id: 'v1',
+      jogoId: 'j1',
+      campoId: 'ordem-publica',
+      valor: valorTexto as ValorCampo['valor'],
+      estado,
+      equipa,
+    })
+    const original = { texto: 'Alteração de ordem pública, equipa de arbitragem?', descricao: 'Centro do terreno ou acesso aos balneários?' }
+    const bulletCom = (v: ValorCampo[]) => resolverSlides(guiaoComTextoPreenchido, [], [], 'comp-teste', v)[0]!.bullets[0]!
+
+    expect(bulletCom([])).toMatchObject(original)
+    expect(bulletCom([valor('Balneários', 'sugerido')])).toMatchObject(original)
+    expect(bulletCom([valor('   ', 'preenchido')])).toMatchObject(original)
+    expect(bulletCom([valor('Balneários', 'preenchido', 'visitada')])).toMatchObject(original)
+
+    const respondido = bulletCom([valor('Balneários', 'preenchido')])
+    expect(respondido.texto).toBe('Em caso de alteração de ordem pública, para onde se deve dirigir a equipa de arbitragem?')
+    expect(respondido.descricao).toBeUndefined()
+  })
+
   it('um slide com `competicoes` só aparece na(s) competição(ões) listada(s), mesmo com a condição a sim', () => {
     const guiaoComSlideRestrito: Guiao = {
       id: 'g5',
@@ -248,5 +384,31 @@ describe('resolverSlides', () => {
 
     const noutraCompeticao = resolverSlides(guiaoComSlideRestrito, [condicaoJogo('var', 'sim')], [], 'liga-portugal')
     expect(noutraCompeticao.map((r) => r.slide.tema)).toEqual(['Dados do jogo'])
+  })
+
+  it('pedido do utilizador: um slide com `notaCondicao` fica ESCONDIDO por omissão — só aparece com texto capturado não vazio, ao contrário de qualquer outro slide condicional (que fica visível até resolver "não")', () => {
+    const guiaoComNota: Guiao = {
+      id: 'g6',
+      nome: 'Guião',
+      desportoId: 'futebol',
+      slides: [
+        { ordem: 1, tema: 'Dados do jogo', bullets: [], campos: [] },
+        { ordem: 2, tema: 'Nota introdutória', notaCondicao: 'nota-introdutoria', bullets: [], campos: [] },
+      ],
+    }
+
+    const semNada = resolverSlides(guiaoComNota, [], [], 'comp-teste')
+    expect(semNada.map((r) => r.slide.tema)).toEqual(['Dados do jogo'])
+
+    const comEstadoSimMasSemTexto = resolverSlides(guiaoComNota, [condicaoJogo('nota-introdutoria', 'sim')], [], 'comp-teste')
+    expect(comEstadoSimMasSemTexto.map((r) => r.slide.tema)).toEqual(['Dados do jogo'])
+
+    const comTextoEmBranco: CondicaoJogo = { id: 'cj1', jogoId: 'j1', condicaoId: 'nota-introdutoria', estado: 'sim', texto: '   ' }
+    const comTextoBranco = resolverSlides(guiaoComNota, [comTextoEmBranco], [], 'comp-teste')
+    expect(comTextoBranco.map((r) => r.slide.tema)).toEqual(['Dados do jogo'])
+
+    const comTexto: CondicaoJogo = { id: 'cj2', jogoId: 'j1', condicaoId: 'nota-introdutoria', estado: 'sim', texto: 'Bem-vindos ao jogo.' }
+    const resolvidos = resolverSlides(guiaoComNota, [comTexto], [], 'comp-teste')
+    expect(resolvidos.map((r) => r.slide.tema)).toEqual(['Dados do jogo', 'Nota introdutória'])
   })
 })

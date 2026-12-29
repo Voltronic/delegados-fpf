@@ -17,6 +17,7 @@ const CONFIG: ConfiguracaoRo = {
   ],
   temas: [],
   fechoPadrao: 'Fim.',
+  fechoSemOcorrencias: 'Fim (sem ocorrências).',
   frasesModelo: [],
 }
 

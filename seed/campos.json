@@ -27,18 +27,6 @@
       "tipo": "presenca"
     },
     {
-      "id": "acoes-responsabilidade-social",
-      "etiqueta": "Ações de responsabilidade social",
-      "tipo": "lista-repetivel",
-      "opcoesDeCampo": "acoes-clube"
-    },
-    {
-      "id": "acao-promocao-jogo",
-      "etiqueta": "Ação de promoção de jogo",
-      "tipo": "lista-repetivel",
-      "opcoesDeCampo": "acoes-clube"
-    },
-    {
       "id": "mvp",
       "etiqueta": "MVP atribuído",
       "tipo": "mvp",
@@ -46,7 +34,8 @@
       "universal": true,
       "ordem": 6,
       "etiquetaUniversal": "Receber SMS do MVP",
-      "condicaoUniversal": { "id": "mvp", "quando": "sim" }
+      "condicaoUniversal": { "id": "mvp", "quando": "sim" },
+      "competicoes": ["liga-3-placard", "liga-bpi"]
     },
     {
       "id": "enviar-mensagem-matchcenter-final",
@@ -68,8 +57,8 @@
     },
     {
       "id": "zona-reservada-bilhetes",
-      "etiqueta": "Zona reservada — bilhetes distribuídos",
-      "tipo": "sim-nao"
+      "etiqueta": "Zona reservada a convites",
+      "tipo": "sim-nao-com-texto"
     },
     {
       "id": "speaker",
@@ -100,11 +89,6 @@
       "id": "backdrop-flash",
       "etiqueta": "Backdrop da flash interview",
       "tipo": "sim-nao"
-    },
-    {
-      "id": "acoes-promocionais",
-      "etiqueta": "Ações promocionais",
-      "tipo": "lista-repetivel"
     },
     {
       "id": "flash-como-correu",
@@ -153,11 +137,11 @@
     {
       "id": "internet",
       "etiqueta": "Ligação à Internet — Sala de Delegado",
-      "tipo": "sim-nao"
+      "tipo": "sim-nao-naoutilizado"
     },
     {
       "id": "marcador-eletrico",
-      "etiqueta": "Marcador elétrico",
+      "etiqueta": "Marcador eletrónico",
       "tipo": "sim-nao-mal-usado"
     },
     {
@@ -184,7 +168,8 @@
     {
       "id": "gestor-seguranca",
       "etiqueta": "Gestor de Segurança",
-      "tipo": "presenca"
+      "tipo": "presenca",
+      "ambito": "por-equipa"
     },
     {
       "id": "comandante-forca-policial",
@@ -220,6 +205,13 @@
       "id": "avar",
       "etiqueta": "AVAR",
       "tipo": "texto"
+    },
+    {
+      "id": "var-problemas-operacao",
+      "etiqueta": "VAR — Problemas de operação",
+      "tipo": "sim-nao-com-texto",
+      "momento": "pos",
+      "condicao": { "id": "var", "quando": "sim" }
     },
     {
       "id": "observador",
@@ -264,6 +256,11 @@
         "PSP",
         "GNR"
       ]
+    },
+    {
+      "id": "ordem-publica-destino-arbitragem",
+      "etiqueta": "Em caso de alteração de ordem pública, para onde se deve dirigir a equipa de arbitragem?",
+      "tipo": "texto"
     },
     {
       "id": "dae-localizacao",
@@ -360,12 +357,12 @@
     {
       "id": "acoes-clube",
       "etiqueta": "Ações do clube",
-      "tipo": "lista-repetivel"
+      "tipo": "lista-repetivel-com-momento"
     },
     {
       "id": "acoes-fpf",
       "etiqueta": "Ações da FPF",
-      "tipo": "lista-repetivel"
+      "tipo": "lista-repetivel-com-momento"
     },
     {
       "id": "flash-local",
@@ -398,6 +395,11 @@
       "etiqueta": "Minutos para formação no túnel",
       "tipo": "sim-reuniao-com-numero",
       "descricao": "N.º de minutos"
+    },
+    {
+      "id": "pausas-hidratacao",
+      "etiqueta": "Pausas para hidratação",
+      "tipo": "sim-nao-com-numeros-por-parte"
     },
     {
       "id": "notas-adicionais",
@@ -436,7 +438,7 @@
     },
     {
       "id": "acoes-clube-final",
-      "etiqueta": "Ações promocionais do clube — final",
+      "etiqueta": "Ações promocionais do clube — ao intervalo",
       "tipo": "lista-repetivel"
     },
     {
@@ -486,7 +488,8 @@
       "momento": "pre",
       "universal": true,
       "ordem": 2,
-      "condicao": { "id": "mvp", "quando": "sim" }
+      "condicao": { "id": "mvp", "quando": "sim" },
+      "competicoes": ["liga-3-placard", "liga-bpi"]
     },
     {
       "id": "pedir-enviar-lineups",
@@ -507,6 +510,26 @@
       "universal": true,
       "ordem": 4,
       "condicao": { "id": "flash", "quando": "sim" }
+    },
+    {
+      "id": "levar-arbitro-testar-var",
+      "etiqueta": "Levar o árbitro a testar o VAR",
+      "tipo": "combinado-nao-combinado",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 4.5,
+      "condicao": { "id": "var", "quando": "sim" },
+      "competicoes": ["liga-3-placard", "liga-bpi", "liga-next-gen", "campeonato-portugal", "taca-portugal-gt", "cn-sub-17-i-divisao"]
+    },
+    {
+      "id": "levar-arbitro-testar-vr",
+      "etiqueta": "Levar o árbitro a testar o VR",
+      "tipo": "combinado-nao-combinado",
+      "momento": "pre",
+      "universal": true,
+      "ordem": 4.5,
+      "condicao": { "id": "vr", "quando": "sim" },
+      "competicoes": ["liga-placard-futsal", "cn-futsal-2-divisao", "liga-feminina-placard"]
     },
     {
       "id": "saber-quem-vai-flash-interview",
@@ -549,7 +572,8 @@
       "tipo": "correu-com-texto",
       "momento": "pos",
       "universal": true,
-      "ordem": 8.02
+      "ordem": 8.02,
+      "competicoes": ["liga-3-placard", "liga-bpi", "liga-next-gen", "campeonato-elite", "campeonato-portugal", "taca-portugal-gt", "cn-sub-17-i-divisao"]
     },
     {
       "id": "recolha-ranking-puro-futebol",
@@ -604,6 +628,14 @@
       "maxAnexos": 2,
       "emailDestino": "equipas.jogo@fpf.pt",
       "assuntoEmail": "LINEUP FINAL"
+    },
+    {
+      "id": "enviar-mensagem-matchcenter-lineup-final",
+      "etiqueta": "Enviar mensagem no Matchcenter de envio de lineup final",
+      "tipo": "enviado-com-texto",
+      "momento": "pos",
+      "universal": true,
+      "ordem": 8.51
     },
     {
       "id": "fazer-debriefing-final",

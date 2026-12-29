@@ -5,6 +5,8 @@ export interface Condicao {
   nome: string
   ambito?: AmbitoCondicao
   capturaNomes?: boolean
+  /** Como `capturaNomes`, mas um texto livre em vez de uma lista de nomes — "Sim" abre uma caixa de texto em vez de chips de nomes. Nunca os dois ao mesmo tempo. */
+  capturaTexto?: boolean
   /** Id de um `Campo` cujo valor determina esta condição — quando definido, deixa de ser respondível manualmente em "Condições desta reunião", a não ser que `mostrarNaReuniao` diga o contrário. */
   campoOrigem?: string
   /**

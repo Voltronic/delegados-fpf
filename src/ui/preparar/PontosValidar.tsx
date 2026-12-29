@@ -4,6 +4,7 @@ import { db } from '@/adapters/storage/db'
 import {
   adicionarPontoValidar,
   definirDesfechoPontoValidar,
+  definirSeccaoPontoValidar,
   eliminarPontoValidar,
   sugerirPontosValidar,
 } from '@/adapters/storage/pontosValidar'
@@ -12,12 +13,18 @@ import { capturarFotoComCamara, escolherFotoDaGaleria } from '@/adapters/nativo/
 import { MiniaturaAnexo } from './AnexosJogo'
 import { formatarDataHora } from '@/domain/formatacao'
 import { ROTULOS_DESFECHO_PONTO_VALIDAR, type DesfechoPontoValidar, type PontoValidar } from '@/domain/jogo'
+import type { ConfiguracaoBoj } from '@/domain/boletim'
+import { seccoesFolha } from '@/domain/boletim'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Trash2, Camera, ImagePlus, FileText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
+
+const SEM_BLOCO = '__sem-bloco__'
 
 interface PontosValidarProps {
   jogoId: string
@@ -30,11 +37,21 @@ const DESFECHOS: { valor: DesfechoPontoValidar; etiqueta: string }[] = (
 export function PontosValidar({ jogoId }: PontosValidarProps) {
   const pontos = useLiveQuery(() => db.pontosValidar.where('jogoId').equals(jogoId).toArray(), [jogoId])
   const sugestoes = useLiveQuery(() => sugerirPontosValidar(jogoId), [jogoId])
+  const configBoj = useLiveQuery(() => db.configuracoesRelatorio.get('boletim-organizacao-jogo'))
   const [descricao, setDescricao] = useState('')
+  const [seccaoId, setSeccaoId] = useState<string | undefined>(undefined)
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarPontoValidar(id), {
     titulo: 'Eliminar ponto a validar?',
     descricao: 'Os ficheiros anexados a este ponto também são eliminados.',
   })
+
+  const blocos = configBoj
+    ? [
+        ...seccoesFolha(configBoj.dadosFicheiro as ConfiguracaoBoj).map((s) => ({ id: s.id, titulo: s.titulo })),
+        { id: 'danos', titulo: 'Danos' },
+        { id: 'outros-comentarios', titulo: 'Outros comentários' },
+      ]
+    : []
 
   const sugestoesPorAdicionar = sugestoes?.filter(
     (s) => !pontos?.some((p) => p.origem === 'jogo-anterior' && p.descricao === s.descricao),
@@ -42,8 +59,9 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
 
   async function adicionarManual() {
     if (!descricao.trim()) return
-    await adicionarPontoValidar(jogoId, descricao.trim(), 'cloud-fpf')
+    await adicionarPontoValidar(jogoId, descricao.trim(), 'cloud-fpf', seccaoId)
     setDescricao('')
+    setSeccaoId(undefined)
   }
 
   return (
@@ -53,16 +71,33 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
         <CardDescription>Cloud da FPF e anomalias dos dois últimos jogos desta equipa.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2">
           <Input
             placeholder="Adicionar ponto a validar…"
             value={descricao}
             onChange={(e) => setDescricao(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && adicionarManual()}
           />
-          <Button type="button" onClick={adicionarManual} disabled={!descricao.trim()}>
-            Adicionar
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {blocos.length > 0 && (
+              <Select value={seccaoId ?? SEM_BLOCO} onValueChange={(v) => setSeccaoId(v === SEM_BLOCO ? undefined : v)}>
+                <SelectTrigger className="w-auto gap-1" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SEM_BLOCO}>Sem bloco do BOJ</SelectItem>
+                  {blocos.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.titulo}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Button type="button" onClick={adicionarManual} disabled={!descricao.trim()} className="ml-auto">
+              Adicionar
+            </Button>
+          </div>
         </div>
 
         {sugestoesPorAdicionar && sugestoesPorAdicionar.length > 0 && (
@@ -92,7 +127,7 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
         <div className="flex flex-col gap-3">
           {pontos?.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem pontos a validar.</p>}
           {pontos?.map((ponto) => (
-            <EntradaPontoValidar key={ponto.id} ponto={ponto} onEliminar={() => pedirConfirmacao(ponto.id)} />
+            <EntradaPontoValidar key={ponto.id} ponto={ponto} blocos={blocos} onEliminar={() => pedirConfirmacao(ponto.id)} />
           ))}
         </div>
       </CardContent>
@@ -101,7 +136,15 @@ export function PontosValidar({ jogoId }: PontosValidarProps) {
   )
 }
 
-function EntradaPontoValidar({ ponto, onEliminar }: { ponto: PontoValidar; onEliminar: () => void }) {
+function EntradaPontoValidar({
+  ponto,
+  blocos,
+  onEliminar,
+}: {
+  ponto: PontoValidar
+  blocos: { id: string; titulo: string }[]
+  onEliminar: () => void
+}) {
   const anexos = useLiveQuery(() => db.anexos.where('pontoValidarId').equals(ponto.id).toArray(), [ponto.id])
   const inputPdfRef = useRef<HTMLInputElement>(null)
   const [aImportar, setAImportar] = useState(false)
@@ -132,10 +175,15 @@ function EntradaPontoValidar({ ponto, onEliminar }: { ponto: PontoValidar; onEli
     }
   }
 
+  const blocoAtual = blocos.find((b) => b.id === ponto.seccaoId)
+
   return (
     <div className="flex flex-col gap-2 border-b pb-3 last:border-b-0 last:pb-0">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm">{ponto.descricao}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {blocoAtual && <Badge variant="outline">{blocoAtual.titulo}</Badge>}
+          <span className="text-sm">{ponto.descricao}</span>
+        </div>
         <Button type="button" variant="ghost" size="icon" aria-label="Eliminar ponto a validar" onClick={onEliminar}>
           <Trash2 className="size-4" />
         </Button>
@@ -154,6 +202,21 @@ function EntradaPontoValidar({ ponto, onEliminar }: { ponto: PontoValidar; onEli
           </Button>
         ))}
       </div>
+      {blocos.length > 0 && (
+        <Select value={ponto.seccaoId ?? SEM_BLOCO} onValueChange={(v) => definirSeccaoPontoValidar(ponto.id, v === SEM_BLOCO ? undefined : v)}>
+          <SelectTrigger className="w-auto gap-1" size="sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SEM_BLOCO}>Sem bloco do BOJ</SelectItem>
+            {blocos.map((b) => (
+              <SelectItem key={b.id} value={b.id}>
+                {b.titulo}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
       <input
         ref={inputPdfRef}
@@ -167,11 +230,11 @@ function EntradaPontoValidar({ ponto, onEliminar }: { ponto: PontoValidar; onEli
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={aImportar} onClick={() => adicionarFoto('camara')} className="gap-1">
+        <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionarFoto('camara')} className="gap-1">
           <Camera className="size-4" />
           Câmara
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={aImportar} onClick={() => adicionarFoto('galeria')} className="gap-1">
+        <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionarFoto('galeria')} className="gap-1">
           <ImagePlus className="size-4" />
           Galeria
         </Button>
@@ -179,7 +242,7 @@ function EntradaPontoValidar({ ponto, onEliminar }: { ponto: PontoValidar; onEli
           type="button"
           variant="outline"
           size="sm"
-          disabled={aImportar}
+          loading={aImportar}
           onClick={() => inputPdfRef.current?.click()}
           className="gap-1"
         >

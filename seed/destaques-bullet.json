@@ -167,6 +167,11 @@
     },
     {
       "guiaoId": "guiao-futebol",
+      "campoId": "ordem-publica-destino-arbitragem",
+      "bulletId": "alteracao-de-ordem-publica-equipa-de-arbitragem"
+    },
+    {
+      "guiaoId": "guiao-futebol",
       "campoId": "quarto-arbitro",
       "bulletId": "apresentar-equipa-de-arbitragem-e-mencionar-associacao"
     },
@@ -337,6 +342,11 @@
     },
     {
       "guiaoId": "guiao-futebol-praia",
+      "campoId": "ordem-publica-destino-arbitragem",
+      "bulletId": "alteracao-de-ordem-publica-equipa-de-arbitragem"
+    },
+    {
+      "guiaoId": "guiao-futebol-praia",
       "campoId": "rega-sim-nao",
       "bulletId": "rega"
     },
@@ -494,6 +504,11 @@
       "guiaoId": "guiao-futsal",
       "campoId": "policiamento-obrigatorio",
       "bulletId": "n-de-efetivos"
+    },
+    {
+      "guiaoId": "guiao-futsal",
+      "campoId": "ordem-publica-destino-arbitragem",
+      "bulletId": "alteracao-de-ordem-publica-equipa-de-arbitragem"
     },
     {
       "guiaoId": "guiao-futsal",

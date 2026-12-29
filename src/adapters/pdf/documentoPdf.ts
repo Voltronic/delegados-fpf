@@ -25,7 +25,10 @@ export async function renderizarPagina(
   canvas: HTMLCanvasElement,
 ): Promise<RenderTask> {
   const pagina = await documento.getPage(numeroPagina)
-  const viewport = pagina.getViewport({ scale: 1.4 })
+  // Escala alta de propósito — a página é sempre reduzida por CSS até caber no ecrã (`max-h-full
+  // max-w-full`) e depois ampliada por pinça/duplo-toque (`usePinchZoom`); sem uma resolução de
+  // base generosa, o texto ficava desfocado assim que o delegado ampliava para ler letra miúda.
+  const viewport = pagina.getViewport({ scale: 2.5 })
 
   canvas.width = viewport.width
   canvas.height = viewport.height

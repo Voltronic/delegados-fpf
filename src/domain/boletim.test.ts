@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seccaoPorId, seccoesFolha, type ConfiguracaoBoj } from './boletim'
+import { numerarBloco, seccaoPorId, seccoesFolha, type ConfiguracaoBoj } from './boletim'
 import bojSeedBruto from '../../seed/boletim-organizacao-jogo.json'
 
 // Confirma que o seed atual respeita a forma de `ConfiguracaoBoj` — falha a compilar (não só a
@@ -46,5 +46,24 @@ describe('seccoesFolha', () => {
     expect(indiceInformacoesGerais).toBeLessThan(indiceApoioMedico)
     expect(indiceApoioMedico).toBeLessThan(indicePreparacaoJogo)
     expect(indicePreparacaoJogo).toBeLessThan(indiceOrganizacaoSeguranca)
+  })
+})
+
+describe('numerarBloco', () => {
+  it('numera cada linha a começar em 1', () => {
+    expect(numerarBloco('Primeira\nSegunda\nTerceira')).toBe('1. Primeira\n2. Segunda\n3. Terceira')
+  })
+
+  it('ignora linhas em branco, sem lhes atribuir número nem deixar buracos na numeração', () => {
+    expect(numerarBloco('Primeira\n\nSegunda')).toBe('1. Primeira\n2. Segunda')
+  })
+
+  it('texto vazio: devolve vazio', () => {
+    expect(numerarBloco('')).toBe('')
+  })
+
+  it('recomeça sempre em 1 — nunca corrida ao longo de vários blocos (cada chamada é independente)', () => {
+    expect(numerarBloco('Só esta')).toBe('1. Só esta')
+    expect(numerarBloco('Outra vez a primeira\nE a segunda')).toBe('1. Outra vez a primeira\n2. E a segunda')
   })
 })

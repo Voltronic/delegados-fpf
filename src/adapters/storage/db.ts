@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Desporto } from '@/domain/desporto'
-import type { Clube, Competicao, Equipa } from '@/domain/competicao'
+import type { Clube, Competicao, CompeticaoEliminada, Equipa } from '@/domain/competicao'
 import type { Condicao } from '@/domain/condicao'
 import type { DestaqueBulletCampo, Guiao } from '@/domain/guiao'
 import type { Regulamento } from '@/domain/regulamento'
@@ -14,6 +14,8 @@ import type {
   Evento,
   Foto,
   Jogo,
+  LinhaPublicidade,
+  LinhaPublicidadeEquipa,
   Ocorrencia,
   PontoValidar,
   RegistoBoj,
@@ -21,11 +23,13 @@ import type {
   Verificacao,
 } from '@/domain/jogo'
 import type { Campo, ValorCampo, ValorPerfilEquipa } from '@/domain/campo'
+import type { EstadoItemDebriefing, TemaDebriefing } from '@/domain/debriefing'
 
 export class DelegadoFpfDB extends Dexie {
   desportos!: EntityTable<Desporto, 'id'>
   clubes!: EntityTable<Clube, 'id'>
   competicoes!: EntityTable<Competicao, 'id'>
+  competicoesEliminadas!: EntityTable<CompeticaoEliminada, 'id'>
   equipas!: EntityTable<Equipa, 'id'>
   guioes!: EntityTable<Guiao, 'id'>
   condicoes!: EntityTable<Condicao, 'id'>
@@ -51,6 +55,10 @@ export class DelegadoFpfDB extends Dexie {
   seedMigracoesAplicadas!: EntityTable<{ id: string }, 'id'>
   preferenciasApp!: EntityTable<PreferenciasApp, 'id'>
   valoresPerfilEquipa!: EntityTable<ValorPerfilEquipa, 'id'>
+  temasDebriefing!: EntityTable<TemaDebriefing, 'id'>
+  estadoItensDebriefing!: EntityTable<EstadoItemDebriefing, 'id'>
+  linhaPublicidade!: EntityTable<LinhaPublicidade, 'id'>
+  linhaPublicidadeEquipa!: EntityTable<LinhaPublicidadeEquipa, 'id'>
 
   constructor() {
     super('delegado-fpf')
@@ -143,6 +151,30 @@ export class DelegadoFpfDB extends Dexie {
     // (`PontoValidar`) passa a aceitar fotos/documentos por entrada.
     this.version(10).stores({
       anexos: 'id, jogoId, contextoNuvemId, pontoValidarId',
+    })
+
+    // Tabelas novas, aditivas — Debriefing final. `temasDebriefing` são os temas adicionados à mão
+    // pelo delegado; `estadoItensDebriefing` guarda oculto/falado por item (automático ou manual),
+    // chave primária `${jogoId}:${itemId}` (ver `idEstadoItemDebriefing`), nunca precisa de índice
+    // próprio por `itemId` — só se lê por `jogoId` (a lista inteira) ou por essa chave composta.
+    this.version(11).stores({
+      temasDebriefing: 'id, jogoId',
+      estadoItensDebriefing: 'id, jogoId',
+    })
+
+    // Tabelas novas, aditivas — "Linha de Publicidade" (Preparar, por baixo de "Documentos do
+    // jogo"): `linhaPublicidade` é o ficheiro deste jogo (no máximo um); `linhaPublicidadeEquipa`
+    // é a ficha reutilizável por Equipa (clube+competição, mesma ideia de `valoresPerfilEquipa`),
+    // para pré-preencher jogos futuros da mesma equipa como visitada.
+    this.version(12).stores({
+      linhaPublicidade: 'id, jogoId',
+      linhaPublicidadeEquipa: 'id, equipaId',
+    })
+
+    // Tabela nova, aditiva — ids das competições eliminadas pelo utilizador, para o import de seed
+    // não as voltar a criar (ver `CompeticaoEliminada`).
+    this.version(13).stores({
+      competicoesEliminadas: 'id',
     })
   }
 }

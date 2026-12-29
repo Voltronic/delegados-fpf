@@ -34,7 +34,6 @@ interface LinhaPendenteProps {
   valorPersistido: ValorCampo['valor'] | undefined
   nomePersistido: string | undefined
   estadoPersistido: EstadoValorCampo | undefined
-  opcoesDeCampo?: string[]
   nomeCompeticao?: string
   nomeEquipaVisitada: string
   nomeEquipaVisitante: string
@@ -47,7 +46,6 @@ function LinhaPendente({
   valorPersistido,
   nomePersistido,
   estadoPersistido,
-  opcoesDeCampo,
   nomeCompeticao,
   nomeEquipaVisitada,
   nomeEquipaVisitante,
@@ -110,7 +108,6 @@ function LinhaPendente({
         campo={campo}
         valor={valor}
         jogoId={jogoId}
-        opcoesDeCampo={opcoesDeCampo}
         onAlterar={alterarValor}
         nomeCompeticao={nomeCompeticao}
         nomeEquipaVisitada={nomeEquipaVisitada}
@@ -182,10 +179,6 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeCompeticao, no
     return valoresCampos.find((v) => v.campoId === campo.id && v.equipa === eq)?.estado
   }
 
-  const opcoesDeCampo = campo.opcoesDeCampo
-    ? ((valoresCampos.find((v) => v.campoId === campo.opcoesDeCampo && v.equipa === undefined)?.valor as string[] | undefined) ?? [])
-    : undefined
-
   function nomeEquipa(eq: 'visitada' | 'visitante') {
     return eq === 'visitada' ? `${nomeEquipaVisitada} (Visitada)` : `${nomeEquipaVisitante} (Visitante)`
   }
@@ -204,7 +197,6 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeCompeticao, no
           valorPersistido={valorDe(equipa)}
           nomePersistido={nomeDe(equipa)}
           estadoPersistido={estadoDe(equipa)}
-          opcoesDeCampo={opcoesDeCampo}
           nomeCompeticao={nomeCompeticao}
           nomeEquipaVisitada={nomeEquipaVisitada}
           nomeEquipaVisitante={nomeEquipaVisitante}
@@ -228,7 +220,6 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeCompeticao, no
                 valorPersistido={valorDe(eq)}
                 nomePersistido={nomeDe(eq)}
                 estadoPersistido={estadoDe(eq)}
-                opcoesDeCampo={opcoesDeCampo}
                 nomeCompeticao={nomeCompeticao}
                 nomeEquipaVisitada={nomeEquipaVisitada}
                 nomeEquipaVisitante={nomeEquipaVisitante}
@@ -243,7 +234,6 @@ export function CampoPendente({ campo, jogoId, valoresCampos, nomeCompeticao, no
           valorPersistido={valorDe(undefined)}
           nomePersistido={nomeDe(undefined)}
           estadoPersistido={estadoDe(undefined)}
-          opcoesDeCampo={opcoesDeCampo}
           nomeCompeticao={nomeCompeticao}
           nomeEquipaVisitada={nomeEquipaVisitada}
           nomeEquipaVisitante={nomeEquipaVisitante}

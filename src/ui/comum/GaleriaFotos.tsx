@@ -22,18 +22,22 @@ export function GaleriaFotos({ jogoId, fotoIds, onAlterar }: GaleriaFotosProps) 
     [fotoIds],
   )
   const [erro, setErro] = useState<string | null>(null)
+  const [aImportar, setAImportar] = useState(false)
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((fotoId) => remover(fotoId), {
     titulo: 'Eliminar foto?',
   })
 
   async function adicionar(origem: 'camara' | 'galeria') {
     setErro(null)
+    setAImportar(true)
     try {
       const blob = origem === 'camara' ? await capturarFotoComCamara() : await escolherFotoDaGaleria()
       const foto = await guardarFoto(jogoId, blob)
       onAlterar([...fotoIds, foto.id])
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível obter a foto')
+    } finally {
+      setAImportar(false)
     }
   }
 
@@ -48,11 +52,11 @@ export function GaleriaFotos({ jogoId, fotoIds, onAlterar }: GaleriaFotosProps) 
         {fotos?.map((foto) => (
           <MiniaturaFoto key={foto.id} blob={foto.blob} numero={foto.numero} onRemover={() => pedirConfirmacao(foto.id)} />
         ))}
-        <Button type="button" variant="outline" size="sm" onClick={() => adicionar('camara')} className="h-16 gap-1">
+        <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionar('camara')} className="h-16 gap-1">
           <Camera className="size-4" />
           Câmara
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => adicionar('galeria')} className="h-16 gap-1">
+        <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionar('galeria')} className="h-16 gap-1">
           <ImagePlus className="size-4" />
           Galeria
         </Button>

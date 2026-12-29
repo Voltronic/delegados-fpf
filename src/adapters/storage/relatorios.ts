@@ -4,6 +4,8 @@ import {
   gerarCabecalhoBoj,
   textoCompletoBoj,
   candidatosInsercaoBoj,
+  fotosRegistosAutoColocados,
+  anexosPontosValidarAutoColocados,
   type ContextoGeracaoBoj,
   type CandidatoInsercao,
 } from '@/domain/geracaoBoj'
@@ -27,7 +29,20 @@ async function contextoGeracaoBoj(jogoId: string): Promise<ContextoGeracaoBoj | 
   const desporto = await db.desportos.get(competicao.desportoId)
   if (!desporto) return null
 
-  const [bibliotecaCampos, valoresCampos, condicoesJogo, verificacoes, pontosValidar, registosBoj, eventos, equipas, clubes] = await Promise.all([
+  const [
+    bibliotecaCampos,
+    valoresCampos,
+    condicoesJogo,
+    verificacoes,
+    pontosValidar,
+    registosBoj,
+    eventos,
+    equipas,
+    clubes,
+    temasDebriefing,
+    estadosItemDebriefing,
+    anexos,
+  ] = await Promise.all([
     db.campos.toArray(),
     db.valoresCampos.where('jogoId').equals(jogoId).toArray(),
     db.condicoesJogo.where('jogoId').equals(jogoId).toArray(),
@@ -37,6 +52,9 @@ async function contextoGeracaoBoj(jogoId: string): Promise<ContextoGeracaoBoj | 
     db.eventos.where('jogoId').equals(jogoId).toArray(),
     db.equipas.toArray(),
     db.clubes.toArray(),
+    db.temasDebriefing.where('jogoId').equals(jogoId).toArray(),
+    db.estadoItensDebriefing.where('jogoId').equals(jogoId).toArray(),
+    db.anexos.where('jogoId').equals(jogoId).toArray(),
   ])
 
   function nomeEquipa(equipaId: string): string {
@@ -58,6 +76,9 @@ async function contextoGeracaoBoj(jogoId: string): Promise<ContextoGeracaoBoj | 
     eventos,
     nomeEquipaVisitada: nomeEquipa(jogo.equipaVisitadaId),
     nomeEquipaVisitante: nomeEquipa(jogo.equipaVisitanteId),
+    temasDebriefing,
+    estadosItemDebriefing,
+    anexos,
   }
 }
 
@@ -143,6 +164,11 @@ function fotosAnexadasDoRelatorio(relatorio: Pick<Relatorio, 'candidatosInserido
   return [...new Set([...(relatorio.fotosAnexadas ?? []), ...(relatorio.candidatosInseridos ?? []).flatMap((c) => c.fotos)])]
 }
 
+/** Anexos (`db.anexos`, fotos/PDF de `PontoValidar`) já guardados no relatório — usado para os anexos do email, mesma ideia de `fotosAnexadasDoRelatorio`. */
+function anexosAnexadosDoRelatorio(relatorio: Pick<Relatorio, 'anexosAnexados'>): string[] {
+  return relatorio.anexosAnexados ?? []
+}
+
 /**
  * Gera o BOJ de um jogo — usado no primeiro "Gerar" do wizard. Também serve de "Reiniciar" (mesma
  * função, chamada outra vez sobre um BOJ já existente): substitui `cabecalho`/`seccoes`/
@@ -164,7 +190,8 @@ export async function gerarBoj(jogoId: string): Promise<Relatorio | null> {
     textoEditado: reconstituirTextoEditado('boj', cabecalho, seccoes),
     candidatosInseridos: [],
     registosUsadosIds: [],
-    fotosAnexadas: [],
+    fotosAnexadas: fotosRegistosAutoColocados(seccoes, contexto.registosBoj),
+    anexosAnexados: anexosPontosValidarAutoColocados(seccoes, contexto.pontosValidar, contexto.anexos ?? []),
     atualizadoEm: new Date().toISOString(),
   }
   await db.relatorios.update(relatorio.id, atualizacao)
@@ -244,16 +271,23 @@ export async function atualizarTextoCompleto(relatorioId: string, textoEditado: 
   await db.relatorios.update(relatorioId, { textoEditado, atualizadoEm: new Date().toISOString() })
 }
 
-/** Painel de candidatos a inserir do wizard (registos do BOJ, pontos a validar, verificações com anomalia, campos da competição, feedback) — `[]` se o jogo/competição/desporto ainda não existirem. */
+/**
+ * Painel de candidatos a inserir do wizard — Registos do BOJ ainda sem bloco, mais qualquer campo/
+ * verificação/condição automático que tenha sido apagado à mão de algum bloco (`candidatosInsercaoBoj`,
+ * comparado contra o texto atual de todas as secções, `obterBojAtualizado` — respeita edições
+ * manuais). `[]` se o jogo/competição/desporto ou o BOJ ainda não existirem.
+ */
 export async function candidatosParaInserir(jogoId: string): Promise<CandidatoInsercao[]> {
-  const contexto = await contextoGeracaoBoj(jogoId)
-  return contexto ? candidatosInsercaoBoj(contexto) : []
+  const [contexto, config, atual] = await Promise.all([contextoGeracaoBoj(jogoId), configuracaoBoj(), obterBojAtualizado(jogoId)])
+  if (!contexto || !config) return []
+  return candidatosInsercaoBoj(contexto, config, atual?.seccoes ?? [])
 }
 
 export interface BojAtualizado {
   id: string
   registosUsadosIds: string[]
   fotosAnexadas: string[]
+  anexosAnexados: string[]
   cabecalho: ValorCabecalhoRelatorio[]
   seccoes: SeccaoTextoRelatorio[]
   textoEditado: string
@@ -277,6 +311,7 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
       id: relatorio.id,
       registosUsadosIds: idsCandidatosUsados(relatorio),
       fotosAnexadas: fotosAnexadasDoRelatorio(relatorio),
+      anexosAnexados: anexosAnexadosDoRelatorio(relatorio),
       cabecalho: relatorio.cabecalho,
       seccoes: relatorio.seccoes,
       textoEditado: relatorio.textoEditado,
@@ -293,7 +328,10 @@ export async function obterBojAtualizado(jogoId: string): Promise<BojAtualizado 
   return {
     id: relatorio.id,
     registosUsadosIds: idsCandidatosUsados(relatorio),
-    fotosAnexadas: fotosAnexadasDoRelatorio(relatorio),
+    fotosAnexadas: [...new Set([...fotosAnexadasDoRelatorio(relatorio), ...fotosRegistosAutoColocados(seccoes, contexto.registosBoj)])],
+    anexosAnexados: [
+      ...new Set([...anexosAnexadosDoRelatorio(relatorio), ...anexosPontosValidarAutoColocados(seccoes, contexto.pontosValidar, contexto.anexos ?? [])]),
+    ],
     cabecalho,
     seccoes,
     textoEditado: reconstituirTextoEditado('boj', cabecalho, seccoes),
@@ -319,7 +357,7 @@ export async function gerarRo(jogoId: string): Promise<Relatorio | null> {
 
   const relatorio = await obterOuCriarRelatorio(jogoId, 'ocorrencias')
   const cabecalho = gerarCabecalhoRo(config, contexto)
-  const seccoes = gerarSeccoesEEstruturaRo(config)
+  const seccoes = gerarSeccoesEEstruturaRo(config, contexto.ocorrencias.length > 0)
   const atualizacao = {
     cabecalho,
     seccoes,
@@ -338,10 +376,10 @@ export async function regenerarSeccaoRo(jogoId: string, seccaoId: string): Promi
   const relatorio = await obterRelatorio(jogoId, 'ocorrencias')
   if (!relatorio?.cabecalho || !relatorio.seccoes) return
 
-  const config = await configuracaoRo()
-  if (!config) return
+  const [contexto, config] = await Promise.all([contextoGeracaoRo(jogoId), configuracaoRo()])
+  if (!contexto || !config) return
 
-  const seccaoRegenerada = gerarSeccoesEEstruturaRo(config).find((s) => s.id === seccaoId)
+  const seccaoRegenerada = gerarSeccoesEEstruturaRo(config, contexto.ocorrencias.length > 0).find((s) => s.id === seccaoId)
   if (!seccaoRegenerada) return
 
   const seccoes = relatorio.seccoes.map((s) => (s.id === seccaoId ? { ...seccaoRegenerada, editadoManualmente: false } : s))
@@ -387,7 +425,7 @@ export async function obterRoAtualizado(jogoId: string): Promise<RoAtualizado | 
   }
 
   const cabecalho = gerarCabecalhoRo(config, contexto)
-  const seccoesFrescas = gerarSeccoesEEstruturaRo(config)
+  const seccoesFrescas = gerarSeccoesEEstruturaRo(config, contexto.ocorrencias.length > 0)
   const seccoes = seccoesFrescas.map((fresca) => {
     const guardada = relatorio.seccoes!.find((s) => s.id === fresca.id)
     return guardada?.editadoManualmente ? guardada : fresca

@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/adapters/storage/db'
 import { atualizarEvento, eliminarEvento, registarEvento } from '@/adapters/storage/eventos'
+import { definirSubstituicaoExtraLesaoCabeca } from '@/adapters/storage/jogos'
 import type { TipoEvento } from '@/domain/desporto'
-import type { Evento } from '@/domain/jogo'
+import { contagemSubstituicoes, ehSegmentoDeProlongamento } from '@/domain/jogo'
+import type { ContagemSubstituicoes, Evento, SegmentoJogo } from '@/domain/jogo'
 import { TecladoNumerico } from '@/ui/comum/TecladoNumerico'
 import { useConfirmarEliminar } from '@/ui/comum/useConfirmarEliminar'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -17,6 +20,9 @@ interface RegistoEventosProps {
   tiposEvento: TipoEvento[]
   tempoAtual: string
   periodoAtualId: string | undefined
+  segmentos: SegmentoJogo[]
+  periodosIniciadosEm: Record<string, string> | undefined
+  substituicaoExtraLesaoCabeca: boolean
   nomeEquipaVisitada: string
   nomeEquipaVisitante: string
 }
@@ -40,7 +46,17 @@ function IconeTipoEvento({ tipoId }: { tipoId: string }) {
  * evento, com o tempo/período de agora — o número do atleta e o detalhe ficam para a seguir,
  * sem bloquear o próximo registo.
  */
-export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId, nomeEquipaVisitada, nomeEquipaVisitante }: RegistoEventosProps) {
+export function RegistoEventos({
+  jogoId,
+  tiposEvento,
+  tempoAtual,
+  periodoAtualId,
+  segmentos,
+  periodosIniciadosEm,
+  substituicaoExtraLesaoCabeca,
+  nomeEquipaVisitada,
+  nomeEquipaVisitante,
+}: RegistoEventosProps) {
   const eventos = useLiveQuery(
     () => db.eventos.where('jogoId').equals(jogoId).toArray().then((lista) => lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))),
     [jogoId],
@@ -49,6 +65,11 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
   const { pedirConfirmacao, dialogo } = useConfirmarEliminar<string>((id) => eliminarEvento(id), {
     titulo: 'Eliminar evento?',
   })
+
+  // Contagem de substituições/paragens só faz sentido se este desporto tiver mesmo esse tipo de
+  // evento configurado (regra 4 do CLAUDE.md — nunca assumir que 'substituicao' existe).
+  const temSubstituicao = tiposEvento.some((t) => t.id === 'substituicao')
+  const chegouAoProlongamento = Object.keys(periodosIniciadosEm ?? {}).some(ehSegmentoDeProlongamento)
 
   async function registar(tipo: string, equipa: 'visitada' | 'visitante') {
     const id = await registarEvento(jogoId, tempoAtual, periodoAtualId ?? '', tipo, equipa)
@@ -78,6 +99,11 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
               <span className="w-full truncate text-center text-xs font-medium">
                 {equipa === 'visitada' ? nomeEquipaVisitada : nomeEquipaVisitante}
               </span>
+              {temSubstituicao && (
+                <IndicadorSubstituicoes
+                  contagem={contagemSubstituicoes(eventos ?? [], equipa, segmentos, chegouAoProlongamento, substituicaoExtraLesaoCabeca)}
+                />
+              )}
               <div className="grid grid-cols-2 gap-1.5">
                 {tiposEvento.map((tipo) => (
                   <Button
@@ -97,6 +123,16 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
             </div>
           ))}
         </div>
+
+        {temSubstituicao && (
+          <label className="flex items-center gap-2 text-xs">
+            <Checkbox
+              checked={substituicaoExtraLesaoCabeca}
+              onCheckedChange={(v) => definirSubstituicaoExtraLesaoCabeca(jogoId, v === true)}
+            />
+            Lesão grave na cabeça — substituição extra autorizada (+1 para as duas equipas)
+          </label>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Últimos eventos</span>
@@ -118,6 +154,20 @@ export function RegistoEventos({ jogoId, tiposEvento, tempoAtual, periodoAtualId
       </CardContent>
       {dialogo}
     </Card>
+  )
+}
+
+/**
+ * Só informativo — nunca impede registar mais uma substituição/paragem além do máximo (a app
+ * nunca bloqueia o delegado, que é sempre a autoridade sobre o que se passa no relvado). Fica a
+ * vermelho assim que uma das duas contagens atinge ou ultrapassa o respetivo máximo.
+ */
+function IndicadorSubstituicoes({ contagem }: { contagem: ContagemSubstituicoes }) {
+  const acimaDoLimite = contagem.substituicoes >= contagem.maxSubstituicoes || contagem.paragens >= contagem.maxParagens
+  return (
+    <span className={cn('text-[11px] tabular-nums', acimaDoLimite ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+      Sub {contagem.substituicoes}/{contagem.maxSubstituicoes} · Paragens {contagem.paragens}/{contagem.maxParagens}
+    </span>
   )
 }
 

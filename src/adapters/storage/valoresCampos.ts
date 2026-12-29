@@ -1,11 +1,21 @@
 import { db } from './db'
 import { definirEstadoCondicao } from './condicoesJogo'
 import { definirValorPerfilEquipa } from './perfilEquipa'
-import { CAMPO_ASSISTENCIA, CAMPO_LINEUP, CAMPO_RESULTADO_FINAL } from './jogos'
+import {
+  CAMPO_ASSISTENCIA,
+  CAMPO_LINEUP,
+  CAMPO_LINEUP_FINAL,
+  CAMPO_MATCHCENTER_LINEUP_FINAL,
+  CAMPO_RESULTADO_FINAL,
+  MINUTOS_AVISO_LINEUP_FINAL,
+  procedimentoPendente,
+} from './jogos'
 import { CAMPOS_REUTILIZAVEIS_POR_EQUIPA, valorTemConteudo } from '@/domain/campo'
 import type { EstadoConfirmacaoAcao, EstadoValorCampo, ValorCampo } from '@/domain/campo'
 import {
+  agendarAvisoLineupFinalPendente,
   cancelarAvisoAssistenciaPendente,
+  cancelarAvisoLineupFinalPendente,
   cancelarAvisoLineupPendente,
   cancelarAvisoResultado,
 } from '@/adapters/nativo/notificacoesJogo'
@@ -66,25 +76,57 @@ export async function sincronizarPerfilEquipa(
  * "Local", na Reunião) atualiza também `Jogo.estadio` — sem isto, um jogo criado sem Estádio
  * preenchido nunca o recebia depois, e o cabeçalho do BOJ (`geracaoBoj.ts`, lê sempre `Jogo.estadio`
  * direto, nunca o `ValorCampo`) ficava para sempre em branco mesmo respondendo a "Local". Só copia
- * texto não vazio — nunca apaga um Estádio já escrito com uma resposta vazia.
+ * texto não vazio — nunca apaga um Estádio já escrito com uma resposta vazia. Também atualiza a
+ * ficha da equipa visitada (`valoresPerfilEquipa`, mesmo campoId — "Local" fica fora de
+ * `CAMPOS_REUTILIZAVEIS_POR_EQUIPA` de propósito, ver nota em `criarJogo`) para a sugestão de
+ * Estádio em `NovoJogoDialog.tsx` sobreviver a `eliminarJogo`.
  */
 async function sincronizarEstadioJogo(jogoId: string, campoId: string, valor: ValorCampo['valor']): Promise<void> {
   if (typeof valor !== 'string' || !valor.trim()) return
   const campo = await db.campos.get(campoId)
   if (campo?.preenchimentoAutomatico !== 'estadio') return
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
   await db.jogos.update(jogoId, { estadio: valor, atualizadoEm: new Date().toISOString() })
+  await definirValorPerfilEquipa(jogo.equipaVisitadaId, campoId, valor)
 }
 
 /**
- * Responder a um dos três procedimentos com aviso agendado à frente (lineups antes do jogo,
- * assistência ao minuto 60, resultado final 10 min depois de terminar) cancela esse aviso — sem
- * isto, o delegado que já enviou a mensagem continuava a receber o lembrete de "não esquecer" na
- * mesma. "Resultado ao intervalo" fica de fora de propósito: o aviso desse é sempre imediato (ao
- * entrar na 2.ª parte, `avisarSeResultadoIntervaloPendente`, `adapters/storage/jogos.ts`), nunca
- * fica agendado para o futuro — nada para cancelar.
+ * Responder a "Fazer e enviar lineup final" agenda o aviso de "Enviar mensagem no Matchcenter de
+ * envio de lineup final" para `MINUTOS_AVISO_LINEUP_FINAL` depois — pedido do utilizador, mesma
+ * ideia de `avisarSeResultadoFinalPendente` (`adapters/storage/jogos.ts`), mas despoletado por
+ * responder a um campo, não por uma transição do próprio jogo. Só agenda se esse procedimento
+ * ainda estiver mesmo por fazer (`procedimentoPendente`) — sem isto, reagendaria sempre que o
+ * delegado voltasse a tocar em "Fazer e enviar lineup final" (ex.: trocar o anexo), mesmo já tendo
+ * enviado a mensagem entretanto.
+ */
+async function agendarAvisoLineupFinalSeNecessario(jogoId: string): Promise<void> {
+  if (!(await procedimentoPendente(jogoId, CAMPO_MATCHCENTER_LINEUP_FINAL))) return
+  const jogo = await db.jogos.get(jogoId)
+  if (!jogo) return
+  const instante = new Date(Date.now() + MINUTOS_AVISO_LINEUP_FINAL * 60_000).toISOString()
+  await agendarAvisoLineupFinalPendente(jogoId, jogo.numero, instante)
+}
+
+/**
+ * Responder a um dos quatro procedimentos com aviso agendado à frente (lineups antes do jogo,
+ * assistência ao minuto 60, resultado final 10 min depois de terminar, mensagem de envio de lineup
+ * final 10 min depois de "Fazer e enviar lineup final") cancela esse aviso — sem isto, o delegado
+ * que já enviou a mensagem continuava a receber o lembrete de "não esquecer" na mesma. "Resultado
+ * ao intervalo" fica de fora de propósito: o aviso desse é sempre imediato (ao entrar na 2.ª parte,
+ * `avisarSeResultadoIntervaloPendente`, `adapters/storage/jogos.ts`), nunca fica agendado para o
+ * futuro — nada para cancelar.
  */
 async function sincronizarAvisosProcedimento(jogoId: string, campoId: string, valor: ValorCampo['valor']): Promise<void> {
-  if (campoId !== CAMPO_LINEUP && campoId !== CAMPO_ASSISTENCIA && campoId !== CAMPO_RESULTADO_FINAL) return
+  if (
+    campoId !== CAMPO_LINEUP &&
+    campoId !== CAMPO_ASSISTENCIA &&
+    campoId !== CAMPO_RESULTADO_FINAL &&
+    campoId !== CAMPO_LINEUP_FINAL &&
+    campoId !== CAMPO_MATCHCENTER_LINEUP_FINAL
+  ) {
+    return
+  }
   const campo = await db.campos.get(campoId)
   if (!campo || !valorTemConteudo(campo, { valor, estado: 'preenchido' })) return
 
@@ -92,8 +134,12 @@ async function sincronizarAvisosProcedimento(jogoId: string, campoId: string, va
     await cancelarAvisoLineupPendente(jogoId).catch((e) => console.error('Falha ao cancelar aviso de lineups pendente', e))
   } else if (campoId === CAMPO_ASSISTENCIA) {
     await cancelarAvisoAssistenciaPendente(jogoId).catch((e) => console.error('Falha ao cancelar aviso de assistência pendente', e))
-  } else {
+  } else if (campoId === CAMPO_RESULTADO_FINAL) {
     await cancelarAvisoResultado(jogoId, 'final').catch((e) => console.error('Falha ao cancelar aviso de resultado final', e))
+  } else if (campoId === CAMPO_LINEUP_FINAL) {
+    await agendarAvisoLineupFinalSeNecessario(jogoId).catch((e) => console.error('Falha ao agendar aviso de envio de lineup final pendente', e))
+  } else {
+    await cancelarAvisoLineupFinalPendente(jogoId).catch((e) => console.error('Falha ao cancelar aviso de envio de lineup final', e))
   }
 }
 

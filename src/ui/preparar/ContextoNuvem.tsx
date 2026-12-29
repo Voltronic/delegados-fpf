@@ -119,11 +119,11 @@ function EntradaContextoNuvem({ entrada, onEliminar }: EntradaContextoNuvemProps
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={aImportar} onClick={() => adicionarFoto('camara')} className="gap-1">
+        <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionarFoto('camara')} className="gap-1">
           <Camera className="size-4" />
           Câmara
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={aImportar} onClick={() => adicionarFoto('galeria')} className="gap-1">
+        <Button type="button" variant="outline" size="sm" loading={aImportar} onClick={() => adicionarFoto('galeria')} className="gap-1">
           <ImagePlus className="size-4" />
           Galeria
         </Button>
@@ -131,7 +131,7 @@ function EntradaContextoNuvem({ entrada, onEliminar }: EntradaContextoNuvemProps
           type="button"
           variant="outline"
           size="sm"
-          disabled={aImportar}
+          loading={aImportar}
           onClick={() => inputPdfRef.current?.click()}
           className="gap-1"
         >

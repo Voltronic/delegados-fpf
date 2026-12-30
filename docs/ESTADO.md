@@ -46,6 +46,8 @@ Dispositivo de teste: Samsung Galaxy S25 (SM-S926B) físico, por USB via Android
 
 **Bloqueio de build neste terminal — resolvido (2026-08-17)**: chegou a falhar sempre com `java.io.IOException: Unable to establish loopback connection` (testados dois JDKs, mesmo erro), mas `cd android && ./gradlew assembleDebug` já corre e produz `android/app/build/outputs/apk/debug/app-debug.apk` sem erro nenhum — não se sabe o que mudou no ambiente, mas passou a funcionar. Testes em dispositivo físico continuam só pelo utilizador (Android Studio/USB), o build em si já pode ser feito a partir daqui quando pedido.
 
+**Ambiente de build reinstalado (2026-12-29)**: o PC já não tinha JDK, SDK do Android nem cache do Gradle. JDK 21 em `%USERPROFILE%\.jdks\jdk-21.0.13.1+2`, SDK em `%USERPROFILE%\Android\Sdk`. O erro `Unable to establish loopback connection` voltou e resolve-se com `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/Users/BrunoPereira/.jdks/tmp` (com `JAVA_HOME` definido no mesmo comando). **A chave `%USERPROFILE%\.android\debug.keystore` é nova**: um APK assinado com ela não atualiza uma instalação feita com a chave antiga — exportar os dados antes de desinstalar.
+
 ## F0 — detalhe
 
 Testado em browser (`npm run dev`), incluindo telemóvel/tablet retrato/paisagem simulados (375×812, 820×1180, 1180×820) — sem overflow horizontal. Também acedido a partir do browser de um telemóvel físico (via túnel `cloudflared` até ao `npm run dev` deste PC, dado o telemóvel não estar na mesma rede) — layout confirmado sem overflow. **Falta ainda confirmar dentro da app empacotada (APK)** — o teste por browser não passa pelo WebView do Capacitor nem por nada nativo.
